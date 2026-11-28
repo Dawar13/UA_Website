@@ -15,10 +15,21 @@ export type ImageKey =
   | 'drawing-02'
   | 'drawing-03'
   | 'drawing-04'
+  | 'drawing-05'
+  | 'drawing-06'
   | 'blueprint'
   | 'footer-01'
 
-export type DrawingKey = 'drawing-01' | 'drawing-02' | 'drawing-03' | 'drawing-04' | 'blueprint'
+export type DrawingKey =
+  | 'drawing-01'
+  | 'drawing-02'
+  | 'drawing-03'
+  | 'drawing-04'
+  /** Excavator bucket assembly, sheet 1: orthographic views, sections and title block */
+  | 'drawing-05'
+  /** Excavator bucket assembly, sheet 2: pin sections and an isometric view */
+  | 'drawing-06'
+  | 'blueprint'
 
 /** Normalised [x, y, width, height], each between 0 and 1, relative to the drawing image. */
 export type Region = [number, number, number, number]
@@ -59,8 +70,9 @@ const enginePanels: readonly EnginePanel[] = [
     tag: 'The engine',
     title: 'Then every drawing you have.',
     body: 'Decades of drawings across sites, formats and templates, including scans and hand-marked prints. The engine processes the full archive, so a part designed fifteen years ago is as easy to find as one released last week.',
-    visual: { kind: 'grid', drawings: ['drawing-01', 'drawing-02', 'drawing-03', 'drawing-04'] },
-    alt: 'Four engineering drawings in a grid: the flange assembly, a transmission layout, a turned part and a flange coupling',
+    // drawing-01 stays first (top left): panel 01's drawing shrinks into that cell
+    visual: { kind: 'grid', drawings: ['drawing-01', 'drawing-02', 'drawing-05', 'drawing-04'] },
+    alt: 'Four engineering drawings in a grid: the flange assembly, a transmission layout, an excavator bucket assembly and a flange coupling',
   },
   {
     number: '03',
@@ -91,8 +103,8 @@ const enginePanels: readonly EnginePanel[] = [
     tag: 'Cost and rework',
     title: 'Stop paying for the same mistake twice.',
     body: 'Reuse a proven design before drawing a new one. See which features caused rejection, rework or cost overruns on similar parts, before the drawing is released.',
-    visual: { kind: 'single', drawing: 'drawing-03' },
-    alt: 'Drawing of a turned part in stainless steel',
+    visual: { kind: 'single', drawing: 'drawing-06' },
+    alt: 'Second sheet of an excavator bucket assembly drawing: two sections through the hinge pins and an isometric view of the bucket',
   },
   {
     number: '07',
@@ -197,6 +209,8 @@ export const site = {
       'Exploded drawing of the four layers. At the base, a flange assembly drawing. Above it, the values read from the drawing, each tied to its feature. Above those, four agents for procurement, estimation, engineering and production. At the top, their decisions bundled into four outcomes.',
     /** Accessible name of the layer number rail */
     railLabel: 'Layers',
+    /** Phones: the counter in the sticky drawing pane, set as "Layer 02 / 04" */
+    counterWord: 'Layer',
     layers: [
       {
         key: 'data',
@@ -273,6 +287,10 @@ export const site = {
         { id: 'MAS', k: 'Mass', v: '2804.92 g' },
         { id: 'SHT', k: 'Scale / format', v: '1:1 / A3' },
       ],
+      /** Phones: the readout sits in layer 02's text, condensed to these rows */
+      compactRows: ['F01', 'F02', 'F05', 'F06', 'F07', 'F11', 'MAT'],
+      /** Under the condensed readout; {shown} and {total} are filled in */
+      compactNote: '{shown} of {total} values read from this sheet',
     },
     agents: [
       { id: 'PRC', name: 'Procurement' },
@@ -464,7 +482,6 @@ export const site = {
     ],
     returnLabel: 'Every decision returns to the engine',
     delivered: { label: 'Delivered', items: ['On-premise', 'Inference cloud', 'WhatsApp'] },
-    scrollHint: 'Scroll →',
     diagramTitle:
       'Platform diagram: drawings, records and line camera images flow into the Drawing Intelligence Engine, which serves five functions from procurement to quality assurance, and every decision returns to the engine.',
   },

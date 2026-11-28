@@ -10,14 +10,24 @@ import { site } from '@/content/site'
 const QUARTERS = [0.25, 0.5, 0.75]
 
 /**
- * The wordmark runs the full width of the content box on one line at every
- * size. Measured in Archivo 500 at -0.03em tracking, "UTOPIAN AUTONOMY" sets
+ * From 768px the wordmark runs the full width of the content box on one line.
+ * Measured in Archivo 500 at -0.03em tracking, "UTOPIAN AUTONOMY" sets
  * 10.01em wide with a 0.07em side bearing before the U, so 10cqw of the
  * content box fills it edge to edge once the bearing is pulled back. Capped
  * at 11rem on very wide screens.
  */
 const WORDMARK_SIZE = 'min(11rem, 10cqw)'
-const WORDMARK_BEARING = '-0.07em'
+
+/**
+ * On phones the wordmark is set bold on two lines, UTOPIAN over AUTONOMY, at
+ * one size: as large as the content box allows, which is AUTONOMY's width.
+ * In Archivo 700 at -0.03em its ink is 5.774em wide with no side bearing, so
+ * 100cqw / 5.78 sets it edge to edge (51px at 360, 60px at 412). UTOPIAN's U
+ * carries a 0.06em side bearing at 700 (0.07em at 500), pulled back so both
+ * lines start on the content edge. The 18svh cap only binds on a phone held
+ * landscape, where the width would set it at over 100px on a short screen.
+ */
+const WORDMARK_SIZE_PHONE = 'min(calc(100cqw / 5.78), 18svh)'
 
 /**
  * Every other section's heading box starts --section-pad-top below the rule,
@@ -42,27 +52,33 @@ const OVERLAY_PHONE = 'rgb(7 25 63 / 0.8)'
 
 /**
  * Vertical gaps of the closing sheet. At the end of the page the whole sheet,
- * label to small print, must sit between the nav and the frame's bottom line,
- * so on viewports shorter than 800px (from 768px wide) each gap gives up a
- * fixed share of every pixel the viewport lacks, down to a floor. The shares
- * add up to 0.96, so the sheet shrinks almost as fast as the viewport.
- * --short is 0 on phones and on tall screens, where every gap keeps its full
- * size. The top padding stays --section-pad-top, on the shared rhythm.
+ * label to small print, must sit between the nav and the frame's bottom line
+ * (the screen's bottom edge on phones), so on viewports shorter than 800px
+ * each gap gives up a fixed share of every pixel the viewport lacks, down to
+ * a floor. --short is 0 on tall screens, where every gap keeps its full size.
+ * The top padding stays --section-pad-top, on the shared rhythm. Phones (-sm)
+ * have their own values, balanced around the two-line wordmark: about 24px
+ * from the button row to the rule and from the rule to the wordmark, and 28px
+ * from the wordmark to the small print, at 360 by 708.
  */
-const SHORT = 'md:[--short:max(0px,calc(800px_-_100svh))]'
+const SHORT = '[--short:max(0px,calc(800px_-_100svh))]'
 const gap = (full: number, share: number, floor: number) => `max(${floor}px, calc(${full}px - ${share} * var(--short, 0px)))`
 const GAPS = {
-  /** statement to body */
+  /** statement to body, all widths */
   '--fg-body': gap(28, 0.09, 16),
-  /** body to button row */
+  /** body to button row: phones, then from 768px */
+  '--fg-cta-sm': gap(40, 0.17, 20),
   '--fg-cta': gap(40, 0.13, 20),
-  /** button row to caption, the least space the band can take */
+  /** button row to the band (the caption from 768px, the rule on phones): the least space it can take */
+  '--fg-band-sm': gap(48, 0.26, 16),
   '--fg-band': gap(64, 0.35, 16),
-  /** caption to band rule */
+  /** caption to band rule, from 768px */
   '--fg-caption': gap(16, 0.04, 10),
-  /** band rule to wordmark, from 768px */
+  /** band rule to wordmark: phones, then from 768px */
+  '--fg-wordmark-sm': gap(32, 0.09, 24),
   '--fg-wordmark': gap(48, 0.2, 20),
-  /** wordmark to small print, from 768px */
+  /** wordmark to small print: phones, then from 768px */
+  '--fg-print-sm': gap(32, 0.05, 28),
   '--fg-print': gap(40, 0.15, 20),
 } as CSSProperties
 
@@ -76,6 +92,7 @@ export function Footer() {
   const f = site.footer
   const v = f.visual
   const href = f.email.includes('@') ? `mailto:${f.email}?subject=${encodeURIComponent(f.emailSubject)}` : `#${f.id}`
+  const [wordmarkFirst, ...wordmarkRest] = f.wordmark.split(' ')
 
   // At least 80svh, and tall enough to fill the viewport under the nav, so at the
   // end of the page the photograph covers the whole screen below it.
@@ -139,7 +156,7 @@ export function Footer() {
               <RevealItem as="p" className="t-body measure mt-(--fg-body) text-on-dark-muted lg:pr-12">
                 {f.body}
               </RevealItem>
-              <RevealItem className="mt-(--fg-cta) flex flex-wrap items-center gap-x-7 gap-y-4">
+              <RevealItem className="mt-(--fg-cta-sm) flex flex-wrap items-center gap-x-7 gap-y-3 md:mt-(--fg-cta)">
                 <Button variant="on-dark" href={href} label={f.cta.label} />
                 <span className="t-numeral select-all text-on-dark-muted">{f.email}</span>
               </RevealItem>
@@ -148,24 +165,28 @@ export function Footer() {
         </div>
 
         {/* Title band: wordmark and the sheet's small print, clear of the frame's bottom line */}
-        <div className="relative mt-auto pt-(--fg-band)">
+        <div className="relative mt-auto pt-(--fg-band-sm) md:pt-(--fg-band)">
           {/* The photograph's caption, set like a view label at the bottom-left of the
-              figure area, on column 1 just above the band rule */}
-          <div className="sheet-x">
+              figure area, on column 1 just above the band rule. From 768px only: on a
+              phone the photograph sits under a flat tint and the caption's row is
+              needed to fit the closing sheet on one screen. */}
+          <div className="sheet-x hidden md:block">
             <p className="t-label pb-(--fg-caption) text-on-dark-muted">{v.caption}</p>
           </div>
           <RevealRule className="h-px bg-line-on-dark" style={{ marginInline: 'var(--margin)' }} />
-          <div
-            className="sheet-x pt-10 md:pt-(--fg-wordmark)"
-            style={{ paddingBottom: 'calc(var(--margin) + var(--gutter))' }}
-          >
+          {/* Bottom inset: a gutter above the frame's bottom line from 768px; on phones,
+              which have no bottom line, 24px, mirroring the label's inset from the top rule */}
+          <div className="sheet-x pt-(--fg-wordmark-sm) pb-6 md:pt-(--fg-wordmark) md:pb-[calc(var(--margin)+var(--gutter))]">
             <div className="@container">
               <Reveal
                 as="p"
-                className="whitespace-nowrap font-sans font-medium uppercase leading-none [text-box:trim-both_cap_alphabetic]"
-                style={{ fontSize: WORDMARK_SIZE, letterSpacing: '-0.03em', marginLeft: WORDMARK_BEARING }}
+                className="font-sans text-(length:--wm-sm) font-bold uppercase leading-[0.92] text-on-dark [text-box:trim-both_cap_alphabetic] md:text-(length:--wm) md:whitespace-nowrap md:font-medium md:leading-none"
+                style={{ '--wm': WORDMARK_SIZE, '--wm-sm': WORDMARK_SIZE_PHONE, letterSpacing: '-0.03em' } as CSSProperties}
               >
-                <span aria-hidden>{f.wordmark}</span>
+                <span aria-hidden>
+                  <span className="-ml-[0.06em] block md:-ml-[0.07em] md:inline">{wordmarkFirst}</span>{' '}
+                  <span className="block md:inline">{wordmarkRest.join(' ')}</span>
+                </span>
               </Reveal>
             </div>
 
@@ -176,7 +197,7 @@ export function Footer() {
                 the links four across in columns 5 to 12. On tablet the links run four
                 across the full width beneath, on mobile two. Link cells are two sheet
                 columns wide wherever they form a table. */}
-            <div className="t-label sheet-grid mt-8 gap-y-5 text-on-dark-muted md:mt-(--fg-print) lg:max-[1600px]:gap-y-3">
+            <div className="t-label sheet-grid mt-(--fg-print-sm) gap-y-3 text-on-dark-muted md:gap-y-5 md:mt-(--fg-print) lg:max-[1600px]:gap-y-3">
               <p className="col-span-full md:col-span-4 lg:col-span-3 lg:max-[1600px]:col-span-4 lg:max-[1600px]:col-start-1 lg:max-[1600px]:row-start-1">
                 {f.legal}
               </p>
@@ -185,7 +206,7 @@ export function Footer() {
               </p>
               <nav
                 aria-label={f.linksLabel}
-                className="col-span-full lg:col-span-6 lg:max-[1600px]:col-span-8 lg:max-[1600px]:col-start-5 lg:max-[1600px]:row-span-2 lg:max-[1600px]:row-start-1"
+                className="col-span-full mt-2 md:mt-0 lg:col-span-6 lg:max-[1600px]:col-span-8 lg:max-[1600px]:col-start-5 lg:max-[1600px]:row-span-2 lg:max-[1600px]:row-start-1"
               >
                 <ul className="grid grid-cols-2 gap-x-[var(--gutter)] gap-y-3 md:grid-cols-4 lg:flex lg:justify-between lg:gap-x-5 lg:max-[1600px]:grid lg:max-[1600px]:gap-x-[var(--gutter)]">
                   {f.links.map((l) => (

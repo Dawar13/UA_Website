@@ -16,6 +16,11 @@ type Props = {
    * of the pinned sheet), so the table's height is only its rows.
    */
   title?: 'flow' | 'above'
+  /**
+   * Condensed (phones): only the rows listed in extraction.compactRows, in one
+   * group, with a note of how many of the values are shown.
+   */
+  condensed?: boolean
   className?: string
 }
 
@@ -34,8 +39,11 @@ const COLS = 'grid grid-cols-[2rem_7.5rem_minmax(0,1fr)]'
  * (5, 5 and 4 rows). An ARIA table, so the reading order stays row by row
  * whatever the layout. The ruled rows are always there; the values fill in.
  */
-export function Readout({ shown, reduced = false, title = 'flow', className = '' }: Props) {
+export function Readout({ shown, reduced = false, title = 'flow', condensed = false, className = '' }: Props) {
   const titleId = useId()
+  const rows = condensed ? X.rows.filter((r) => (X.compactRows as readonly string[]).includes(r.id)) : X.rows
+  // One group when condensed; otherwise as many as the width holds
+  const many = !condensed
 
   const cell: Variants = {
     off: { opacity: 0, transition: { duration: reduced ? 0 : 0.15 } },
@@ -48,7 +56,7 @@ export function Readout({ shown, reduced = false, title = 'flow', className = ''
       role={copy === 0 ? 'row' : undefined}
       aria-hidden={copy === 0 ? undefined : true}
       className={`${COLS} border-b border-line ${
-        copy === 1 ? 'hidden @min-[34rem]:grid' : copy === 2 ? 'hidden @min-[52.5rem]:grid' : ''
+        copy === 0 ? '' : !many ? 'hidden' : copy === 1 ? 'hidden @min-[34rem]:grid' : 'hidden @min-[52.5rem]:grid'
       }`}
     >
       {X.columns.map((c) => (
@@ -75,16 +83,20 @@ export function Readout({ shown, reduced = false, title = 'flow', className = ''
       <div role="table" aria-labelledby={titleId} className="border-t border-line-strong">
         <div
           role="rowgroup"
-          className="grid gap-x-6 @min-[34rem]:grid-cols-2 @min-[52.5rem]:grid-cols-3"
+          className={`grid gap-x-6 ${many ? '@min-[34rem]:grid-cols-2 @min-[52.5rem]:grid-cols-3' : ''}`}
         >
           {[0, 1, 2].map(header)}
         </div>
 
         <div
           role="rowgroup"
-          className="grid grid-flow-col grid-rows-[repeat(14,auto)] gap-x-6 @min-[34rem]:grid-cols-2 @min-[34rem]:grid-rows-[repeat(7,auto)] @min-[52.5rem]:grid-cols-3 @min-[52.5rem]:grid-rows-[repeat(5,auto)]"
+          className={
+            many
+              ? 'grid grid-flow-col grid-rows-[repeat(14,auto)] gap-x-6 @min-[34rem]:grid-cols-2 @min-[34rem]:grid-rows-[repeat(7,auto)] @min-[52.5rem]:grid-cols-3 @min-[52.5rem]:grid-rows-[repeat(5,auto)]'
+              : 'grid'
+          }
         >
-          {X.rows.map((r, n) => (
+          {rows.map((r, n) => (
             <div key={r.id} role="row" className={`${COLS} border-b border-line`}>
               <span role="cell" className="t-micro py-[3px] text-ink-muted">
                 <m.span data-reveal className="block" initial="off" animate={shown ? 'on' : 'off'} variants={cell} custom={n}>
@@ -105,6 +117,12 @@ export function Readout({ shown, reduced = false, title = 'flow', className = ''
           ))}
         </div>
       </div>
+
+      {condensed ? (
+        <p className="t-micro mt-2 text-ink-muted">
+          {X.compactNote.replace('{shown}', String(rows.length)).replace('{total}', String(X.rows.length))}
+        </p>
+      ) : null}
     </div>
   )
 }

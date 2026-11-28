@@ -35,6 +35,13 @@ const DRAWINGS = [
   ['drawing-02', 'Eng_drawing_2.jpg'], // two-speed transmission, design layout
   ['drawing-03', 'Engineering drawing_3.jpg'], // turned part, stainless steel
   ['drawing-04', 'Eng drawing_1.webp'], // flange coupling with bill of materials
+  // Excavator bucket assembly: two A3 sheets stacked in one 735 x 1045 file
+  // (supplied as Engineering_drwaing_JCB_claw.jpg). Split on the white band
+  // between them: the top sheet's outer line ends at row 517, rows 518 to 526
+  // are paper, the bottom sheet's outer line starts at row 527. Each crop keeps
+  // the 2 to 3px of paper the file has round its sheets.
+  ['drawing-05', 'Engineering drawing_5_bucket.jpg', { left: 0, top: 0, width: 735, height: 520 }], // views and title block
+  ['drawing-06', 'Engineering drawing_5_bucket.jpg', { left: 0, top: 524, width: 735, height: 521 }], // sections and isometric
 ]
 const DRAWING_WIDTHS = [1600, 2400]
 
@@ -88,14 +95,16 @@ async function buildHero(manifest) {
 async function buildDrawings(manifest) {
   const dir = path.join(PUBLIC, 'drawings')
   await ensureDir(dir)
-  for (const [name, file] of DRAWINGS) {
+  for (const [name, file, crop] of DRAWINGS) {
     const input = path.join(SRC, file)
-    const meta = await sharp(input).metadata()
+    // A crop (one sheet of a multi-sheet file) stands in for the source size.
+    const meta = crop ?? (await sharp(input).metadata())
     // Line art: never upscale, keep the native file as the largest size.
     const widths = [...DRAWING_WIDTHS.filter((w) => w < meta.width), meta.width]
     let outHeight = meta.height
     for (const w of widths) {
-      const info = await sharp(input)
+      const source = crop ? sharp(input).extract(crop) : sharp(input)
+      const info = await source
         .flatten({ background: '#ffffff' })
         .resize({ width: w, kernel: 'lanczos3' })
         .webp({ quality: 90, smartSubsample: true })

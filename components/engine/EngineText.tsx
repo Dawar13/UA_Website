@@ -15,8 +15,8 @@ const TRAVEL = 12
 /** The incoming text waits a beat so two texts are never legible at once */
 const ENTER_DELAY = 0.12
 
-/** Tag, title and body for one panel */
-export function PanelCopy({ panel, showNumber = false }: { panel: EnginePanel; showNumber?: boolean }) {
+/** Tag (with the panel number in the stacked list) and title */
+export function PanelHead({ panel, showNumber = false }: { panel: EnginePanel; showNumber?: boolean }) {
   return (
     <>
       <p className="t-label text-on-dark-muted">
@@ -29,7 +29,20 @@ export function PanelCopy({ panel, showNumber = false }: { panel: EnginePanel; s
         {panel.tag}
       </p>
       <h3 className="t-heading mt-5 text-on-dark">{panel.title}</h3>
-      <p className="t-body measure mt-5 text-on-dark-muted">{panel.body}</p>
+    </>
+  )
+}
+
+export function PanelBody({ panel, className = '' }: { panel: EnginePanel; className?: string }) {
+  return <p className={`t-body measure text-on-dark-muted ${className}`}>{panel.body}</p>
+}
+
+/** Tag, title and body for one panel */
+export function PanelCopy({ panel, showNumber = false }: { panel: EnginePanel; showNumber?: boolean }) {
+  return (
+    <>
+      <PanelHead panel={panel} showNumber={showNumber} />
+      <PanelBody panel={panel} className="mt-5" />
     </>
   )
 }

@@ -46,7 +46,7 @@ export function VisionSection() {
           <RevealItem className="measure mt-8">
             <dl className="border-t border-line">
               {s.specs.map((spec) => (
-                <div key={spec.k} className="grid grid-cols-[6.25rem_minmax(0,1fr)] gap-x-4 border-b border-line py-2.5">
+                <div key={spec.k} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 border-b border-line py-2.5 md:grid-cols-[6.25rem_minmax(0,1fr)]">
                   <dt className="t-micro pt-[0.36em] text-ink-muted">{spec.k}</dt>
                   <dd className="t-small text-ink">{spec.v}</dd>
                 </div>

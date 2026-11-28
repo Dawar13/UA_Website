@@ -402,3 +402,102 @@
   width: var(--margin);
   transform: translateY(-50%);
 }
+
+/* ---------- flow stage: phones, and the other unpinned screens with JavaScript ---------- */
+
+/*
+ * Under (phones held upright): a drawing pane sticks under the nav (white
+ * ground, hairline below, at most 48svh) and the four layer texts scroll up
+ * beneath it. Beside (768px up where the sheet does not pin, and phones held
+ * landscape): the pane sticks on the left half, full height, and the texts
+ * scroll on the right half.
+ */
+.flow {
+  position: relative;
+}
+
+.flowPane {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  /* white ground from frame line to frame line, so the text passes beneath it */
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  padding-bottom: 0.75rem;
+  background: var(--white);
+  border-bottom: 1px solid var(--line);
+}
+
+.flowBar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.75rem 0.5rem;
+}
+
+.flowDraw {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: var(--vb-ratio);
+  /* as large as the width allows, never more than 48svh for the whole pane */
+  max-height: calc(48svh - 3.25rem);
+}
+
+.flowBlocks {
+  position: relative;
+}
+
+/* Beside: 768px up, and phones held landscape */
+@media (min-width: 48rem), (orientation: landscape) {
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  .flowPane {
+    grid-column: 1 / span 2;
+    height: calc(100svh - var(--nav-h) - var(--margin));
+    margin-inline: 0;
+    padding-inline: 0;
+    padding-bottom: 1.25rem;
+    border-bottom: 0;
+  }
+
+  .flowDraw {
+    flex: 1 1 auto;
+    min-height: 0;
+    aspect-ratio: auto;
+    max-height: none;
+  }
+
+  .flowBlocks {
+    grid-column: 3 / -1;
+  }
+}
+
+@media (min-width: 48rem) {
+  .flowPane {
+    grid-column: 1 / span 4;
+  }
+
+  .flowBlocks {
+    grid-column: 5 / -1;
+  }
+}
+
+@media (min-width: 64rem) {
+  .flowPane {
+    grid-column: 1 / span 6;
+  }
+
+  .flowBlocks {
+    grid-column: 7 / -1;
+  }
+}

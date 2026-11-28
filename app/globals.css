@@ -29,8 +29,9 @@
 
   /* 5.3 grid and lines */
   --nav-h: 72px;
-  --margin: 20px;
-  --gutter: 24px;
+  /* phones: frame line 16px in, content one 16px gutter inside it (founder, mobile pass) */
+  --margin: 16px;
+  --gutter: 16px;
   --cols: 4;
   /* space from the section rule to the first line of content; the label sits inside it */
   --section-pad-top: 72px;
@@ -57,6 +58,7 @@
 @media (min-width: 768px) {
   :root {
     --margin: 32px;
+    --gutter: 24px;
     --cols: 8;
     --section-pad-top: 88px;
     --section-pad: 112px;

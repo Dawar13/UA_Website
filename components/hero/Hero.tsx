@@ -27,8 +27,7 @@ const OVERLAY = `linear-gradient(to bottom,
 
 /**
  * 01 Hero: full-bleed photographs dissolving into one another, the legibility
- * overlay, the cursor grid, and the nameplate bottom-left on the content edge,
- * 48px above the sheet border's bottom line.
+ * overlay, the cursor grid (fine pointers only), and the nameplate.
  */
 export function Hero() {
   const { hero } = site
@@ -58,7 +57,9 @@ export function Hero() {
       <HeroSlideshow slides={slides} />
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: OVERLAY }} />
       <CursorGrid />
-      <Nameplate className="absolute bottom-[var(--content-x)] left-[var(--content-x)] right-[var(--content-x)] md:right-auto md:bottom-[calc(var(--margin)+48px)]" />
+      {/* Phones: frame line to frame line, one content inset above the bottom. From 768px:
+          bottom-left on the content edge, 48px above the sheet border's bottom line. */}
+      <Nameplate className="absolute bottom-[var(--content-x)] left-[var(--margin)] right-[var(--margin)] md:left-[var(--content-x)] md:right-auto md:bottom-[calc(var(--margin)+48px)]" />
     </section>
   )
 }

@@ -3,6 +3,7 @@ import { HydrateWhen } from '@/components/HydrateWhen'
 import { SectionLabel } from '@/components/SectionLabel'
 import { SheetSection } from '@/components/SheetSection'
 import { site } from '@/content/site'
+import { FlowStage } from './FlowStage'
 import { LayersStage } from './LayersStage'
 import css from './LayersSheet.module.css'
 import { LayerText } from './LayerText'
@@ -16,11 +17,12 @@ const NO_JS = '#architecture [data-draw]{stroke-dasharray:none!important;stroke-
  * 02 / Architecture (CLAUDE.md 6.3): an exploded axonometric drawing of the
  * four layers of the system.
  *
- * One sheet carries the label, heading and intro. With JavaScript from 768px
- * up it pins inside the frame for the length of the track and the stage fills
- * its other areas (drawing, readout, layer text, rail); see
- * LayersSheet.module.css for the arrangements. On phones, on short screens
- * and without JavaScript the sheet flows as a normal section and the stacked
+ * One sheet carries the label, heading and intro. With JavaScript, where it
+ * pins (LAYERS_PINNED_QUERY) the stage fills its other areas (drawing,
+ * readout, layer text, rail) for the length of the track; see
+ * LayersSheet.module.css for the arrangements. Elsewhere with JavaScript the
+ * sheet flows as a normal section and the flow stage follows it (a sticky
+ * drawing pane over the layer texts). Without JavaScript the static stacked
  * layout follows it. The heading exists once, in every layout.
  */
 export function LayersSection() {
@@ -57,9 +59,16 @@ export function LayersSection() {
         </div>
       </div>
 
-      {/* stacked layout: phones, landscape tablets, short screens, and every width without JavaScript.
-          White grounds stop the construction lines at the text. */}
-      <HydrateWhen query={LAYERS_STACKED_QUERY} className={css.stacked}>
+      {/* Flow stage, with JavaScript wherever the sheet does not pin: phones, landscape
+          tablets under 1024px and screens under 35rem tall */}
+      <HydrateWhen query={LAYERS_STACKED_QUERY} className={`${css.stacked} hidden js:block`}>
+        <FlowStage />
+      </HydrateWhen>
+
+      {/* Without JavaScript, at every width: the static stacked layout. Never hydrated
+          (the query never matches), so with JavaScript it costs nothing. White grounds
+          stop the construction lines at the text. */}
+      <HydrateWhen query="not all" className={`${css.stacked} js:hidden`}>
         <StackedDrawing />
         <ol className="mt-14 grid gap-x-6 md:grid-cols-2">
           {s.layers.map((l) => (

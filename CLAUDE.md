@@ -25,6 +25,12 @@ This is version 1. One page, nine sections, the founder's supplied photographs a
 - The cursor grid crosshair is a pair of fine lines on each axis (section 7).
 - Layouts are checked first at the founder's real viewport, about 1468 by 708 CSS px (a laptop at 125% scaling, with browser chrome), as well as the sizes in section 9.
 
+**Founder changes, mobile round** (same rule):
+- The phone view is designed in its own right, from hero to footer, not just stacked. Phones are checked first at the founder's Android viewport, 360 by about 708 CSS px (browser chrome included), then 375x667, 390x844 and 412x915, always with a touch pointer.
+- On phones the frame line sits 16px in and content one 16px gutter inside it (section 5.3).
+- The footer wordmark is set on two lines in bold white on phones (section 6.9).
+- The excavator bucket drawing (`assets-src/`, two sheets) is used in the Engine section without adding a section (sections 6.5 and 8).
+
 ### The three things a visitor must leave with
 
 1. **What we do.** Stated in one sentence, then shown step by step.
@@ -98,6 +104,7 @@ components/
   layers/
     LayersSection.tsx    02 Architecture: the sheet track (label, heading, intro, stage, stacked layout)
     LayersStage.tsx      pinned sheet: drawing, readout, text, rail, measured fallbacks
+    FlowStage.tsx        unpinned scroll story: sticky drawing pane, counter, reading line
     LayersSheet.module.css  the sheet's arrangements
     stage.ts             LAYERS_STAGE_VH and the section's media queries
   vision/
@@ -207,8 +214,8 @@ Body text column never exceeds 60 characters per line.
 
 ### 5.3 Grid and lines
 
-- 12 columns on desktop (1024px and up), 8 on tablet, 4 on mobile. Gutter 24px.
-- Page margin `--margin`: 48px at 1280px and up, 32px from 768px, 20px below.
+- 12 columns on desktop (1024px and up), 8 on tablet, 4 on mobile. Gutter `--gutter`: 24px from 768px, 16px on phones.
+- Page margin `--margin`: 48px at 1280px and up, 32px from 768px, 16px below. On a 360px phone the content box is therefore 296px wide, 32px in from each edge.
 - Vertical rhythm: section padding at the bottom 160px desktop, 112px tablet, 80px mobile (`--section-pad`). At the top, from the section rule to the first line of content, 112px desktop, 88px tablet, 72px mobile (`--section-pad-top`), so every heading sits the same, slightly shorter, distance below its label. The `section-y` utility applies both.
 
 **Sheet border (`Frame.tsx`).** A fixed frame inset by `--margin` on the left, right and bottom, and by the nav height (72px) at the top so the nav sits on its top line, 1px, always visible above content with `pointer-events: none`. It must read correctly on white, on blue and on photographs: implement with white lines and `mix-blend-mode: difference` at low opacity, check all three backgrounds, and fall back to a section-aware colour switch if the blend looks wrong. On mobile keep only the left and right lines.
@@ -261,6 +268,7 @@ Rectangular, chamfered (`--chamfer-s`), Plex Mono label, 44px minimum height.
 - Primary: `--blue-signal` background, white text. Hover: background `--blue-night`.
 - On dark: white background, `--blue-night` text. Hover: `--blue-signal` background, white text.
 - A 12px arrow drawn in SVG follows the label and moves 4px right on hover.
+- Focus: the chamfer's clip-path would cut away an outline drawn outside the box, so the 2px focus ring is drawn 4px inside it: white on the primary button, `--blue-signal` on the on-dark button.
 
 ---
 
@@ -271,8 +279,8 @@ Rectangular, chamfered (`--chamfer-s`), Plex Mono label, 44px minimum height.
 - Left: wordmark `UTOPIAN AUTONOMY` in Archivo 500, uppercase, tracking 0.04em.
 - Right: links `What we do`, `How it works`, `Engine`, `Vision`, `Deployment`, `Platform`, then a primary button `Request a demo` (scrolls to the footer contact block).
 - Height 72px. Sits on the top line of the sheet border.
-- Over the hero: transparent, white text. After the hero: white background, ink text, bottom hairline. Transition `--t-fast`.
-- Mobile: wordmark and a square menu button that opens a full-screen white panel with the links stacked, each on its own hairline row.
+- Over the hero: transparent, white text, only while the page is within 16px of the top. From the first scroll: white background, ink text, bottom hairline. Transition `--t-fast`. (The overlay's dark top band moves with the hero, so waiting for the hero to leave would put white links over unshaded photograph and hero content behind the wordmark; worst-case link contrast at 16px is 5.1:1.) A passive scroll listener reads only `scrollY`, at most once a frame.
+- Mobile: wordmark and a square menu button that opens a full-screen white panel, drawn as one more sheet: the nav's own top bar with the close button exactly where the menu button was; the sheet border's side lines (the same `Frame`); a mono `Menu` label on the rule (also the dialog's accessible name, `nav.menuTitle`); one hairline row per link between the border lines, at least 64px tall, text on the content edge, numbered with the sheet number of the section it opens (read from that section's label), with a muted 12px arrow; `Request a demo` at the bottom for thumb reach. It fades in over `--t-fast`. Focus starts on the close button and is trapped; Escape or close returns it to the menu button; following a link leaves focus with its target. Body scroll is locked; the panel scrolls itself on very short screens and closes itself above 1024px. The header takes the light tone while it is open so focus rings stay visible.
 
 ### 6.1 Hero
 
@@ -330,8 +338,13 @@ Added by the founder. Shows how the system is built, as an exploded axonometric 
 - Scroll behaviour: at the start the planes sit close together; scroll progress separates them vertically (scrubbed, `transform` only) and selects the active layer. The active layer's contents draw in (stroke-dashoffset and opacity) when it becomes active, once per entry. Text changes like the engine panels: out up 12px, in rising 12px, `--t-base`.
 - A dense mono readout beside the drawing lists what the semantic layer read from the sheet (values taken from the drawing itself, in `content/site.ts`), in the style of the second reference.
 - Colour: ink on white; `--blue-signal` marks the active layer only. Highlight colours are not used here.
-- Phones, landscape tablets under 1024px, screens under 35rem tall: no pinning. The drawing is shown fully exploded and drawn in when it enters the viewport, followed by the four layers as stacked text blocks.
-- Without JavaScript: the stacked layout is shown.
+- Wherever the sheet does not pin (phones, landscape tablets under 1024px, screens under 35rem tall) and JavaScript runs, the section is a scroll story (`FlowStage.tsx`, founder's mobile round): the label, heading and intro scroll normally, then a drawing pane sticks under the nav (white ground, hairline below, at most 48svh so the browser's URL bar never moves it) and the four layer texts scroll up beneath it. From 768px, and on phones held landscape, the pane sits on the left half at full height and the texts scroll on the right.
+  - The planes separate, scrubbed, over the first 72px + 30vh after the pane sticks; the scroll hint at the drawing's bottom-right fades as they part.
+  - Each text activates its layer as it passes the reading line (35% down the area under the pane, or halfway down when the pane is beside the text): the plane turns solid `--blue-signal` and its contents draw in; planes below stay drawn but quieter.
+  - A mono `LAYER 0N / 04` counter with the layer's name (all four names share one cell and crossfade, so nothing shifts) replaces the rail.
+  - The readout, condensed to 7 rows (F01, F02, F05, F06, F07, F11, MAT) with the note `7 OF 14 VALUES READ FROM THIS SHEET`, sits inside layer 02's text and fills in when layer 02 is active.
+  - Reduced motion: planes apart, states switch without scrubbing. At 360x708 the pane is 336px tall and the drawing 282 by 288px.
+- Without JavaScript the static stacked layout is shown at every width (never hydrated when JavaScript runs).
 
 **Copy:** in `content/site.ts` under `layers` (heading, intro, four layers each with tag, title, body and a short specification list, the extraction readout, agent names and outcome terminals). This copy was written to the founder's brief and is listed in section 12 for review.
 
@@ -343,6 +356,7 @@ Added by the founder. Shows how the system is built, as an exploded axonometric 
 - Each cell: mono numeral, a 32px line icon drawn on a 32px grid, title (Heading style, smaller: 1.25rem), body (Small).
 - The heading sits 32/40/48px (mobile/tablet/desktop) above the flow line.
 - A single horizontal hairline with an arrowhead runs across the top of all five cells and draws left to right at an even pace (0.8s, linear) when the first cell enters the viewport. Each cell slides 14px in from the left and fades in (300ms, `--ease-out`) at the moment the line's tip reaches its left edge, together with its left separator; the bottom rule draws just behind the line, and the arrowhead appears as the line finishes. All done in about 1s, once. On tablet the cells of the second and third rows follow at 160ms each in reading order. Reduced motion: everything appears at once, without travel.
+- Phones (founder's mobile round): the same list restyled below 768px. Each step has its numeral and 32px icon on one row, then title and body; no separators; 36px between steps. The horizontal line and bottom rule are hidden; a vertical 1px ink line runs down the left edge to a filled arrowhead 24px below the last step. Scroll draws it (scrubbed), its tip held at 75% of the viewport height (`PHONE_TIP`), and it never retracts. As the tip reaches each step, a 16px tick draws out from the line (200ms) and the step fades in and slides 14px out from it (300ms, `--ease-out`), once. Reduced motion: drawn and shown at once. The heading sits 32px above the first step.
 
 **Copy**
 
@@ -383,7 +397,7 @@ This is the centre of the site and the hardest part to get right.
 | 07 | Carry what the shop floor learns back to the drawing. | Defects, deviations and process changes are linked to the parts and features they came from. The next process plan starts from what the last one learned. | Placeholder: one drawing. |
 | 08 | For every industry that builds from drawings. | Machinery and capital equipment, automotive and electric vehicles, aerospace and defence, electronics, energy and heavy engineering. If the work begins with a drawing, the engine applies. | Blueprint image (white lines on blue). |
 
-**Visuals now use the founder's drawings** (keys in `content/site.ts`): 01 `drawing-01` flange assembly; 02 grid of `drawing-01` to `drawing-04`; 03 annotation on `drawing-02` (the scan-like transmission layout); 04 pair `drawing-01` and `drawing-04` (two flanges); 05 `drawing-04` (it carries a bill of materials) with the cost strip, proportions only and no figures; 06 `drawing-03`; 07 a detail crop of `drawing-01`'s section view; 08 `blueprint`, generated from `drawing-02` as white linework on `--blue-deep`.
+**Visuals now use the founder's drawings** (keys in `content/site.ts`): 01 `drawing-01` flange assembly; 02 grid of `drawing-01`, `drawing-02`, `drawing-05` (the bucket assembly's first sheet) and `drawing-04`, with `drawing-01` top-left for the shared transition; 03 annotation on `drawing-02` (the scan-like transmission layout); 04 pair `drawing-01` and `drawing-04` (two flanges); 05 `drawing-04` (it carries a bill of materials) with the cost strip, proportions only and no figures; 06 `drawing-06` (the bucket assembly's second sheet: sections through the hinge pins and an isometric view, a proven design); 07 a detail crop of `drawing-01`'s section view; 08 `blueprint`, generated from `drawing-02` as white linework on `--blue-deep`.
 
 Each panel also carries a mono tag above its title: panels 01 to 03 `THE ENGINE`, 04 `PROCUREMENT`, 05 `ESTIMATION AND QUOTATION`, 06 `COST AND REWORK`, 07 `PROCESS`, 08 `INDUSTRIES`.
 
@@ -398,7 +412,7 @@ Each panel also carries a mono tag above its title: panels 01 to 03 `THE ENGINE`
 - Regions are stored in `content/site.ts` as normalised `[x, y, width, height]` values between 0 and 1, so they can be re-authored when the real drawing replaces the placeholder.
 - Reduced motion: show all six highlights immediately, no cursor.
 
-**Mobile.** No pinning. Panels stack vertically, each with its visual above its text. The 2 by 2 grid and the annotation animation still run when they enter the viewport.
+**Mobile.** No pinning. Panels stack vertically, each one a unit (founder's mobile round): a hairline opens the panel, then number and tag, title, visual, body, so the hairline never sits between a panel's text and its own visual and the title stays on screen while the visual plays. 24px inside a panel, about 81px between panels (48 + hairline + 32), nothing after the last. Panel 04 stacks its two sheets in a taller frame with the bracket on the right; panel 05's frame is square on phones so the sheet keeps its width above the strip, and the legend stays at 10px. The 2 by 2 grid and the annotation animation still run when they enter the viewport. The intro's heading-to-body gap is 32/40px and the first panel starts 32px below it.
 
 ### 6.6 Machine vision (quality assurance)
 
@@ -435,6 +449,7 @@ Added by the founder in the second round: machine vision for quality assurance i
 - Heading: `Runs where your data is allowed to be.`
 - Three columns. In each: a `--blue-signal` square, 120px, chamfered top-right (`--chamfer-m`), containing a white line icon drawn on a 48px grid. Below the square: mono numeral, title, body (Small).
 - Squares reveal in order; each icon's strokes draw in over 500ms.
+- Phones (founder's mobile round): a 72px square with `--chamfer-s` (the same 1:6 proportion as 20px on 120px) and a 32px icon (stroke widened to 1.5 grid units so it still renders as a 1px hairline). The numeral sits level with the square's top edge and the title with its bottom edge, beside it; the body runs full width 16px below. 32px from the heading to the first option, 40px between options. From 768px the 120px square as specified.
 
 **Copy**
 
@@ -476,7 +491,36 @@ Added by the founder in the second round: machine vision for quality assurance i
 - The delivery strip sits beneath, separated by a hairline.
 - Animation on entering the viewport: input nodes reveal, connectors draw left to right (stroke-dashoffset), the engine node fills, connectors continue to outcomes, outcome nodes reveal, then the return line draws right to left. About 2.2 seconds in total, once.
 - This diagram must not resemble a product-box-over-value-chain layout. It is inputs, engine, outcomes, loop.
-- Mobile: the diagram keeps its horizontal form inside a horizontally scrollable container with scroll snap, min-width 880px, and a mono hint `Scroll →` at the right edge.
+- Below 1024px (founder's mobile round) the diagram is the same drawing turned to read top to bottom, with no horizontal scroll at any width (the `Scroll →` hint is retired). The inputs stub into a spine on the left; the spine drops into the engine and then feeds the five outcomes; the dashed return line runs round the bottom and up a lane on the right, its label set along the lane reading upwards, and back into the spine just above the engine. The delivery strip sits beneath with the stations stacked. Phones use the full content width; from 600px of content width (tablets) the drawing stops at the 75% construction line, which carries the return lane. The entrance runs the same sequence top to bottom (about 2.3s, once), starting when a quarter of the drawing is in view.
+
+```
+   INPUTS
+┌─ [Engineering drawings          ⟋]
+├─ [Bills of material             ⟋]
+├─ [Enquiries, quotations         ⟋]
+├─ [Purchase history              ⟋]
+├─ [Quality and production records⟋]
+├─ [Line camera images            ⟋]
+│
+├◀┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
+│  ENGINE                          ┆
+▼                                  ┆
+[ Drawing intelligence          ⟋] ┆  every decision
+[ 01 READ      │ 02 EXTRACT      ] ┆  returns to the
+[ 03 STRUCTURE │ 04 LINK         ] ┆  engine (along
+│  OUTCOMES                        ┆  the lane)
+├─▶[Procurement                 ⟋] ┆
+├─▶[Estimation and quotation    ⟋] ┆
+├─▶[Cost and rework reduction   ⟋] ┆
+├─▶[Process optimisation        ⟋] ┆
+└─▶[Quality assurance           ⟋] ┆
+┆                                  ┆
+└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
+────────────────────────────────────
+DELIVERED          ■ On-premise
+                   ■ Inference cloud
+                   ■ WhatsApp
+```
 
 ### 6.9 Footer
 
@@ -486,7 +530,8 @@ Added by the founder in the second round: machine vision for quality assurance i
 - Closing statement in Statement style: `Start with one drawing.`
 - Body beneath: `Send us one drawing you find difficult. We will show you what the engine reads in it.`
 - Button (on-dark style): `Request a demo`. Beside it, the contact email as visible plain text: `[CONTACT EMAIL]`.
-- The framed visual slot on the right is removed (so the footer no longer uses the chamfer except on its button). The mono caption `Fig. 01 / Blueprint to metal` sits on column 1, just above the band rule, like a view label.
+- The framed visual slot on the right is removed (so the footer no longer uses the chamfer except on its button). The mono caption `Fig. 01 / Blueprint to metal` sits on column 1, just above the band rule, like a view label, from 768px only (on phones it costs a row the sheet needs).
+- Phones (founder's mobile round): the wordmark is set on two lines, UTOPIAN over AUTONOMY, weight 700, pure white, at one shared size `min(100cqw / 5.78, 18svh)` so AUTONOMY spans the content box edge to edge (about 51px at 360, 60px at 412). This overrides weight 500 for the footer wordmark on phones only; tablet and desktop keep one line at 500. At the end of the page the whole footer, label included, fits under the nav at 360x708 and 375x667; the phone gaps have their own values and shrink below 800px tall like the desktop ones, and the phone bottom inset is 24px.
 - The statement keeps its cap trim and drops by `0.2375 × --t-heading-size`, so its cap line sits where every other section's heading does.
 - At the end of the page (and after the nav's `Request a demo` jump to `#contact`) the whole footer sits between the nav and the bottom frame line, with its label on the frame's top line, on every desktop and tablet viewport down to 1366x650. On viewports shorter than 800px the vertical gaps tighten through a CSS-only `--short = max(0px, 800px - 100svh)` (from 768px wide): each gap gives up a fixed share of every pixel below 800, down to a floor (statement to body 28px, share 0.09, floor 16; body to buttons 40, 0.13, 20; buttons to caption 64, 0.35, 16; caption to band rule 16, 0.04, 10; band rule to wordmark 48, 0.20, 20; wordmark to small print 40, 0.15, 20). The top padding stays `--section-pad-top`.
 - Bottom band above the frame line, separated by a hairline: left, the wordmark set very large (`clamp(3rem, 11vw, 11rem)`, Archivo 500, uppercase, tracking -0.03em, single line, allowed to run nearly the full width); beneath it a single row with `© 2026 Utopian Autonomy`, `[CITY, COUNTRY]`, and the section links repeated in mono.
@@ -515,7 +560,7 @@ Used in the hero and the footer only. One component, `CursorGrid.tsx`, mounted i
 
 **As supplied (founder update).** Originals live in `assets-src/`; `scripts/build-images.mjs` writes everything served into `public/` and records it in `content/images.generated.json`.
 - Hero (second set, founder's order): `hero-01` jet engine in a test cell, `hero-02` industrial skyline at night, `hero-03` turbine rotor with a technician, `hero-04` stacked shipping containers, `hero-05` wind turbines at dusk. Sources are `assets-src/Hero_new_1.jpg` to `Hero_new_5.jpg`, 626 to 736px wide, so the pipeline resamples each once to 1600px; larger widths appear automatically when full-resolution files replace them. The first set is kept, unused, in `assets-src/previous/`. `build-images.mjs` empties `public/hero` on each run so no earlier photograph is left behind. Focal points are in `content/site.ts`: their x sets the phone crop and their y the wide-desktop crop.
-- Drawings: `drawing-01` flange assembly (2500px), `drawing-02` two-speed transmission design layout, `drawing-03` turned part in stainless steel, `drawing-04` flange coupling with bill of materials. Served as WebP, never upscaled. `blueprint` is generated from `drawing-02`.
+- Drawings: `drawing-01` flange assembly (2500px), `drawing-02` two-speed transmission design layout, `drawing-03` turned part in stainless steel, `drawing-04` flange coupling with bill of materials, `drawing-05` and `drawing-06` the two sheets of an excavator bucket assembly. Served as WebP, never upscaled. `blueprint` is generated from `drawing-02`. The bucket drawing was supplied as one file with both sheets stacked (`assets-src/Engineering drawing_5_bucket.jpg`, 735x1045, supplied as `Engineering_drwaing_JCB_claw.jpg`); `build-images.mjs` crops it with `sharp.extract`: `drawing-05` `{ left 0, top 0, width 735, height 520 }`, `drawing-06` `{ left 0, top 524, width 735, height 521 }`, both about A3 proportion. `drawing-03` is no longer shown in the engine; the Machine vision view redraws its part from it.
 - Footer: `footer-01`, Blueprint to metal, used as a full-bleed background. Built at 1600, 2400 and 3200px in AVIF and JPEG; widths larger than the source are skipped, and a source smaller than every width is upscaled once to 1600 with gentle sharpening. The 736px portrait source becomes one 1600px pair.
 - The generated-placeholder instructions below are kept for reference only; no placeholder SVGs are used.
 
@@ -540,11 +585,12 @@ Every image path is referenced from `content/site.ts`, so real drawings replace 
 |---|---|---|---|
 | Sheet border | all four sides, zone ticks | all four sides, no ticks | left and right only |
 | Nav | links and button | links and button | menu panel |
-| Hero nameplate | bottom-left | bottom-left | bottom, full width minus margins |
-| How it works | 5 columns | 2 columns | stacked |
-| Engine | pinned, two panes | pinned, two panes | stacked, no pin |
-| Deployment | 3 columns | 3 columns | stacked |
-| Platform diagram | full width | horizontal scroll | horizontal scroll |
+| Hero nameplate | bottom-left | bottom-left | frame line to frame line, 32px above the bottom, name on one line |
+| How it works | 5 columns | 2 columns | compact list, vertical flow line |
+| Engine | pinned, two panes | pinned, two panes | stacked units, no pin |
+| Machine vision | text and view side by side | stacked | stacked, readout under the part |
+| Deployment | 3 columns | 3 columns | 72px square beside title, stacked |
+| Platform diagram | full width | vertical, stopping at the 75% line | vertical, full content width |
 | Cursor grid | on | on with fine pointer | off |
 
 Check at 1920, 1440, 1280, 1024, 768 and 390px wide.
@@ -586,7 +632,7 @@ Where the build departs from the wording above, this list is the source of truth
 **Hero.**
 - The drift runs 1.0 to 1.02 over the hold and continues at the same rate through the fade-out, ending near 1.032, so it never stops while visible.
 - The next photograph mounts only after hero-01 has loaded, during the hold. The slideshow pauses off screen and in hidden tabs.
-- On mobile the nameplate is inset 44px from the bottom and both sides, since there is no bottom frame line below 768px.
+- Below 768px the nameplate runs from frame line to frame line (16px), like a title block drawn on the border, 32px above the bottom (there is no bottom frame line on phones). Padding is 28px top and bottom and one gutter at the sides, so its text sits on the same 32px content edge as the page below. The name is one line, sized to the column, `min(2.25rem, (100vw - 2 × content-x) / 10.4)` (about 28.5px at 360, 33.5px at 412; below the 2rem minimum under 390px). The tagline is one line, balanced as a guard. The slideshow still runs on touch (only reduced motion stops it); the cursor grid is off.
 
 **Cursor grid.** The radial mask sits on a 480px window that follows the pointer, with the grid offset back inside it, so every move is a transform and the mask never repaints.
 
@@ -637,6 +683,7 @@ Where the build departs from the wording above, this list is the source of truth
   - The engine's four verbs are numbered 01 to 04.
   - The delivery strip places each item on a quarter line with a small blue marker.
 - The return line runs from the outcomes, along the bottom, into the input bus.
+- Both orientations are server-rendered and swapped at 1024px (`lg`) with `HydrateWhen`; only the visible one is hydrated. Their style, timeline and state are shared (`useDiagram()`, `DiagramShell`). The vertical drawing is laid out in real pixels with a fixed height (920px), so its server markup, laid out for a 360px phone, never shifts the page. Vertical geometry: spine at x 12, nodes from x 28, return lane 12px inside the drawing's right edge, nodes 36px high with an 8px gap, engine 160px with its verbs in the bottom 72px, mono labels 12px.
 
 **Footer.**
 - The wordmark is sized `min(11rem, 10cqw)` of the content box with a slight optical pull, replacing `clamp(3rem, 11vw, 11rem)`, which overflowed. It fits one line from 390 to 1920px.
@@ -658,9 +705,10 @@ Do not block version 1 on these. Use the placeholders shown.
 6. Final choice of tagline from the three options in section 6.1.
 7. Logo or wordmark, if one exists beyond the typeset name.
 8. Domain and hosting.
-9. Review the Architecture section copy (section 6.3, `layers` in `content/site.ts`). It was written to the founder's brief. In particular the line "Protected margin and more revenue from the same team" is an outcome claim and needs the founder's sign-off.
+9. Review the Architecture section copy (section 6.3, `layers` in `content/site.ts`). It was written to the founder's brief. In particular the line "Protected margin and more revenue from the same team" is an outcome claim and needs the founder's sign-off. The phone readout's choice of 7 rows and its note (`7 OF 14 VALUES READ FROM THIS SHEET`) are part of that copy.
 10. The supplied drawings carry third-party names and marks: `drawing-01` (a designer's name and an engineering firm's logo), `drawing-02` (a college name), `drawing-03` (a manufacturing marketplace's sample file name). Clear them for public display or replace them before launch.
 11. `hero-03` (turbine rotor) carries a photographer's watermark in its bottom-right corner ("gelio.livejournal.com | gelio@inbox.ru"). It is shown unaltered. The crop hides it at 1468x708, 1440x900, 1920x1080 and on phones, but it shows at 4:3 sizes such as 1024x768. License it or replace it before launch.
 12. `hero-02` (night skyline) shows a third-party brand name on a building ("MITSUBISHI MOTORS"). It is shown unaltered and sits behind the nameplate or outside the crop at the sizes checked. Clear it or replace it before launch.
 13. The supplied flange coupling drawing (`assets-src/Eng drawing_1.webp`, served as `drawing-04`) is cropped in the source just below its title block. Supply the full sheet if available.
 14. Review the Machine vision copy (section 6.6, `vision` in `content/site.ts`), written to the founder's one-line brief: the heading, body, specs and the four capabilities (Detect, Measure, Verify, Trace). Each capability must be true of the system being offered. The inspection view shows values from `drawing-03`, so item 10 applies to it too.
+15. The excavator bucket drawing (`drawing-05`, `drawing-06`) carries Russian text and stamps, and its title block names "PC400LC", a third-party excavator model; the supplied file name also said JCB. Clear it for public display or replace it before launch.

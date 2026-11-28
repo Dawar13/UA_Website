@@ -20,7 +20,7 @@ export function Deployment() {
   return (
     <SheetSection id={s.id} labelledBy="deployment-heading" label={s.label}>
       <div className="grid grid-cols-1 lg:grid-cols-4">
-        <Reveal className="mb-14 md:mb-16 lg:mb-0 lg:pr-6">
+        <Reveal className="mb-8 md:mb-16 lg:mb-0 lg:pr-6">
           <h2 id="deployment-heading" className="t-heading text-balance">
             {s.heading}
           </h2>

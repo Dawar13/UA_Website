@@ -47,18 +47,20 @@ const isBlue = (v: Visual) => v.kind === 'blueprint'
 type FrameProps = {
   blue?: boolean
   label?: string
+  /** Width over height, for the taller phone frames (pair, cost); 4:3 when omitted */
+  aspect?: number
   children: ReactNode
 }
 
 /** 4:3 frame, chamfer-m, 1px line-on-dark outline drawn above the contents */
-export function VisualFrame({ blue = false, label, children }: FrameProps) {
+export function VisualFrame({ blue = false, label, aspect, children }: FrameProps) {
   return (
     <div
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className={`chamfer relative aspect-[4/3] w-full overflow-hidden ${blue ? 'bg-blue-deep' : 'bg-white'}`}
-      style={{ ['--c' as string]: 'var(--chamfer-m)' }}
+      className={`chamfer relative w-full overflow-hidden ${aspect ? '' : 'aspect-[4/3]'} ${blue ? 'bg-blue-deep' : 'bg-white'}`}
+      style={{ ['--c' as string]: 'var(--chamfer-m)', aspectRatio: aspect }}
     >
       {children}
       <div className="pointer-events-none absolute inset-0 z-10">
@@ -231,9 +233,107 @@ function PairVisual({ drawings, play }: { drawings: readonly [DrawingKey, Drawin
   )
 }
 
-function CostVisual({ drawing, play }: { drawing: DrawingKey; play: boolean }) {
+/**
+ * Phones: panel 04's pair one above the other, each sheet nearly the frame's
+ * width instead of half of it. The bracket turns to the right: a stub leaves
+ * each sheet at its middle, and the two halves of the upright meet at the node.
+ * Laid out in width units (the frame is 1 wide, PAIR_STACK.h tall).
+ */
+const STACK_INSET = SHEET.x
+const STACK_GAP = 0.04
+const STACK_BRACKET_GAP = 0.02
+const STACK_STUB = 0.05
+
+function pairStack(drawings: readonly [DrawingKey, DrawingKey]) {
+  const w = 1 - 2 * STACK_INSET - STACK_BRACKET_GAP - STACK_STUB
+  const heights = drawings.map((d) => w / aspectOf(d))
+  const cell = Math.max(...heights)
+  const h = 2 * STACK_INSET + 2 * cell + STACK_GAP
+  const rects = heights.map((dh, i) => ({
+    x: STACK_INSET,
+    y: STACK_INSET + i * (cell + STACK_GAP) + (cell - dh) / 2,
+    w,
+    h: dh,
+  }))
+  return { h, rects, rail: STACK_INSET + w + STACK_BRACKET_GAP + STACK_STUB }
+}
+
+function PairStackVisual({ drawings, play }: { drawings: readonly [DrawingKey, DrawingKey]; play: boolean }) {
+  const { h: H, rects, rail } = pairStack(drawings)
+  const pct = (r: Rect) => ({
+    position: 'absolute' as const,
+    left: `${r.x * 100}%`,
+    top: `${(r.y / H) * 100}%`,
+    width: `${r.w * 100}%`,
+    height: `${(r.h / H) * 100}%`,
+  })
+  const ay = rects[0].y + rects[0].h / 2
+  const by = rects[1].y + rects[1].h / 2
+  const mid = (ay + by) / 2
+  const stubX = rects[0].x + rects[0].w + STACK_BRACKET_GAP
+  const draw = (delay: number, duration = T_BASE) =>
+    play ? { duration, ease: EASE_IN_OUT, delay } : { duration: 0, delay: T_BASE }
+
   return (
-    <div className="flex flex-col" style={rectStyle(SHEET)}>
+    <>
+      {drawings.map((d, i) => (
+        <div key={d} style={pct(rects[i])}>
+          <Picture image={d} alt="" sizes="92vw" draggable={false} className="block h-full w-full" imgClassName="h-full w-full" />
+        </div>
+      ))}
+      <div aria-hidden>
+        {[ay, by].map((y) => (
+          <m.div
+            key={y}
+            data-reveal
+            className="bg-line-strong"
+            style={{ ...pct({ x: stubX, y, w: STACK_STUB, h: 0 }), height: 1, transformOrigin: '0% 50%' }}
+            initial={false}
+            animate={{ scaleX: play ? 1 : 0 }}
+            transition={draw(0.3, 0.3)}
+          />
+        ))}
+        {/* each half of the upright grows from its sheet towards the node */}
+        {[
+          { y: ay, origin: '50% 0%' },
+          { y: mid, origin: '50% 100%' },
+        ].map(({ y, origin }) => (
+          <m.div
+            key={origin}
+            data-reveal
+            className="bg-line-strong"
+            style={{ ...pct({ x: rail, y, w: 0, h: mid - ay }), width: 1, transformOrigin: origin }}
+            initial={false}
+            animate={{ scaleY: play ? 1 : 0 }}
+            transition={draw(0.6)}
+          />
+        ))}
+        <m.div
+          data-reveal
+          className="bg-blue-signal"
+          style={{ ...pct({ x: rail, y: mid, w: 0, h: 0 }), width: 5, height: 5, marginLeft: -2, marginTop: -2 }}
+          initial={false}
+          animate={{ opacity: play ? 1 : 0 }}
+          transition={draw(0.95, 0.18)}
+        />
+      </div>
+    </>
+  )
+}
+
+/** Frame aspect (width over height) of the stacked pair on phones */
+function pairStackAspect(drawings: readonly [DrawingKey, DrawingKey]): number {
+  return 1 / pairStack(drawings).h
+}
+
+/** Phones: the cost frame is square, so the sheet keeps its width above the strip */
+const COST_PHONE_ASPECT = 1
+
+function CostVisual({ drawing, play, fill = false }: { drawing: DrawingKey; play: boolean; fill?: boolean }) {
+  return (
+    // `fill`: any frame shape, inset by the sheet margin on every side (padding
+    // percentages are of the width, so the inset is even)
+    <div className={fill ? 'absolute inset-0 flex flex-col p-[4%]' : 'flex flex-col'} style={fill ? undefined : rectStyle(SHEET)}>
       {/* The whole sheet, contained in the height the strip leaves, with clear air above the strip */}
       <div className="relative mb-2.5 min-h-0 flex-1 md:mb-4">
         <Picture
@@ -399,12 +499,38 @@ export function PanelVisual({ index }: { index: number }) {
 
   // The annotation replays on every entry; the other entrances run once.
   const play = panel.visual.kind === 'annotate' ? inView : seen
+  const v = panel.visual
+
+  // Phones get a taller frame for the pair (stacked) and the cost build-up
+  // (square). This list also serves every width without JavaScript, where the
+  // 4:3 frame stays from 768px, so both are rendered and CSS picks one.
+  const phone =
+    v.kind === 'pair' ? (
+      <VisualFrame label={panel.alt} aspect={pairStackAspect(v.drawings)}>
+        <PairStackVisual drawings={v.drawings} play={play} />
+      </VisualFrame>
+    ) : v.kind === 'cost' ? (
+      <VisualFrame label={panel.alt} aspect={COST_PHONE_ASPECT}>
+        <CostVisual drawing={v.drawing} play={play} fill />
+      </VisualFrame>
+    ) : null
+
+  const frame = (
+    <VisualFrame blue={isBlue(v)} label={panel.alt}>
+      <VisualBody visual={v} state={{ built, play, natural: 'cell' }} />
+    </VisualFrame>
+  )
 
   return (
     <div ref={ref}>
-      <VisualFrame blue={isBlue(panel.visual)} label={panel.alt}>
-        <VisualBody visual={panel.visual} state={{ built, play, natural: 'cell' }} />
-      </VisualFrame>
+      {phone ? (
+        <>
+          <div className="md:hidden">{phone}</div>
+          <div className="hidden md:block">{frame}</div>
+        </>
+      ) : (
+        frame
+      )}
     </div>
   )
 }

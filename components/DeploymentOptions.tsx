@@ -28,7 +28,7 @@ export function DeploymentOptions({ options, className = '' }: { options: readon
 
   return (
     <Cascade>
-      <ul className={`grid grid-cols-1 gap-y-16 md:grid-cols-3 md:gap-x-6 lg:col-span-3 lg:gap-x-0 ${className}`}>
+      <ul className={`grid grid-cols-1 gap-y-10 md:grid-cols-3 md:gap-x-6 md:gap-y-16 lg:col-span-3 lg:gap-x-0 ${className}`}>
         {options.map((o, i) => (
           <Option key={o.number} option={o} index={i} armed={armed} />
         ))}
@@ -44,28 +44,35 @@ function Option({ option, index, armed }: { option: DeploymentOption; index: num
   const d = delay ?? 0
 
   return (
-    <li ref={ref} className="lg:px-6">
+    // Phones: a 72px square with the numeral and title set beside it like a
+    // title block (numeral on its top line, title on its bottom line), the
+    // body full width beneath. From 768px: the 120px square above the text.
+    <li ref={ref} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-5 md:block lg:px-6">
       <m.div
         data-reveal
-        className="chamfer chamfer-m grid size-30 place-items-center bg-blue-signal text-white"
+        className="chamfer chamfer-s grid size-18 place-items-center bg-blue-signal text-white md:chamfer-m md:size-30"
         initial={{ opacity: 0, y: 12 }}
         animate={play ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: T_BASE, ease: EASE_OUT, delay: d }}
       >
         <Icon name={option.icon} armed={armed} draw={play} delay={d + DRAW_AFTER} />
       </m.div>
+      {/* Only orchestrates the stagger, so on phones it steps out of the grid */}
       <m.div
+        className="contents md:block"
         initial="hidden"
         animate={play ? 'show' : 'hidden'}
         variants={{ hidden: {}, show: { transition: { staggerChildren: STAGGER, delayChildren: d + 0.12 } } }}
       >
-        <m.p data-reveal variants={item} className="t-numeral mt-8 text-ink">
-          {option.number}
-        </m.p>
-        <m.h3 data-reveal variants={item} className="t-title mt-4">
-          {option.title}
-        </m.h3>
-        <m.p data-reveal variants={item} className="t-small measure mt-3 text-ink-muted">
+        <div className="flex min-h-18 flex-col justify-between gap-2 md:block md:min-h-0">
+          <m.p data-reveal variants={item} className="t-numeral text-ink md:mt-8">
+            {option.number}
+          </m.p>
+          <m.h3 data-reveal variants={item} className="t-title md:mt-4">
+            {option.title}
+          </m.h3>
+        </div>
+        <m.p data-reveal variants={item} className="t-small measure col-span-2 mt-4 text-ink-muted md:mt-3">
           {option.body}
         </m.p>
       </m.div>
@@ -79,6 +86,8 @@ function Icon({ name, armed, draw, delay }: { name: DeploymentIconName; armed: b
   // butt caps and take their square caps once complete.
   const [drawn, setDrawn] = useState(false)
   return (
+    // Drawn on the 48px grid; on phones it is set at 32px, with the stroke
+    // widened in grid units so it still renders as a 1px hairline.
     <svg
       aria-hidden
       width="48"
@@ -87,6 +96,7 @@ function Icon({ name, armed, draw, delay }: { name: DeploymentIconName; armed: b
       fill="none"
       stroke="currentColor"
       strokeWidth="1"
+      className="size-8 [stroke-width:1.5] md:size-12 md:[stroke-width:1]"
       strokeLinecap={armed && !drawn ? 'butt' : 'square'}
       strokeLinejoin="miter"
     >

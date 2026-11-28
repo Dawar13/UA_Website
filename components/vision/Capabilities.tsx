@@ -65,7 +65,7 @@ function Cell({ item: c, index }: { item: Capability; index: number }) {
   const d = delay ?? 0
 
   return (
-    <li ref={ref} className={`relative pt-8 pb-10 pr-6 ${PAD[index]}`}>
+    <li ref={ref} className={`relative pt-6 pb-8 md:pt-8 md:pb-10 md:pr-6 ${PAD[index]}`}>
       <m.span
         aria-hidden
         data-reveal
@@ -89,12 +89,15 @@ function Cell({ item: c, index }: { item: Capability; index: number }) {
         animate={play ? 'show' : 'hidden'}
         variants={{ hidden: {}, show: { transition: { staggerChildren: STAGGER, delayChildren: d + 0.05 } } }}
       >
-        <m.p data-reveal variants={item} className="t-numeral text-ink">
-          {c.number}
-        </m.p>
-        <m.h3 data-reveal variants={item} className="t-title mt-6">
-          {c.title}
-        </m.h3>
+        {/* phones: numeral beside the title, so four stacked cells stay short */}
+        <div className="flex items-baseline gap-4 md:block">
+          <m.p data-reveal variants={item} className="t-numeral text-ink">
+            {c.number}
+          </m.p>
+          <m.h3 data-reveal variants={item} className="t-title md:mt-6">
+            {c.title}
+          </m.h3>
+        </div>
         <m.p data-reveal variants={item} className="t-small measure mt-3 text-ink-muted">
           {c.body}
         </m.p>

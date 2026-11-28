@@ -3,9 +3,13 @@ import type { AnchorHTMLAttributes } from 'react'
 type Variant = 'primary' | 'on-dark'
 
 const VARIANT: Record<Variant, string> = {
-  primary: 'bg-blue-signal text-white hover:bg-blue-night',
-  'on-dark': 'bg-white text-blue-night hover:bg-blue-signal hover:text-white',
+  primary: 'bg-blue-signal text-white hover:bg-blue-night focus-visible:outline-white',
+  'on-dark': 'bg-white text-blue-night hover:bg-blue-signal hover:text-white focus-visible:outline-blue-signal',
 }
+
+/* The chamfer's clip-path would cut away an outline drawn outside the box, so
+   the focus ring is drawn 4px inside it, in a colour that reads on the fill. */
+const FOCUS = 'focus-visible:-outline-offset-4'
 
 type Props = AnchorHTMLAttributes<HTMLAnchorElement> & {
   variant?: Variant
@@ -17,7 +21,7 @@ export function Button({ variant = 'primary', label, className = '', ...rest }: 
   return (
     <a
       {...rest}
-      className={`chamfer chamfer-s group inline-flex min-h-11 items-center gap-3 pl-5 pr-6 t-label transition-colors duration-[var(--t-fast)] ease-out ${VARIANT[variant]} ${className}`}
+      className={`chamfer chamfer-s group inline-flex min-h-11 items-center gap-3 pl-5 pr-6 t-label transition-colors duration-[var(--t-fast)] ease-out ${FOCUS} ${VARIANT[variant]} ${className}`}
     >
       <span>{label}</span>
       <Arrow className="transition-transform duration-[var(--t-fast)] ease-out group-hover:translate-x-1" />

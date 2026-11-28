@@ -110,6 +110,28 @@
     "width": 768,
     "height": 543
   },
+  "drawing-05": {
+    "dir": "/drawings",
+    "widths": [
+      735
+    ],
+    "formats": [
+      "webp"
+    ],
+    "width": 735,
+    "height": 520
+  },
+  "drawing-06": {
+    "dir": "/drawings",
+    "widths": [
+      735
+    ],
+    "formats": [
+      "webp"
+    ],
+    "width": 735,
+    "height": 521
+  },
   "blueprint": {
     "dir": "/drawings",
     "widths": [
