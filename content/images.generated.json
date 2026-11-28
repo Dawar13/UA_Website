@@ -1,0 +1,137 @@
+{
+  "hero-01": {
+    "dir": "/hero",
+    "widths": [
+      1600
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1600,
+    "height": 977,
+    "sourceWidth": 735
+  },
+  "hero-02": {
+    "dir": "/hero",
+    "widths": [
+      1600
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1600,
+    "height": 1065,
+    "sourceWidth": 736
+  },
+  "hero-03": {
+    "dir": "/hero",
+    "widths": [
+      1600
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1600,
+    "height": 1067,
+    "sourceWidth": 735
+  },
+  "hero-04": {
+    "dir": "/hero",
+    "widths": [
+      1600
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1600,
+    "height": 1066,
+    "sourceWidth": 626
+  },
+  "hero-05": {
+    "dir": "/hero",
+    "widths": [
+      1600
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1600,
+    "height": 900,
+    "sourceWidth": 736
+  },
+  "drawing-01": {
+    "dir": "/drawings",
+    "widths": [
+      1600,
+      2400,
+      2500
+    ],
+    "formats": [
+      "webp"
+    ],
+    "width": 2500,
+    "height": 1776
+  },
+  "drawing-02": {
+    "dir": "/drawings",
+    "widths": [
+      736
+    ],
+    "formats": [
+      "webp"
+    ],
+    "width": 736,
+    "height": 493
+  },
+  "drawing-03": {
+    "dir": "/drawings",
+    "widths": [
+      659
+    ],
+    "formats": [
+      "webp"
+    ],
+    "width": 659,
+    "height": 466
+  },
+  "drawing-04": {
+    "dir": "/drawings",
+    "widths": [
+      768
+    ],
+    "formats": [
+      "webp"
+    ],
+    "width": 768,
+    "height": 543
+  },
+  "blueprint": {
+    "dir": "/drawings",
+    "widths": [
+      736
+    ],
+    "formats": [
+      "webp"
+    ],
+    "width": 736,
+    "height": 493
+  },
+  "footer-01": {
+    "dir": "/footer",
+    "widths": [
+      1600
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1600,
+    "height": 2276,
+    "sourceWidth": 736
+  }
+}

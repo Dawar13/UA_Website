@@ -1,0 +1,175 @@
+// Builds every image the site serves from the originals in assets-src/.
+// Output goes to public/ and a manifest to content/images.generated.json,
+// which lib/images.ts reads to build srcset strings.
+//
+// Hero photographs: AVIF + JPEG at 1600, 2400 and 3200px. Widths larger than
+// the source are skipped; if the source is smaller than every target width it
+// is resampled once to the smallest target so the pipeline shape stays the same
+// when full-resolution photographs replace the reference files.
+
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import sharp from 'sharp'
+
+const ROOT = path.resolve(import.meta.dirname, '..')
+const SRC = path.join(ROOT, 'assets-src')
+const PUBLIC = path.join(ROOT, 'public')
+const MANIFEST = path.join(ROOT, 'content', 'images.generated.json')
+
+const BLUE_DEEP = { r: 0x0b, g: 0x2a, b: 0x6f }
+
+const HERO_WIDTHS = [1600, 2400, 3200]
+
+// The founder's second set, in the founder's order. See CLAUDE.md section 8.
+// The first set (Hero_1.jpg to Hero_4.jpg) is kept in assets-src/previous/.
+const HERO = [
+  ['hero-01', 'Hero_new_1.jpg'], // jet engine in a test cell, purple exhaust glow
+  ['hero-02', 'Hero_new_2.jpg'], // industrial skyline at night, chimneys and steam
+  ['hero-03', 'Hero_new_3.jpg'], // turbine rotor with a technician
+  ['hero-04', 'Hero_new_4.jpg'], // stacked shipping containers, blue sky
+  ['hero-05', 'Hero_new_5.jpg'], // wind turbines over green hills at dusk
+]
+
+const DRAWINGS = [
+  ['drawing-01', 'Engineering drawing_4.webp'], // flange assembly, A3, 2500px
+  ['drawing-02', 'Eng_drawing_2.jpg'], // two-speed transmission, design layout
+  ['drawing-03', 'Engineering drawing_3.jpg'], // turned part, stainless steel
+  ['drawing-04', 'Eng drawing_1.webp'], // flange coupling with bill of materials
+]
+const DRAWING_WIDTHS = [1600, 2400]
+
+// Footer: a full-bleed background behind the whole closing sheet, so the same
+// widths as the hero. The supplied source is 736px wide (portrait), below every
+// target, so it is resampled once to 1600px with gentle sharpening; larger widths
+// appear automatically when a full-resolution landscape source replaces it.
+const FOOTER = [['footer-01', 'Blueprint to metal_footer image.jpg']]
+const FOOTER_WIDTHS = [1600, 2400, 3200]
+
+const BLUEPRINT_SOURCE = 'Eng_drawing_2.jpg'
+
+function targetWidths(sourceWidth, widths) {
+  const fit = widths.filter((w) => w <= sourceWidth)
+  if (fit.length) return fit
+  return [widths[0]]
+}
+
+async function ensureDir(dir) {
+  await fs.mkdir(dir, { recursive: true })
+}
+
+async function buildHero(manifest) {
+  const dir = path.join(PUBLIC, 'hero')
+  // Start clean so no photograph from an earlier set is left behind and served.
+  await fs.rm(dir, { recursive: true, force: true })
+  await ensureDir(dir)
+  for (const [name, file] of HERO) {
+    const input = path.join(SRC, file)
+    const meta = await sharp(input).metadata()
+    const widths = targetWidths(meta.width, HERO_WIDTHS)
+    let outHeight = 0
+    for (const w of widths) {
+      const pipeline = sharp(input).resize({ width: w, kernel: 'lanczos3' })
+      if (w > meta.width) pipeline.sharpen({ sigma: 0.6 })
+      const avif = await pipeline.clone().avif({ quality: 58, effort: 6 }).toFile(path.join(dir, `${name}-${w}.avif`))
+      await pipeline.clone().jpeg({ quality: 82, mozjpeg: true, progressive: true }).toFile(path.join(dir, `${name}-${w}.jpg`))
+      outHeight = avif.height
+    }
+    manifest[name] = {
+      dir: '/hero',
+      widths,
+      formats: ['avif', 'jpg'],
+      width: widths[widths.length - 1],
+      height: outHeight,
+      sourceWidth: meta.width,
+    }
+  }
+}
+
+async function buildDrawings(manifest) {
+  const dir = path.join(PUBLIC, 'drawings')
+  await ensureDir(dir)
+  for (const [name, file] of DRAWINGS) {
+    const input = path.join(SRC, file)
+    const meta = await sharp(input).metadata()
+    // Line art: never upscale, keep the native file as the largest size.
+    const widths = [...DRAWING_WIDTHS.filter((w) => w < meta.width), meta.width]
+    let outHeight = meta.height
+    for (const w of widths) {
+      const info = await sharp(input)
+        .flatten({ background: '#ffffff' })
+        .resize({ width: w, kernel: 'lanczos3' })
+        .webp({ quality: 90, smartSubsample: true })
+        .toFile(path.join(dir, `${name}-${w}.webp`))
+      outHeight = info.height
+    }
+    manifest[name] = { dir: '/drawings', widths, formats: ['webp'], width: meta.width, height: outHeight }
+  }
+}
+
+// White linework on --blue-deep, derived from the transmission design layout.
+async function buildBlueprint(manifest) {
+  const dir = path.join(PUBLIC, 'drawings')
+  const input = path.join(SRC, BLUEPRINT_SOURCE)
+  const meta = await sharp(input).metadata()
+  const { width, height } = meta
+
+  // Line strength as an alpha mask: dark ink becomes opaque, paper transparent.
+  const mask = await sharp(input)
+    .greyscale()
+    .normalise({ lower: 2, upper: 96 })
+    .negate()
+    .linear(1.35, -38)
+    .toColourspace('b-w')
+    .raw()
+    .toBuffer()
+
+  const lines = await sharp({ create: { width, height, channels: 3, background: '#ffffff' } })
+    .joinChannel(mask, { raw: { width, height, channels: 1 } })
+    .png()
+    .toBuffer()
+
+  const info = await sharp({ create: { width, height, channels: 3, background: BLUE_DEEP } })
+    .composite([{ input: lines }])
+    .webp({ quality: 90 })
+    .toFile(path.join(dir, `blueprint-${width}.webp`))
+
+  manifest.blueprint = { dir: '/drawings', widths: [width], formats: ['webp'], width, height: info.height }
+}
+
+async function buildFooter(manifest) {
+  const dir = path.join(PUBLIC, 'footer')
+  await ensureDir(dir)
+  for (const [name, file] of FOOTER) {
+    // Clear earlier sizes of this image so a changed width list never ships stale files
+    for (const old of await fs.readdir(dir)) {
+      if (old.startsWith(`${name}-`)) await fs.rm(path.join(dir, old))
+    }
+    const input = path.join(SRC, file)
+    const meta = await sharp(input).metadata()
+    const widths = targetWidths(meta.width, FOOTER_WIDTHS)
+    let outHeight = 0
+    for (const w of widths) {
+      const pipeline = sharp(input).resize({ width: w, kernel: 'lanczos3' })
+      if (w > meta.width) pipeline.sharpen({ sigma: 0.6 })
+      const avif = await pipeline.clone().avif({ quality: 58, effort: 6 }).toFile(path.join(dir, `${name}-${w}.avif`))
+      await pipeline.clone().jpeg({ quality: 82, mozjpeg: true, progressive: true }).toFile(path.join(dir, `${name}-${w}.jpg`))
+      outHeight = avif.height
+    }
+    manifest[name] = {
+      dir: '/footer',
+      widths,
+      formats: ['avif', 'jpg'],
+      width: widths[widths.length - 1],
+      height: outHeight,
+      sourceWidth: meta.width,
+    }
+  }
+}
+
+const manifest = {}
+await buildHero(manifest)
+await buildDrawings(manifest)
+await buildBlueprint(manifest)
+await buildFooter(manifest)
+await fs.writeFile(MANIFEST, JSON.stringify(manifest, null, 2) + '\n')
+console.log(`images: ${Object.keys(manifest).length} sets written`)

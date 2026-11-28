@@ -1,0 +1,504 @@
+// All visible copy, image references and panel data for the site.
+// Components never hard-code copy: add or change text here only.
+// Rules (CLAUDE.md section 2): British spelling, no em-dashes, no emoji,
+// no exclamation marks, no claims that are not in CLAUDE.md.
+
+export type SectionLabelData = { index: string; text: string }
+
+export type ImageKey =
+  | 'hero-01'
+  | 'hero-02'
+  | 'hero-03'
+  | 'hero-04'
+  | 'hero-05'
+  | 'drawing-01'
+  | 'drawing-02'
+  | 'drawing-03'
+  | 'drawing-04'
+  | 'blueprint'
+  | 'footer-01'
+
+export type DrawingKey = 'drawing-01' | 'drawing-02' | 'drawing-03' | 'drawing-04' | 'blueprint'
+
+/** Normalised [x, y, width, height], each between 0 and 1, relative to the drawing image. */
+export type Region = [number, number, number, number]
+
+export type HighlightColour = 'amber' | 'cyan' | 'rose' | 'lime'
+
+export type EngineVisual =
+  | { kind: 'single'; drawing: DrawingKey }
+  | { kind: 'grid'; drawings: [DrawingKey, DrawingKey, DrawingKey, DrawingKey] }
+  | { kind: 'annotate'; drawing: DrawingKey }
+  | { kind: 'pair'; drawings: [DrawingKey, DrawingKey] }
+  | { kind: 'cost'; drawing: DrawingKey }
+  /** One drawing shown as a detail: focus point (0 to 1) and zoom factor */
+  | { kind: 'detail'; drawing: DrawingKey; focus: [number, number]; zoom: number }
+  | { kind: 'blueprint'; drawing: 'blueprint' }
+
+export type EnginePanel = {
+  number: string
+  tag: string
+  title: string
+  body: string
+  visual: EngineVisual
+  /** Text alternative for the panel's visual */
+  alt: string
+}
+
+const enginePanels: readonly EnginePanel[] = [
+  {
+    number: '01',
+    tag: 'The engine',
+    title: 'It starts with one drawing.',
+    body: 'A drawing decides most of what a part will cost and how hard it will be to make. Geometry, tolerances, material, finish and notes are all there, in a file nobody can search. We begin by reading it properly.',
+    visual: { kind: 'single', drawing: 'drawing-01' },
+    alt: 'Engineering drawing of a flange assembly, with a front view, section A-A and an isometric view',
+  },
+  {
+    number: '02',
+    tag: 'The engine',
+    title: 'Then every drawing you have.',
+    body: 'Decades of drawings across sites, formats and templates, including scans and hand-marked prints. The engine processes the full archive, so a part designed fifteen years ago is as easy to find as one released last week.',
+    visual: { kind: 'grid', drawings: ['drawing-01', 'drawing-02', 'drawing-03', 'drawing-04'] },
+    alt: 'Four engineering drawings in a grid: the flange assembly, a transmission layout, a turned part and a flange coupling',
+  },
+  {
+    number: '03',
+    tag: 'The engine',
+    title: 'However messy, the signal comes out.',
+    body: 'Skewed scans, stamps, faded prints and handwritten revisions. The engine locates and extracts what matters: dimensions, tolerances, material, surface treatment, title block and revision.',
+    visual: { kind: 'annotate', drawing: 'drawing-02' },
+    alt: 'A scanned transmission layout with six features marked in turn: two dimensions, a fit note, a part call-out, the revision block and the title block',
+  },
+  {
+    number: '04',
+    tag: 'Procurement',
+    title: 'Buy with evidence.',
+    body: 'Find every similar part you have bought before, what you paid and from whom. Set a benchmark before the enquiry goes out, compare supplier quotations on equal terms, and consolidate parts that differ only in name.',
+    visual: { kind: 'pair', drawings: ['drawing-01', 'drawing-04'] },
+    alt: 'Two flange drawings side by side for comparison',
+  },
+  {
+    number: '05',
+    tag: 'Estimation and quotation',
+    title: 'Estimate and quote from your own history.',
+    body: 'A new enquiry is matched against past jobs with similar geometry, material and process. Estimators start from real costs and real routings, and the quotation goes out while the customer is still deciding.',
+    visual: { kind: 'cost', drawing: 'drawing-04' },
+    alt: 'A flange coupling drawing with its bill of materials, above a strip that divides the cost into material, machining, finishing, inspection and overhead',
+  },
+  {
+    number: '06',
+    tag: 'Cost and rework',
+    title: 'Stop paying for the same mistake twice.',
+    body: 'Reuse a proven design before drawing a new one. See which features caused rejection, rework or cost overruns on similar parts, before the drawing is released.',
+    visual: { kind: 'single', drawing: 'drawing-03' },
+    alt: 'Drawing of a turned part in stainless steel',
+  },
+  {
+    number: '07',
+    tag: 'Process',
+    title: 'Carry what the shop floor learns back to the drawing.',
+    body: 'Defects, deviations and process changes are linked to the parts and features they came from. The next process plan starts from what the last one learned.',
+    visual: { kind: 'detail', drawing: 'drawing-01', focus: [0.72, 0.39], zoom: 2.35 },
+    alt: 'Close view of the section through the flange assembly',
+  },
+  {
+    number: '08',
+    tag: 'Industries',
+    title: 'For every industry that builds from drawings.',
+    body: 'Machinery and capital equipment, automotive and electric vehicles, aerospace and defence, electronics, energy and heavy engineering. If the work begins with a drawing, the engine applies.',
+    visual: { kind: 'blueprint', drawing: 'blueprint' },
+    alt: 'The transmission layout redrawn as white linework on blue',
+  },
+]
+
+/** Total number of labelled sheets (sections after the hero). */
+export const SHEET_COUNT = 8
+
+export const site = {
+  meta: {
+    title: 'Utopian Autonomy | Intelligence for the industrial world',
+    description:
+      'Utopian Autonomy builds intelligence software for manufacturers. The Drawing Intelligence Engine reads engineering drawings and manufacturing records, and turns them into faster quotations, better buying decisions and a lower cost of production.',
+  },
+
+  a11y: {
+    skipLink: 'Skip to content',
+  },
+
+  nav: {
+    wordmark: 'Utopian Autonomy',
+    homeLabel: 'Utopian Autonomy, back to top',
+    links: [
+      { label: 'What we do', href: '#what-we-do' },
+      { label: 'How it works', href: '#how-it-works' },
+      { label: 'Engine', href: '#engine' },
+      { label: 'Vision', href: '#vision' },
+      { label: 'Deployment', href: '#deployment' },
+      { label: 'Platform', href: '#platform' },
+    ],
+    cta: { label: 'Request a demo', href: '#contact' },
+    menuOpen: 'Open menu',
+    menuClose: 'Close menu',
+    menuTitle: 'Menu',
+  },
+
+  /** Sheet border zone marks */
+  frame: {
+    columns: ['1', '2', '3', '4'],
+    rows: ['A', 'B', 'C', 'D'],
+  },
+
+  sheet: {
+    word: 'Sheet',
+  },
+
+  hero: {
+    name: 'Utopian Autonomy',
+    tagline: 'Intelligence for the industrial world.',
+    // Alternates under consideration (CLAUDE.md section 12, item 6):
+    // 'Engineering intelligence for manufacturers.'
+    // 'The intelligence layer for manufacturing.'
+    // objectPosition is the focal point: x decides the portrait phone crop, y the wide desktop crop.
+    images: [
+      {
+        key: 'hero-01' as ImageKey,
+        alt: 'A jet engine running in a test cell, its exhaust glowing purple',
+        objectPosition: '45% 70%',
+      },
+      { key: 'hero-02' as ImageKey, alt: '', objectPosition: '68% 66%' },
+      { key: 'hero-03' as ImageKey, alt: '', objectPosition: '53% 70%' },
+      { key: 'hero-04' as ImageKey, alt: '', objectPosition: '50% 40%' },
+      { key: 'hero-05' as ImageKey, alt: '', objectPosition: '68% 10%' },
+    ],
+    /** Axis letters for the optional cursor grid coordinate readout (CursorGrid showCoordinates) */
+    cursorGrid: { x: 'X', y: 'Y' },
+  },
+
+  whatWeDo: {
+    id: 'what-we-do',
+    label: { index: '01', text: 'What we do' } as SectionLabelData,
+    statement:
+      'Utopian Autonomy reads your engineering drawings and manufacturing records, and turns them into faster quotations, better buying decisions and a lower cost of production.',
+  },
+
+  // New section requested by the founder: exploded, scroll-driven view of the
+  // four layers of the system. Copy marked for founder review in CLAUDE.md
+  // section 12.
+  layers: {
+    id: 'architecture',
+    label: { index: '02', text: 'Architecture' } as SectionLabelData,
+    heading: 'Four layers between a raw file and a better margin.',
+    intro:
+      'Each layer is built on the one beneath it. Scroll to take the system apart, from the records you already hold to the value they return.',
+    scrollHint: 'Scroll to separate the layers',
+    /** Accessible name of the exploded drawing */
+    drawingLabel:
+      'Exploded drawing of the four layers. At the base, a flange assembly drawing. Above it, the values read from the drawing, each tied to its feature. Above those, four agents for procurement, estimation, engineering and production. At the top, their decisions bundled into four outcomes.',
+    /** Accessible name of the layer number rail */
+    railLabel: 'Layers',
+    layers: [
+      {
+        key: 'data',
+        number: '01',
+        tag: 'Layer 01 / Data',
+        planeLabel: 'Data',
+        title: 'Every record you already hold.',
+        body: 'Engineering drawings, bills of material, enquiries, quotations, purchase history, and quality and production records. They arrive as they are kept today: CAD exports, PDFs, scans and spreadsheets, spread across sites, formats and decades. Nothing has to be retyped or cleaned before the work begins.',
+        specs: [
+          { k: 'Sources', v: 'Drawings, bills of material, enquiries, quotations, purchase history, quality and production records' },
+          { k: 'Formats', v: 'CAD exports, PDFs, scans, spreadsheets' },
+          { k: 'Condition', v: 'As kept. Nothing cleaned first' },
+        ],
+      },
+      {
+        key: 'semantic',
+        number: '02',
+        tag: 'Layer 02 / Semantic understanding',
+        planeLabel: 'Semantic understanding',
+        title: 'Read for meaning, not for characters.',
+        body: 'The engine reads each document the way an experienced engineer would. A diameter is understood as a diameter, a tolerance as a limit on a feature, a call-out as a material and a finish. Every value is bound to the feature it describes, and every feature to its part, revision, supplier and cost.',
+        specs: [
+          { k: 'Reads', v: 'Geometry, dimensions, tolerances, material, finish, notes, revision history' },
+          { k: 'Links', v: 'Part, revision, supplier, cost, quality history' },
+          { k: 'Produces', v: 'Structured, searchable part data' },
+        ],
+      },
+      {
+        key: 'agents',
+        number: '03',
+        tag: 'Layer 03 / Agents',
+        planeLabel: 'Agents',
+        title: 'Agents that coordinate across functions.',
+        body: 'Specialised agents for procurement, estimation, engineering and production work from the same structured record. One finds every similar part bought before and what was paid. Another prices a new enquiry from past jobs and routings. Another checks a design against its rework history. Each passes its findings to the next, and every answer carries its evidence.',
+        specs: [
+          { k: 'Agents', v: 'Procurement, estimation, engineering, production' },
+          { k: 'Record', v: 'One part history shared by every function' },
+          { k: 'Answers', v: 'Returned with the evidence attached' },
+        ],
+      },
+      {
+        key: 'value',
+        number: '04',
+        tag: 'Layer 04 / Value',
+        planeLabel: 'Value',
+        title: 'Decisions that show up in the margin.',
+        body: 'Quotations leave while the customer is still deciding. Parts are bought against a benchmark, not a guess. Known causes of rejection and rework are designed out before release. The same team quotes more, buys better and builds for less, and every decision is recorded so the next one starts further ahead.',
+        specs: [
+          { k: 'Outcomes', v: 'Faster quotations, better buying decisions, lower cost of production' },
+          { k: 'Return', v: 'Protected margin and more revenue from the same team' },
+          { k: 'Compounds', v: 'Every quotation, award and review is reused' },
+        ],
+      },
+    ],
+    /** Drawing shown on the data plane */
+    dataDrawing: 'drawing-01' as DrawingKey,
+    /** Values read from drawing-01 (flange assembly), shown as the semantic layer readout */
+    extraction: {
+      title: 'Read from sheet / Flange assembly',
+      columns: ['Ref', 'Feature', 'Value'],
+      rows: [
+        { id: 'F01', k: 'Diameter', v: 'Ø180' },
+        { id: 'F02', k: 'Bore', v: 'Ø95 H7 +0.035/0' },
+        { id: 'F03', k: 'Bore', v: 'Ø44 H9 +0.062/0' },
+        { id: 'F04', k: 'Bore', v: 'Ø38 H9 +0.06/0' },
+        { id: 'F05', k: 'Length', v: '98 +0.03/0' },
+        { id: 'F06', k: 'Holes', v: '4 × Ø9, POS Ø0.2 M' },
+        { id: 'F07', k: 'Perpendicularity', v: '0.025' },
+        { id: 'F08', k: 'Concentricity', v: 'Ø0.012' },
+        { id: 'F09', k: 'Parallelism', v: '0.1 to A' },
+        { id: 'F10', k: 'Chamfer', v: '10 × 45°' },
+        { id: 'F11', k: 'Surface', v: 'Ra 1.6' },
+        { id: 'MAT', k: 'Material', v: 'Steel AISI 1020' },
+        { id: 'MAS', k: 'Mass', v: '2804.92 g' },
+        { id: 'SHT', k: 'Scale / format', v: '1:1 / A3' },
+      ],
+    },
+    agents: [
+      { id: 'PRC', name: 'Procurement' },
+      { id: 'EST', name: 'Estimation' },
+      { id: 'ENG', name: 'Engineering' },
+      { id: 'PRD', name: 'Production' },
+    ],
+    outcomes: ['Faster quotations', 'Better buying', 'Lower cost', 'Less rework'],
+  },
+
+  howItWorks: {
+    id: 'how-it-works',
+    label: { index: '03', text: 'How it works' } as SectionLabelData,
+    heading: 'From a drawing to a decision, in five steps.',
+    steps: [
+      {
+        number: '01',
+        title: 'Connect',
+        icon: 'connect' as const,
+        body: 'Drawings, bills of material, quotations and purchase records come in as they are: CAD exports, PDFs, scans and spreadsheets. Nothing has to be cleaned first.',
+      },
+      {
+        number: '02',
+        title: 'Read',
+        icon: 'read' as const,
+        body: 'The engine reads every drawing the way an experienced engineer would: geometry, dimensions, tolerances, material, finish, notes and revision history.',
+      },
+      {
+        number: '03',
+        title: 'Structure',
+        icon: 'structure' as const,
+        body: 'What was locked inside files becomes structured, searchable part data, with each part linked to its cost, supplier and quality history.',
+      },
+      {
+        number: '04',
+        title: 'Decide',
+        icon: 'decide' as const,
+        body: 'Procurement, estimation, engineering and production ask their questions and get answers with the evidence attached.',
+      },
+      {
+        number: '05',
+        title: 'Compound',
+        icon: 'compound' as const,
+        body: 'Every quotation, award and review is recorded and reused. The system becomes more useful with each decision made on it.',
+      },
+    ],
+  },
+
+  engine: {
+    id: 'engine',
+    label: { index: '04', text: 'Drawing Intelligence Engine' } as SectionLabelData,
+    heading: 'Everything starts with the drawing.',
+    body: "Most of what decides a part's cost, quality and lead time is fixed on the drawing. We built the engine that reads it.",
+    panels: enginePanels,
+    /**
+     * Panel 03 annotation on drawing-02. Six normalised [x, y, width, height]
+     * regions, in the order the cursor visits them, each placed on a real
+     * feature of the sheet (checked by compositing onto the 736px file).
+     * Colours cycle amber, cyan, rose, lime.
+     */
+    annotation: {
+      drawing: 'drawing-02' as DrawingKey,
+      regions: [
+        { region: [0.062, 0.534, 0.069, 0.027] as Region, colour: 'amber' as HighlightColour }, // dimension: 2 13/32 over the drive shaft, arrow to arrow
+        { region: [0.413, 0.33, 0.053, 0.022] as Region, colour: 'cyan' as HighlightColour }, // fit note: 3/8 RC-8 FIT
+        { region: [0.797, 0.038, 0.183, 0.05] as Region, colour: 'rose' as HighlightColour }, // revision block, top right
+        { region: [0.66, 0.357, 0.093, 0.037] as Region, colour: 'lime' as HighlightColour }, // part call-out: gear shift knob, no. 104
+        { region: [0.629, 0.513, 0.018, 0.246] as Region, colour: 'amber' as HighlightColour }, // dimension: 6 1/4 overall height, arrow to arrow
+        { region: [0.751, 0.905, 0.227, 0.047] as Region, colour: 'cyan' as HighlightColour }, // title block: drawn, checked, scale, size, drawing and revision number
+      ],
+    },
+    /** Panel 05 cost breakdown strip: proportions only, no figures */
+    costStrip: {
+      label: 'Cost build-up / matched against past jobs',
+      items: [
+        { label: 'Material', share: 0.32 },
+        { label: 'Machining', share: 0.34 },
+        { label: 'Finishing', share: 0.12 },
+        { label: 'Inspection', share: 0.08 },
+        { label: 'Overhead', share: 0.14 },
+      ],
+    },
+    railLabel: 'Panels',
+  },
+
+  // Founder request: machine vision for quality assurance, the second wedge.
+  // Copy written to the founder's brief, listed for review in CLAUDE.md section 12.
+  vision: {
+    id: 'vision',
+    label: { index: '05', text: 'Machine vision' } as SectionLabelData,
+    tag: 'Quality assurance',
+    heading: 'Inspection that knows what the part should be.',
+    body: "Line cameras see each part as it passes. The vision system checks it against the drawing it was made from, so a defect is judged by the part's own tolerances, not a generic rule. Every result is kept with its image and linked to the part, batch and machine that produced it.",
+    specs: [
+      { k: 'Input', v: 'Images and video from line cameras' },
+      { k: 'Output', v: 'Pass, hold or reject, with the image and the reason' },
+    ],
+    capabilities: [
+      {
+        number: '01',
+        title: 'Detect',
+        body: 'Scratches, dents, porosity, burrs, cracks and discolouration, found on the line as the part passes the camera.',
+      },
+      {
+        number: '02',
+        title: 'Measure',
+        body: 'Critical dimensions read from the image and checked against the tolerances on the drawing.',
+      },
+      {
+        number: '03',
+        title: 'Verify',
+        body: 'Features, fasteners, labels and components confirmed present and in place before the part moves on.',
+      },
+      {
+        number: '04',
+        title: 'Trace',
+        body: 'Each defect is linked to the feature, machine and process step it came from, and carried back to the engine.',
+      },
+    ],
+    /**
+     * Inspection view: an original line drawing of the turned part on
+     * drawing-03 (stainless steel), in side profile. Every value is the
+     * nominal and tolerance printed on that drawing; no measured readings.
+     */
+    inspection: {
+      label:
+        'A line camera view of a stainless steel turned part in side profile. A scan line passes along the part. Three dimensions from its drawing are checked and shown in tolerance: the journal diameter, Ø10 H7 +0.015/0, the flange diameter, Ø40 to ISO 2768-m, and the end length, 19 +0.1. A scratch on the hub is boxed and the part is put on hold.',
+      camera: 'Cam 01 / Line scan',
+      part: 'Turned part / Stainless steel',
+      checks: [
+        { id: 'C01', value: 'Ø10 H7 +0.015/0' },
+        { id: 'C02', value: 'Ø40 ISO 2768-m' },
+        { id: 'C03', value: '19 +0.1' },
+      ],
+      pass: 'In tolerance',
+      defect: { id: 'D01', kind: 'Surface', state: 'Hold' },
+      result: { label: 'Result', value: 'Hold' },
+    },
+  },
+
+  deployment: {
+    id: 'deployment',
+    label: { index: '06', text: 'Deployment' } as SectionLabelData,
+    heading: 'Runs where your data is allowed to be.',
+    options: [
+      {
+        number: '01',
+        title: 'On your premises',
+        body: 'The platform can run entirely inside your own network. Drawings and commercial data stay within your walls.',
+        icon: 'premises' as const,
+      },
+      {
+        number: '02',
+        title: 'On our inference cloud',
+        // [CONFIRM] CLAUDE.md section 12, item 2
+        body: "Or run on Utopian's own inference cloud, built for efficiency, with encryption, access control and audit logging as standard.",
+        icon: 'cloud' as const,
+      },
+      {
+        number: '03',
+        title: 'On WhatsApp',
+        body: 'Our agents also work where your teams already talk. Send a drawing or a question on WhatsApp and the answer comes back in the same chat.',
+        icon: 'chat' as const,
+      },
+    ],
+  },
+
+  platform: {
+    id: 'platform',
+    label: { index: '07', text: 'The platform' } as SectionLabelData,
+    heading: 'One engine. Every function that depends on the drawing.',
+    bands: { inputs: 'Inputs', engine: 'Engine', outcomes: 'Outcomes' },
+    inputs: [
+      'Engineering drawings',
+      'Bills of material',
+      'Enquiries, quotations',
+      'Purchase history',
+      'Quality and production records',
+      'Line camera images',
+    ],
+    engineTitle: ['Drawing intelligence', 'engine'],
+    engineVerbs: ['Read', 'Extract', 'Structure', 'Link'],
+    outcomes: [
+      'Procurement',
+      'Estimation and quotation',
+      'Cost and rework reduction',
+      'Process optimisation',
+      'Quality assurance',
+    ],
+    returnLabel: 'Every decision returns to the engine',
+    delivered: { label: 'Delivered', items: ['On-premise', 'Inference cloud', 'WhatsApp'] },
+    scrollHint: 'Scroll →',
+    diagramTitle:
+      'Platform diagram: drawings, records and line camera images flow into the Drawing Intelligence Engine, which serves five functions from procurement to quality assurance, and every decision returns to the engine.',
+  },
+
+  footer: {
+    id: 'contact',
+    label: { index: '08', text: 'Start' } as SectionLabelData,
+    statement: 'Start with one drawing.',
+    body: 'Send us one drawing you find difficult. We will show you what the engine reads in it.',
+    cta: { label: 'Request a demo' },
+    // [CONTACT EMAIL] and [CITY, COUNTRY] are open items, CLAUDE.md section 12, item 1
+    email: '[CONTACT EMAIL]',
+    emailSubject: 'Demo request',
+    visual: {
+      key: 'footer-01' as ImageKey,
+      alt: 'A gantry crane at an industrial yard, drawn as white blueprint linework on the left and finished steel on the right',
+      caption: 'Fig. 01 / Blueprint to metal',
+      /** Focal point of the full-bleed background from 768px: a landscape band across the crane */
+      objectPosition: '50% 82%',
+      /** Focal point below 768px, where the portrait source is cropped at the sides instead */
+      objectPositionMobile: '40% 70%',
+    },
+    wordmark: 'Utopian Autonomy',
+    legal: '© 2026 Utopian Autonomy',
+    location: '[CITY, COUNTRY]',
+    linksLabel: 'Sections',
+    links: [
+      { label: 'What we do', href: '#what-we-do' },
+      { label: 'Architecture', href: '#architecture' },
+      { label: 'How it works', href: '#how-it-works' },
+      { label: 'Engine', href: '#engine' },
+      { label: 'Machine vision', href: '#vision' },
+      { label: 'Deployment', href: '#deployment' },
+      { label: 'Platform', href: '#platform' },
+    ],
+  },
+} as const

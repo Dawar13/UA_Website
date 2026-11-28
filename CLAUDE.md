@@ -1,0 +1,666 @@
+# Utopian Autonomy: company website
+
+Project context for Claude Code. Read this file fully before writing any code. When this file and a later instruction from the founder disagree, the founder's instruction wins, and this file must be updated in the same change so it stays the source of truth.
+
+---
+
+## 1. What we are building
+
+A single-page marketing website for Utopian Autonomy, a company building intelligence software for manufacturers. The core product is a Drawing Intelligence Engine: it reads engineering drawings, extracts everything inside them, structures it, and uses it across procurement, estimation and quotation, cost and rework reduction, and process optimisation.
+
+This is version 1. One page, nine sections, the founder's supplied photographs and drawings, real copy.
+
+**Founder changes after the first draft of this file** (these override anything below that disagrees, and the sections below have been updated to match):
+- Real images replace generated placeholders: four hero photographs, four engineering drawings, and the footer image. See section 8.
+- A new section, `02 / ARCHITECTURE`, sits between What we do and How it works: a scroll-driven exploded view of the four layers of the system (data, semantic understanding, agents, value). See section 6.3. Its visual language comes from the two inspiration images in `assets-src/` (an exploded axonometric layer diagram and a dense columnar data chart).
+- Section labels are renumbered 01 to 07 to include it. Copy should be dense and exact, like a specification sheet.
+
+**Founder changes, second round** (same rule: they override anything below, and the sections below have been updated to match):
+- A second wedge, machine vision for quality assurance: a new section `05 / MACHINE VISION` between the Engine and Deployment (section 6.6), a `Vision` nav link, and quality assurance added to the platform diagram as an input (`Line camera images`) and a fifth outcome. Labels are now 01 to 08.
+- Five new hero photographs replace the previous four (section 8).
+- The footer image fills the whole footer, with the footer content set on top of it (section 6.9).
+- The Architecture stage is one composed sheet that fits inside the frame while pinned, with nothing moving as the layers change (section 6.3).
+- Less space between each section label and its heading, on every section; headings slightly larger (sections 5.2 and 5.3).
+- How it works: a tighter gap between the heading and the steps, and the steps appear quickly from left to right (section 6.4).
+- The cursor grid crosshair is a pair of fine lines on each axis (section 7).
+- Layouts are checked first at the founder's real viewport, about 1468 by 708 CSS px (a laptop at 125% scaling, with browser chrome), as well as the sizes in section 9.
+
+### The three things a visitor must leave with
+
+1. **What we do.** Stated in one sentence, then shown step by step.
+2. **How it helps them.** Concrete outcomes in their own work, not features.
+3. **That we are serious.** The site must feel like an established industrial company: calm, exact, engineered. This comes from design and behaviour, not from claims.
+
+Every design or copy decision should be tested against these three.
+
+### Positioning rule
+
+Broad company, sharp offer. The company frame is wide ("intelligence for the industrial world"). The offer is specific (the Drawing Intelligence Engine and what it does for four named functions, plus machine vision for quality assurance, the second wedge). Never let the page read as a single-feature tool, and never let it drift into vague platform language.
+
+---
+
+## 2. Hard rules
+
+These apply to every file in the project.
+
+**Claims**
+- No invented customers, logos, testimonials, statistics, founding years, headcount, certifications or awards. If a claim is not in this file, it does not go on the site.
+- Items marked `[CONFIRM]` are shown as written but listed in section 12 for the founder to verify before launch.
+- No sentences reused from any other company's website. All copy in this file is original and is the only copy to use.
+
+**Copy**
+- All visible text lives in `content/site.ts`. Components never hard-code copy.
+- British spelling. No em-dashes. No emoji. No exclamation marks.
+- No placeholder text such as lorem ipsum. If copy is missing, stop and ask.
+
+**Design**
+- Border radius is 0 everywhere. The only corner treatment is the chamfer (section 5.4).
+- No drop shadows, no glass or blur panels, no decorative gradients. The permitted gradients are the hero legibility overlay and, at the founder's request, the footer's legibility overlay over its full-bleed photograph (section 6.9). Nothing else.
+- All lines are 1px hairlines.
+- No UI component libraries, no icon packs. Icons are simple inline SVG drawn on the same grid.
+- No stock "AI" imagery: no sparkles, glowing brains, robot hands or particle meshes.
+
+**Engineering**
+- Animations use `transform` and `opacity` only, unless this file says otherwise.
+- Everything respects `prefers-reduced-motion`.
+- Pointer effects are disabled on coarse pointers (touch).
+
+---
+
+## 3. Tech stack
+
+- Next.js (App Router) with TypeScript, static export (`output: 'export'`) so it can be hosted anywhere at no cost
+- Tailwind CSS v4, with all design tokens defined as CSS variables in `app/globals.css` and mapped with `@theme` in the same file (v4 has no separate config file). Default Tailwind colours, radii and shadows are removed so only tokens can be used. Type roles are utilities: `t-hero`, `t-statement`, `t-heading`, `t-title`, `t-body`, `t-small`, `t-label`, `t-numeral`, `t-micro`, plus `measure`, `sheet-x`, `sheet-grid`, `section-y`, `chamfer`. The `js:` variant applies only when JavaScript runs (`html[data-js]`, set before first paint): pinned stages are `hidden js:md:block`, their stacked fallbacks `js:md:hidden`.
+- Motion (the `motion` package, formerly Framer Motion) for scroll-linked and layout animation
+- Fonts loaded with `next/font`
+- No CMS, no backend, no analytics in version 1
+
+Use the latest stable versions at install time and check the current documentation for static export and font loading rather than relying on memory.
+
+### Project structure
+
+```
+app/
+  layout.tsx
+  page.tsx
+  globals.css
+components/
+  Frame.tsx              fixed sheet border and zone ticks
+  Nav.tsx
+  SectionLabel.tsx       "01 / What we do" mono label, sheet number on the right
+  SheetSection.tsx       section shell: rule, construction lines, plus marks, label
+  Chamfer.tsx            wrapper that applies the chamfer clip (+ ChamferStroke outline)
+  Button.tsx             primary and on-dark buttons with the 12px arrow
+  Picture.tsx            <picture> for files made by scripts/build-images.mjs
+  Reveal.tsx             default reveal, staggered groups, hairline draw
+  Providers.tsx          MotionConfig (reducedMotion="user")
+  CursorGrid.tsx         pointer grid effect, used by Hero and Footer only
+  layers/
+    LayersSection.tsx    02 Architecture: the sheet track (label, heading, intro, stage, stacked layout)
+    LayersStage.tsx      pinned sheet: drawing, readout, text, rail, measured fallbacks
+    LayersSheet.module.css  the sheet's arrangements
+    stage.ts             LAYERS_STAGE_VH and the section's media queries
+  vision/
+    VisionSection.tsx    05 Machine vision: text, specs, capabilities
+    InspectionView.tsx   chamfered line-camera view with the scan animation (SVG)
+    Capabilities.tsx     the four capability cells
+    geometry.ts          part profile and the wide and phone layouts
+  hero/
+    Hero.tsx
+    HeroSlideshow.tsx
+    Nameplate.tsx
+  WhatWeDo.tsx
+  HowItWorks.tsx
+  engine/
+    EngineSection.tsx    pinned scroll controller
+    EngineVisual.tsx     left pane, swaps visuals per panel
+    AnnotationOverlay.tsx  animated cursor and highlights
+    EngineText.tsx       right pane
+  Deployment.tsx
+  Platform.tsx           section 06 shell
+  PlatformDiagram.tsx    horizontal infographic (SVG)
+  Footer.tsx
+content/
+  site.ts                all copy, image keys, panel data, annotation regions
+  images.generated.json  written by scripts/build-images.mjs, read by lib/images.ts
+lib/
+  useMediaQuery.ts
+  usePointerFine.ts
+  useReducedMotion.ts
+  images.ts              srcset helper over the generated manifest
+scripts/
+  build-images.mjs       sharp pipeline: assets-src/ to public/ (runs before next build)
+  shot.mjs               screenshot helper (playwright-core with installed Edge or Chrome)
+assets-src/              founder-supplied originals, never served directly
+public/                  generated: hero/, drawings/ (incl. blueprint), footer/
+```
+
+---
+
+## 4. Page map
+
+| # | Section id | Background | Purpose |
+|---|---|---|---|
+| 0 | nav | transparent over hero, white after | Navigation |
+| 1 | `hero` | photographs | Name, tagline, atmosphere |
+| 2 | `what-we-do` | white | One sentence (label 01) |
+| 3 | `architecture` | white | Pinned exploded view of the four layers (label 02) |
+| 4 | `how-it-works` | white | Five steps (label 03) |
+| 5 | `engine` | deep blue | Pinned scroll story of the Drawing Intelligence Engine (label 04) |
+| 6 | `vision` | white | Machine vision for quality assurance (label 05) |
+| 7 | `deployment` | white | Three squares: on-premise, inference cloud, WhatsApp (label 06) |
+| 8 | `platform` | white | Horizontal infographic summarising the product (label 07) |
+| 9 | `contact` (footer) | night blue | Closing statement, contact, wordmark (label 08) |
+
+The cursor grid effect exists in the hero and the footer only.
+
+---
+
+## 5. Design system
+
+The idea behind the whole site: **the page is an engineering drawing sheet.** It has a border, zone marks, a title block, hairline construction lines and exact alignment. Nothing is decorative; every line sits on the grid.
+
+### 5.1 Colour
+
+```css
+:root {
+  --white:        #FFFFFF;
+  --ink:          #0A0E14;   /* primary text on white */
+  --ink-muted:    #4A5360;   /* secondary text on white */
+  --line:         rgba(10, 14, 20, 0.10);   /* hairlines on white */
+  --line-strong:  rgba(10, 14, 20, 0.22);
+
+  --blue-deep:    #0B2A6F;   /* engine section background */
+  --blue-night:   #07193F;   /* footer, hero nameplate */
+  --blue-signal:  #1747E0;   /* deployment squares, buttons, accents */
+
+  --on-dark:        #FFFFFF;
+  --on-dark-muted:  rgba(255, 255, 255, 0.68);
+  --line-on-dark:   rgba(255, 255, 255, 0.14);
+
+  /* annotation highlights, used only in the engine section */
+  --hl-amber: #FFB224;
+  --hl-cyan:  #35D0F5;
+  --hl-rose:  #FF5C8A;
+  --hl-lime:  #B6F23A;
+}
+```
+
+White is the default background. Blue appears only where stated. The highlight colours never appear outside the annotation overlay.
+
+### 5.2 Typography
+
+- Sans: **Archivo** (variable). Headings weight 500, body weight 400.
+- Mono: **IBM Plex Mono**, weight 400 and 500. Used for section labels, step numbers, coordinates, diagram labels.
+
+| Role | Size | Line height | Tracking | Font |
+|---|---|---|---|---|
+| Hero name | `clamp(2rem, 4.2vw, 4rem)` | 1.0 | -0.02em | Archivo 500, uppercase |
+| Statement (section 2) | `clamp(1.75rem, 3.6vw, 3.25rem)` | 1.15 | -0.02em | Archivo 500 |
+| Heading | `clamp(1.625rem, 2.75vw, 2.5rem)` | 1.2 | -0.015em | Archivo 500 |
+| Body | `1.0625rem` | 1.6 | 0 | Archivo 400 |
+| Small | `0.9375rem` | 1.55 | 0 | Archivo 400 |
+| Label | `0.75rem` | 1.2 | 0.08em, uppercase | Plex Mono 500 |
+| Numeral | `0.875rem` | 1 | 0.04em | Plex Mono 500 |
+
+Body text column never exceeds 60 characters per line.
+
+### 5.3 Grid and lines
+
+- 12 columns on desktop (1024px and up), 8 on tablet, 4 on mobile. Gutter 24px.
+- Page margin `--margin`: 48px at 1280px and up, 32px from 768px, 20px below.
+- Vertical rhythm: section padding at the bottom 160px desktop, 112px tablet, 80px mobile (`--section-pad`). At the top, from the section rule to the first line of content, 112px desktop, 88px tablet, 72px mobile (`--section-pad-top`), so every heading sits the same, slightly shorter, distance below its label. The `section-y` utility applies both.
+
+**Sheet border (`Frame.tsx`).** A fixed frame inset by `--margin` on the left, right and bottom, and by the nav height (72px) at the top so the nav sits on its top line, 1px, always visible above content with `pointer-events: none`. It must read correctly on white, on blue and on photographs: implement with white lines and `mix-blend-mode: difference` at low opacity, check all three backgrounds, and fall back to a section-aware colour switch if the blend looks wrong. On mobile keep only the left and right lines.
+
+**Zone ticks.** Like a drawing sheet: short 6px ticks along the frame at each quarter of the width and height, with mono labels (A to D down the side, 1 to 4 along the top) at 0.625rem, centred in each zone and set in the margin outside the border so they never sit over content: 1 to 4 below the bottom line (the nav occupies the band above the top line), A to D beside the left line. Very quiet. Desktop only.
+
+**Content box.** Content sits one gutter inside the frame: `--content-x = --margin + --gutter` (utility `sheet-x`). Construction lines are at the quarter positions of that content box.
+
+**Construction lines.** Inside white sections, faint vertical hairlines (`--line`) at the quarter positions of the content width, running the full height of the section. From 768px up only; on phones they would cut through every paragraph (the plus marks stay). Where a line would cross a block of body text, that block carries a white background so the line stops at its edge and resumes below. Each section is separated from the next by a full-width horizontal hairline. Where a section rule meets a quarter line, draw a small plus mark (9px, 1px strokes).
+
+**Section label.** Every section after the hero opens with a mono label in the top-left of the content area, for example `01 / WHAT WE DO`, sitting on the section rule. From tablet up, the sheet number (`SHEET 01 / 08`) is set at the right end of the same line, like a title block.
+
+### 5.4 The chamfer
+
+One corner cut at 45 degrees. It is the brand's signature shape and the only non-rectangular form on the site.
+
+```css
+--chamfer-s: 12px;   /* buttons, small tags */
+--chamfer-m: 20px;   /* squares, image frames */
+--chamfer-l: 32px;   /* hero nameplate */
+
+.chamfer {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--c)) 0,
+    100% var(--c),
+    100% 100%,
+    0 100%
+  );
+}
+```
+
+Always the top-right corner. Used on: hero nameplate, buttons, deployment squares, image frames in the engine section, the machine vision inspection view, nodes in the platform diagram. Used nowhere else.
+
+### 5.5 Motion tokens
+
+```css
+--ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+--t-fast: 180ms;
+--t-base: 400ms;
+--t-slow: 1200ms;
+```
+
+Default reveal for content entering the viewport: opacity 0 to 1 and 12px upward travel, `--t-base`, `--ease-out`, staggered 60ms between siblings, once only. Hairlines reveal by scaling from 0 to 1 along their length. Nothing bounces, nothing overshoots.
+
+### 5.6 Buttons
+
+Rectangular, chamfered (`--chamfer-s`), Plex Mono label, 44px minimum height.
+- Primary: `--blue-signal` background, white text. Hover: background `--blue-night`.
+- On dark: white background, `--blue-night` text. Hover: `--blue-signal` background, white text.
+- A 12px arrow drawn in SVG follows the label and moves 4px right on hover.
+
+---
+
+## 6. Section specifications and copy
+
+### 6.0 Navigation
+
+- Left: wordmark `UTOPIAN AUTONOMY` in Archivo 500, uppercase, tracking 0.04em.
+- Right: links `What we do`, `How it works`, `Engine`, `Vision`, `Deployment`, `Platform`, then a primary button `Request a demo` (scrolls to the footer contact block).
+- Height 72px. Sits on the top line of the sheet border.
+- Over the hero: transparent, white text. After the hero: white background, ink text, bottom hairline. Transition `--t-fast`.
+- Mobile: wordmark and a square menu button that opens a full-screen white panel with the links stacked, each on its own hairline row.
+
+### 6.1 Hero
+
+**Layout**
+- Full viewport: `height: 100svh`, minimum 600px. Full-bleed photographs, `object-fit: cover`.
+- The sheet border and zone ticks sit over the photographs.
+- Bottom-left, aligned to the page margin and 48px above the bottom frame line: the **nameplate**.
+
+**Nameplate**
+- A `--blue-night` plate, chamfered top-right (`--chamfer-l`), padding 28px 40px 28px 32px.
+- Line 1: `UTOPIAN AUTONOMY` (hero name style, white).
+- Line 2: tagline (body size, `--on-dark-muted`).
+- A 1px white rule at 30% opacity between the two lines, 40px wide.
+- On load: fades in over 250ms with 8px upward travel, starting 120ms after first paint. This is deliberately quick.
+
+**Copy**
+- Name: `Utopian Autonomy`
+- Tagline: `Intelligence for the industrial world.`
+- Alternates to keep in `content/site.ts` as comments: `Engineering intelligence for manufacturers.` / `The intelligence layer for manufacturing.`
+
+**Slideshow (`HeroSlideshow.tsx`)**
+- Images are stacked absolutely. Only two are ever animating.
+- Each image holds fully visible for `HERO_HOLD_MS = 2000`, then cross-dissolves to the next over `HERO_FADE_MS = 1200`. Both are named constants at the top of the file.
+- Dissolve: outgoing image opacity 1 to 0; incoming image opacity 0 to 1, scale 1.04 to 1.0, and `filter: blur(10px)` to `blur(0)`. This is the one place blur is animated. If it drops below 60 frames per second on a mid-range laptop, remove the blur and keep opacity and scale.
+- While holding, the visible image drifts from scale 1.0 to 1.02 so the frame is never fully still.
+- Preload the next image before its turn. First image is the LCP element: load it with high priority and no fade-in.
+- Legibility overlay above the images: `linear-gradient(to top, rgba(7,25,63,0.62) 0%, rgba(7,25,63,0.18) 45%, rgba(7,25,63,0.10) 100%)`. The blue tint also unifies photographs with different palettes into one set. Because the nav's white links sit over the top of the photographs (and the first photograph is near-white there), the same single overlay is extended with a darker band at the top so nav text keeps 4.5:1 contrast. It remains the one permitted gradient in the hero. With the second set of five photographs the overlay is unchanged; the worst contrast measured behind the nav links is 6.2:1 (on `hero-03`).
+- Each image has an `objectPosition` focal point in `content/site.ts`, because several sources are portrait and will be cropped to landscape.
+- Reduced motion: show the first image only, no slideshow.
+
+**Cursor grid** See section 7.
+
+### 6.2 What we do
+
+- White. Label: `01 / WHAT WE DO`.
+- One statement in the Statement style, spanning columns 1 to 10, with generous space above and below. Nothing else in the section.
+
+**Copy**
+
+> Utopian Autonomy reads your engineering drawings and manufacturing records, and turns them into faster quotations, better buying decisions and a lower cost of production.
+
+- Reveal: the statement appears line by line (each line masks up 100% of its height), 80ms stagger.
+
+### 6.3 Architecture (pinned exploded layer stack)
+
+Added by the founder. Shows how the system is built, as an exploded axonometric drawing whose layers separate as the visitor scrolls. References: `assets-src/Data vizualisation_animating on scroll inspiration.jpg` (stacked planes, dashed outlines, vertical dashed leaders tying points between planes, labels at the right on leader lines ending in small filled squares) and `..._2.jpg` (dense columns of dots and bars, many rows bundling into a few outcome terminals).
+
+**Structure**
+- White, construction lines on. Label: `02 / ARCHITECTURE`.
+- Founder, second round: the section is one composed drawing sheet. With JavaScript, at 1024px and up (when at least 35rem tall) and at 768px and up in portrait, the whole sheet pins inside the frame: label, heading, intro, exploded drawing, readout, the active layer's text and the rail, from the nav line to the bottom frame line, through `LAYERS_STAGE_VH` of scroll per layer (a named constant in `components/layers/stage.ts`). Every element has a fixed area, so changing layers moves nothing: the text is top-aligned and all four layer texts share one grid cell.
+- The heading's box sits `--section-pad-top` below the section rule, like every section, and the layer text shares that line. The drawing is centred in its area and sized from it (container units). The readout's last row sits 20px above the bottom frame line. Layer titles in the pinned pane use `t-title`.
+- A rail of layer numbers `01` to `04`, like the engine's, sits in the right margin outside the frame and stays clickable.
+- Four planes, bottom to top: **Data** (the flange assembly drawing, `drawing-01`, mapped onto the plane), **Semantic understanding** (marks and a dot matrix of extracted values sitting directly above the features they came from, tied down by vertical dashed leaders), **Agents** (four agent nodes, `PRC`, `EST`, `ENG`, `PRD`, with links between them and to the marks below), **Value** (many fine lines bundling into four outcome terminals).
+- Each plane is a parallelogram outline in ink hairlines, dashed when inactive, solid for the active layer. Labels sit at the right on a horizontal leader ending in a 5px filled square.
+- Scroll behaviour: at the start the planes sit close together; scroll progress separates them vertically (scrubbed, `transform` only) and selects the active layer. The active layer's contents draw in (stroke-dashoffset and opacity) when it becomes active, once per entry. Text changes like the engine panels: out up 12px, in rising 12px, `--t-base`.
+- A dense mono readout beside the drawing lists what the semantic layer read from the sheet (values taken from the drawing itself, in `content/site.ts`), in the style of the second reference.
+- Colour: ink on white; `--blue-signal` marks the active layer only. Highlight colours are not used here.
+- Phones, landscape tablets under 1024px, screens under 35rem tall: no pinning. The drawing is shown fully exploded and drawn in when it enters the viewport, followed by the four layers as stacked text blocks.
+- Without JavaScript: the stacked layout is shown.
+
+**Copy:** in `content/site.ts` under `layers` (heading, intro, four layers each with tag, title, body and a short specification list, the extraction readout, agent names and outcome terminals). This copy was written to the founder's brief and is listed in section 12 for review.
+
+### 6.4 How it works
+
+- White. Label: `03 / HOW IT WORKS`.
+- Heading: `From a drawing to a decision, in five steps.`
+- Five equal cells in one row on desktop, separated by vertical hairlines, each cell with a top hairline. Tablet: 2 columns. Mobile: stacked.
+- Each cell: mono numeral, a 32px line icon drawn on a 32px grid, title (Heading style, smaller: 1.25rem), body (Small).
+- The heading sits 32/40/48px (mobile/tablet/desktop) above the flow line.
+- A single horizontal hairline with an arrowhead runs across the top of all five cells and draws left to right at an even pace (0.8s, linear) when the first cell enters the viewport. Each cell slides 14px in from the left and fades in (300ms, `--ease-out`) at the moment the line's tip reaches its left edge, together with its left separator; the bottom rule draws just behind the line, and the arrowhead appears as the line finishes. All done in about 1s, once. On tablet the cells of the second and third rows follow at 160ms each in reading order. Reduced motion: everything appears at once, without travel.
+
+**Copy**
+
+| No. | Title | Body |
+|---|---|---|
+| 01 | Connect | Drawings, bills of material, quotations and purchase records come in as they are: CAD exports, PDFs, scans and spreadsheets. Nothing has to be cleaned first. |
+| 02 | Read | The engine reads every drawing the way an experienced engineer would: geometry, dimensions, tolerances, material, finish, notes and revision history. |
+| 03 | Structure | What was locked inside files becomes structured, searchable part data, with each part linked to its cost, supplier and quality history. |
+| 04 | Decide | Procurement, estimation, engineering and production ask their questions and get answers with the evidence attached. |
+| 05 | Compound | Every quotation, award and review is recorded and reused. The system becomes more useful with each decision made on it. |
+
+### 6.5 Drawing Intelligence Engine (pinned scroll)
+
+This is the centre of the site and the hardest part to get right.
+
+**Structure**
+- Background `--blue-deep`, white text, `--line-on-dark` hairlines.
+- Opens with a short intro that scrolls normally: label `04 / DRAWING INTELLIGENCE ENGINE`, heading `Everything starts with the drawing.`, body `Most of what decides a part's cost, quality and lead time is fixed on the drawing. We built the engine that reads it.` The heading (columns 1 to 7) and the body (columns 9 to 12) share a top line, at the standard distance below the label.
+- Then a pinned stage: the section is `PANELS x 90vh` tall, with an inner container that is `position: sticky; top: 0; height: 100svh`. Scroll progress through the section selects the active panel. `ENGINE_PANEL_VH = 90` is a named constant.
+- Stage layout on desktop: left visual pane on columns 1 to 7, right text pane on columns 9 to 12, a vertical hairline at column 8. A numeral rail (`01` to `08`) runs down the far right edge; the active numeral is white, the rest are muted, and a short horizontal tick slides to the active one.
+- The visual pane is a fixed 4:3 frame, chamfered top-right (`--chamfer-m`), with a 1px `--line-on-dark` outline. Drawings are white sheets, which is why this section is blue.
+
+**Transitions between panels**
+- Text: outgoing fades and moves up 12px, incoming fades and rises 12px, `--t-base`.
+- Visual: cross-dissolve over `--t-base`, except the two special transitions below.
+- Changes are driven by the active index, not scrubbed frame by frame, so each transition always completes cleanly even on a fast scroll.
+
+**Panels**
+
+| No. | Title | Body | Visual |
+|---|---|---|---|
+| 01 | It starts with one drawing. | A drawing decides most of what a part will cost and how hard it will be to make. Geometry, tolerances, material, finish and notes are all there, in a file nobody can search. We begin by reading it properly. | One drawing, filling the frame. |
+| 02 | Then every drawing you have. | Decades of drawings across sites, formats and templates, including scans and hand-marked prints. The engine processes the full archive, so a part designed fifteen years ago is as easy to find as one released last week. | A 2 by 2 grid of four drawings. |
+| 03 | However messy, the signal comes out. | Skewed scans, stamps, faded prints and handwritten revisions. The engine locates and extracts what matters: dimensions, tolerances, material, surface treatment, title block and revision. | One messy drawing with the annotation animation. |
+| 04 | Buy with evidence. | Find every similar part you have bought before, what you paid and from whom. Set a benchmark before the enquiry goes out, compare supplier quotations on equal terms, and consolidate parts that differ only in name. | Placeholder: two similar drawings side by side. |
+| 05 | Estimate and quote from your own history. | A new enquiry is matched against past jobs with similar geometry, material and process. Estimators start from real costs and real routings, and the quotation goes out while the customer is still deciding. | Placeholder: one drawing with a cost breakdown strip beneath. |
+| 06 | Stop paying for the same mistake twice. | Reuse a proven design before drawing a new one. See which features caused rejection, rework or cost overruns on similar parts, before the drawing is released. | Placeholder: one drawing. |
+| 07 | Carry what the shop floor learns back to the drawing. | Defects, deviations and process changes are linked to the parts and features they came from. The next process plan starts from what the last one learned. | Placeholder: one drawing. |
+| 08 | For every industry that builds from drawings. | Machinery and capital equipment, automotive and electric vehicles, aerospace and defence, electronics, energy and heavy engineering. If the work begins with a drawing, the engine applies. | Blueprint image (white lines on blue). |
+
+**Visuals now use the founder's drawings** (keys in `content/site.ts`): 01 `drawing-01` flange assembly; 02 grid of `drawing-01` to `drawing-04`; 03 annotation on `drawing-02` (the scan-like transmission layout); 04 pair `drawing-01` and `drawing-04` (two flanges); 05 `drawing-04` (it carries a bill of materials) with the cost strip, proportions only and no figures; 06 `drawing-03`; 07 a detail crop of `drawing-01`'s section view; 08 `blueprint`, generated from `drawing-02` as white linework on `--blue-deep`.
+
+Each panel also carries a mono tag above its title: panels 01 to 03 `THE ENGINE`, 04 `PROCUREMENT`, 05 `ESTIMATION AND QUOTATION`, 06 `COST AND REWORK`, 07 `PROCESS`, 08 `INDUSTRIES`.
+
+**Special transition, panel 01 to 02.** The single drawing does not fade out. It shrinks into the top-left cell of the 2 by 2 grid (shared layout animation, 600ms, `--ease-in-out`), and the other three drawings fade in after it lands, staggered 80ms. Reversing the scroll reverses the move.
+
+**Special behaviour, panel 03: annotation animation (`AnnotationOverlay.tsx`).**
+- Plays when panel 03 becomes active. Replays each time the panel is re-entered.
+- A small cursor (SVG arrow, white with a 1px `--blue-night` outline) travels across the drawing to each region in turn. Travel 500ms, `--ease-in-out`, along a slightly curved path.
+- On arrival the region's rectangle draws its outline (stroke animation, 300ms) and then fills at 18% opacity in the region's colour. Short pause of 250ms, then the cursor moves on. Highlights stay visible once drawn.
+- Six regions, cycling through `--hl-amber`, `--hl-cyan`, `--hl-rose`, `--hl-lime`.
+- **No text, labels or tooltips appear on the image.** Only the cursor and the coloured rectangles.
+- Regions are stored in `content/site.ts` as normalised `[x, y, width, height]` values between 0 and 1, so they can be re-authored when the real drawing replaces the placeholder.
+- Reduced motion: show all six highlights immediately, no cursor.
+
+**Mobile.** No pinning. Panels stack vertically, each with its visual above its text. The 2 by 2 grid and the annotation animation still run when they enter the viewport.
+
+### 6.6 Machine vision (quality assurance)
+
+Added by the founder in the second round: machine vision for quality assurance is the second wedge, alongside the Drawing Intelligence Engine.
+
+**Structure**
+- White, construction lines on. Label: `05 / MACHINE VISION`. About one screen tall on desktop.
+- From 1280px: the mono tag, the heading, the body and two spec rows (in the dense Architecture style) sit in the left half; the inspection view fills the right half, its left edge on the 50% construction line. From 1024 to 1279px the tag and heading run across the top, with the body beside the view. Below 1024px everything stacks, the view after the text.
+- The four capabilities run beneath in four cells on the quarter lines (2 by 2 on tablet, stacked on phones), on a white ground, with a strong top rule and a closing bottom rule.
+
+**The inspection view (`InspectionView.tsx`)**
+- An original inline SVG in a `--chamfer-m` frame: a line camera's view on `--blue-night`, with the turned part from `drawing-03` redrawn in white hairlines from that drawing's own dimensions. No photographs and no "AI" imagery.
+- A scan line sweeps the part at a constant speed. As it passes each checked feature, a hairline dimension check draws in and a mono tag shows the drawing's nominal value and tolerance with `IN TOLERANCE`: C01 `Ø10 H7 +0.015/0`, C02 `Ø40 ISO 2768-m`, C03 `19 +0.1`. Measured readings are never invented; only the drawing's own values appear.
+- A scratch on the hub is boxed and led to a `--blue-signal` tag, `D01 / SURFACE / HOLD`, the view's only accent. The status bar then posts `RESULT / HOLD`. The highlight colours are not used here.
+- On phones the frame marks each check by its reference only and lists the values in a ruled readout under the part, so text inside the view never drops below 10px.
+- Motion: plays when the view is half in sight and replays once it has left the viewport entirely. The sweep takes 3s (linear) and the result is posted at about 3.35s. Transform, opacity and stroke-dashoffset only. Reduced motion and no JavaScript show the end state with no scan line.
+
+**Copy** (written to the founder's brief; listed in section 12 for review)
+- Tag: `QUALITY ASSURANCE`
+- Heading: `Inspection that knows what the part should be.`
+- Body: `Line cameras see each part as it passes. The vision system checks it against the drawing it was made from, so a defect is judged by the part's own tolerances, not a generic rule. Every result is kept with its image and linked to the part, batch and machine that produced it.`
+- Specs: `INPUT` Images and video from line cameras; `OUTPUT` Pass, hold or reject, with the image and the reason.
+
+| No. | Title | Body |
+|---|---|---|
+| 01 | Detect | Scratches, dents, porosity, burrs, cracks and discolouration, found on the line as the part passes the camera. |
+| 02 | Measure | Critical dimensions read from the image and checked against the tolerances on the drawing. |
+| 03 | Verify | Features, fasteners, labels and components confirmed present and in place before the part moves on. |
+| 04 | Trace | Each defect is linked to the feature, machine and process step it came from, and carried back to the engine. |
+
+### 6.7 Deployment
+
+- White. Label: `06 / DEPLOYMENT`.
+- Heading: `Runs where your data is allowed to be.`
+- Three columns. In each: a `--blue-signal` square, 120px, chamfered top-right (`--chamfer-m`), containing a white line icon drawn on a 48px grid. Below the square: mono numeral, title, body (Small).
+- Squares reveal in order; each icon's strokes draw in over 500ms.
+
+**Copy**
+
+| No. | Title | Body | Icon idea |
+|---|---|---|---|
+| 01 | On your premises | The platform can run entirely inside your own network. Drawings and commercial data stay within your walls. | A square inside a square (a server within a boundary) |
+| 02 | On our inference cloud | Or run on Utopian's own inference cloud, built for efficiency, with encryption, access control and audit logging as standard. `[CONFIRM]` | Three stacked horizontal bars with a node |
+| 03 | On WhatsApp | Our agents also work where your teams already talk. Send a drawing or a question on WhatsApp and the answer comes back in the same chat. | A speech rectangle with a chamfered corner. Do not use the WhatsApp logo. |
+
+### 6.8 Platform at a glance (horizontal infographic)
+
+- White. Label: `07 / THE PLATFORM`.
+- Heading: `One engine. Every function that depends on the drawing.`
+- A single horizontal diagram built as inline SVG in `PlatformDiagram.tsx`, spanning the full content width. It reads left to right in three bands.
+
+```
+ INPUTS                     ENGINE                          OUTCOMES
+
+ Engineering drawings  ─┐   ┌──────────────────────┐
+ Bills of material     ─┤   │ DRAWING INTELLIGENCE │   ┌─▶ Procurement
+ Enquiries, quotations ─┤   │        ENGINE        │   ├─▶ Estimation and quotation
+                        ■──▶│                      │──▶■─▶ Cost and rework reduction
+ Purchase history      ─┤   │ 01 Read   02 Extract │   ├─▶ Process optimisation
+ Quality and           ─┤   │ 03 Structure 04 Link │   └─▶ Quality assurance
+ production records     │   │                      │   ┆
+ Line camera images    ─┘   └──────────────────────┘   ┆
+                        ▲                              ┆
+                        └┄┄ every decision returns to the engine ┄┄┘
+
+ DELIVERED:   On-premise   ·   Inference cloud   ·   WhatsApp
+```
+
+- Six inputs and five outcomes (founder, second round): `Line camera images` follows `Quality and production records`, and `Quality assurance` is the fifth outcome, so the summary covers both wedges, drawing intelligence and machine vision quality assurance. Because Quality assurance is last, the dashed return line starts from it: inspection results feed back to the engine.
+
+- Input and outcome nodes: white rectangles with a 1px `--line-strong` outline, chamfered top-right, mono labels.
+- Engine node: `--blue-deep` fill, white text, larger, chamfered. Its four verbs sit in a 2 by 2 grid inside it.
+- Connectors: 1px orthogonal lines only (horizontal and vertical segments, no curves, no diagonals except chamfers), small filled arrowheads.
+- The return line runs along the bottom from outcomes back to the engine, dashed, with the label in mono.
+- The delivery strip sits beneath, separated by a hairline.
+- Animation on entering the viewport: input nodes reveal, connectors draw left to right (stroke-dashoffset), the engine node fills, connectors continue to outcomes, outcome nodes reveal, then the return line draws right to left. About 2.2 seconds in total, once.
+- This diagram must not resemble a product-box-over-value-chain layout. It is inputs, engine, outcomes, loop.
+- Mobile: the diagram keeps its horizontal form inside a horizontally scrollable container with scroll snap, min-width 880px, and a mono hint `Scroll →` at the right edge.
+
+### 6.9 Footer
+
+- Background `--blue-night`, white text, `--line-on-dark` hairlines. Minimum height `max(80svh, 100svh - nav height)`. Cursor grid active (section 7).
+- Founder, second round: the photograph `footer-01` ("Blueprint to metal": a gantry crane half drawn in blueprint lines, half finished steel) fills the whole footer as a full-bleed background, and every footer element sits on top of it. Layers, bottom to top: night-blue base, photograph (`object-fit: cover`, lazy, focal points in `content/site.ts`: `50% 82%` from 768px, `40% 70%` below), one night-blue legibility overlay, the cursor grid, then the rule and all text. The overlay is `radial-gradient(ellipse 40% 50% at 57% 40%, rgb(7 25 63 / 0.34) 0%, rgb(7 25 63 / 0.86) 88%)` from 768px (lightest over the grab and the works, full strength wherever text sits) and a flat `rgb(7 25 63 / 0.8)` below. Every text role is verified at 4.5:1 or better against the actual pixels behind it.
+- Top-left: label `08 / START`.
+- Closing statement in Statement style: `Start with one drawing.`
+- Body beneath: `Send us one drawing you find difficult. We will show you what the engine reads in it.`
+- Button (on-dark style): `Request a demo`. Beside it, the contact email as visible plain text: `[CONTACT EMAIL]`.
+- The framed visual slot on the right is removed (so the footer no longer uses the chamfer except on its button). The mono caption `Fig. 01 / Blueprint to metal` sits on column 1, just above the band rule, like a view label.
+- The statement keeps its cap trim and drops by `0.2375 × --t-heading-size`, so its cap line sits where every other section's heading does.
+- At the end of the page (and after the nav's `Request a demo` jump to `#contact`) the whole footer sits between the nav and the bottom frame line, with its label on the frame's top line, on every desktop and tablet viewport down to 1366x650. On viewports shorter than 800px the vertical gaps tighten through a CSS-only `--short = max(0px, 800px - 100svh)` (from 768px wide): each gap gives up a fixed share of every pixel below 800, down to a floor (statement to body 28px, share 0.09, floor 16; body to buttons 40, 0.13, 20; buttons to caption 64, 0.35, 16; caption to band rule 16, 0.04, 10; band rule to wordmark 48, 0.20, 20; wordmark to small print 40, 0.15, 20). The top padding stays `--section-pad-top`.
+- Bottom band above the frame line, separated by a hairline: left, the wordmark set very large (`clamp(3rem, 11vw, 11rem)`, Archivo 500, uppercase, tracking -0.03em, single line, allowed to run nearly the full width); beneath it a single row with `© 2026 Utopian Autonomy`, `[CITY, COUNTRY]`, and the section links repeated in mono.
+
+---
+
+## 7. Cursor grid effect
+
+Used in the hero and the footer only. One component, `CursorGrid.tsx`, mounted inside each.
+
+**What the visitor sees.** Moving the pointer over the section, two fine lines appear at once, one vertical and one horizontal, each spanning the full section and crossing exactly at the pointer. Around the crossing, a patch of fine grid becomes faintly visible and fades out with distance.
+
+**Specification**
+- An absolutely positioned overlay filling the section, `pointer-events: none`, above the photographs and overlay, below the nameplate and text.
+- Crosshair (founder's choice): on each axis, a pair of fine parallel 1px lines, 6px apart (3px either side of the pointer), white at 30% opacity, spanning the section. The pairs cross in a 7px square. Moved with `transform: translate3d()` only.
+- Local grid: a layer with a 64px square grid drawn using two `repeating-linear-gradient`s, white at 14% opacity, aligned to the section's top-left corner. Masked with `radial-gradient(circle 240px at var(--mx) var(--my), #000 0%, transparent 100%)` so it shows only near the pointer.
+- Intersection marker: a 7px hollow square, white, centred on the pointer, its edges exactly on the two line pairs.
+- Appear: 120ms on pointer enter. Disappear: 300ms on pointer leave.
+- Pointer position is read in a `pointermove` listener and written to CSS variables inside `requestAnimationFrame`. No React state updates per move.
+- Optional, behind a `showCoordinates` prop, off by default: a mono readout such as `X 0412  Y 0288` offset 14px from the pointer.
+- Disabled for coarse pointers and for reduced motion.
+
+---
+
+## 8. Images and placeholders
+
+**As supplied (founder update).** Originals live in `assets-src/`; `scripts/build-images.mjs` writes everything served into `public/` and records it in `content/images.generated.json`.
+- Hero (second set, founder's order): `hero-01` jet engine in a test cell, `hero-02` industrial skyline at night, `hero-03` turbine rotor with a technician, `hero-04` stacked shipping containers, `hero-05` wind turbines at dusk. Sources are `assets-src/Hero_new_1.jpg` to `Hero_new_5.jpg`, 626 to 736px wide, so the pipeline resamples each once to 1600px; larger widths appear automatically when full-resolution files replace them. The first set is kept, unused, in `assets-src/previous/`. `build-images.mjs` empties `public/hero` on each run so no earlier photograph is left behind. Focal points are in `content/site.ts`: their x sets the phone crop and their y the wide-desktop crop.
+- Drawings: `drawing-01` flange assembly (2500px), `drawing-02` two-speed transmission design layout, `drawing-03` turned part in stainless steel, `drawing-04` flange coupling with bill of materials. Served as WebP, never upscaled. `blueprint` is generated from `drawing-02`.
+- Footer: `footer-01`, Blueprint to metal, used as a full-bleed background. Built at 1600, 2400 and 3200px in AVIF and JPEG; widths larger than the source are skipped, and a source smaller than every width is upscaled once to 1600 with gentle sharpening. The 736px portrait source becomes one 1600px pair.
+- The generated-placeholder instructions below are kept for reference only; no placeholder SVGs are used.
+
+**Hero photographs** go in `public/hero/` as `hero-01` to `hero-05`. The founder has supplied five reference photographs for the mood: a generator stator interior, an offshore platform underside, a chemical works at dusk, rocket engine nozzles in black and white, and a factory hall with a polished pipe structure. Suggested order: stator first (the most geometric), then offshore, chemical works, engines, hall.
+
+- For each, set `objectPosition` in `content/site.ts`.
+- Add a small build script using `sharp` that outputs each hero image at 1600, 2400 and 3200px wide in AVIF and JPEG, and serve them with `<picture>` and `srcset`.
+- The supplied files are reference size (under 1000px). They are acceptable for building and reviewing version 1. They are not final assets. See section 12.
+
+**Drawing placeholders** are generated, not downloaded. Create SVG files in `public/placeholders/`:
+- `drawing-01.svg` to `drawing-06.svg`: a white A3-proportion sheet with a border, a title block bottom-right, a plausible orthographic part (plate, flange, bracket, shaft, housing, gear blank), dimension lines with arrowheads and numbers, a few tolerance and note lines. Black linework, 1px. The title block contains the word `PLACEHOLDER`.
+- `drawing-messy.svg`: one of the above rotated 1.5 degrees on a slightly grey sheet, with a round stamp, a rectangular revision stamp, hand-drawn style red circles and scribbled note lines, and light speckle.
+- `blueprint.svg`: a larger assembly drawn in white lines on `--blue-deep`.
+
+Every image path is referenced from `content/site.ts`, so real drawings replace placeholders without touching components.
+
+---
+
+## 9. Responsive behaviour
+
+| Element | 1024px and up | 768 to 1023px | Below 768px |
+|---|---|---|---|
+| Sheet border | all four sides, zone ticks | all four sides, no ticks | left and right only |
+| Nav | links and button | links and button | menu panel |
+| Hero nameplate | bottom-left | bottom-left | bottom, full width minus margins |
+| How it works | 5 columns | 2 columns | stacked |
+| Engine | pinned, two panes | pinned, two panes | stacked, no pin |
+| Deployment | 3 columns | 3 columns | stacked |
+| Platform diagram | full width | horizontal scroll | horizontal scroll |
+| Cursor grid | on | on with fine pointer | off |
+
+Check at 1920, 1440, 1280, 1024, 768 and 390px wide.
+
+---
+
+## 10. Accessibility and performance
+
+- Semantic landmarks: `header`, `main`, `section` with `aria-labelledby`, `footer`. One `h1` (the hero name). Section headings are `h2`.
+- Text contrast at least 4.5:1 everywhere, including the nameplate over every hero image.
+- All interactive elements reachable by keyboard with a visible 2px `--blue-signal` focus outline (white on dark).
+- Hero slideshow images after the first are decorative: empty `alt`. The first has a short descriptive `alt`.
+- The engine's pinned stage must remain readable with JavaScript disabled: panels render stacked by default and the pin is an enhancement.
+- Targets on a mid-range laptop: Lighthouse performance 90 or higher, LCP under 2.5s, no layout shift, 60 frames per second during the hero dissolve and the engine scroll.
+- Fonts: `display: swap`, subset to Latin.
+
+---
+
+## 11. Definition of done for version 1
+
+- All nine sections built with the copy in this file, read from `content/site.ts`.
+- Architecture exploded-layer scroll working: planes separate on scroll, each layer draws in when active, stacked fallback on mobile and without JavaScript.
+- Hero slideshow, nameplate entrance and cursor grid working as specified.
+- Engine pinned scroll working with all eight panels, the 01 to 02 shared transition, and the annotation animation.
+- Platform diagram animated and horizontal on every screen size.
+- Footer with reserved visual slot and cursor grid.
+- Reduced-motion and touch behaviour verified.
+- No console errors, no layout shift, static export builds cleanly.
+- No item in the hard rules (section 2) is violated.
+
+---
+
+## 11a. Implementation decisions (version 1)
+
+Where the build departs from the wording above, this list is the source of truth.
+
+**Navigation.** From 768 to 1023px the nav shows the wordmark, the `Request a demo` button and the menu button; the six links appear from 1024px, with 24px between links and 32px before the button from 1024 to 1279px (32 and 40px from 1280px), which leaves about 50px clear after the wordmark at 1024. At 768 the content box is 656px wide, and the links and button need about 780px. The menu panel serves everything below 1024px. Without JavaScript the nav is solid white; the transparent state over the hero applies only when JavaScript runs.
+
+**Hero.**
+- The drift runs 1.0 to 1.02 over the hold and continues at the same rate through the fade-out, ending near 1.032, so it never stops while visible.
+- The next photograph mounts only after hero-01 has loaded, during the hold. The slideshow pauses off screen and in hidden tabs.
+- On mobile the nameplate is inset 44px from the bottom and both sides, since there is no bottom frame line below 768px.
+
+**Cursor grid.** The radial mask sits on a 480px window that follows the pointer, with the grid offset back inside it, so every move is a transform and the mask never repaints.
+
+**Architecture (6.3).**
+- The sheet is one track (`LayersSection.tsx`, `padded={false}` and `ownLabel` on `SheetSection`, so the sheet draws its own label) holding the label, the only `h2`, the intro and the pinned stage; the stacked layout follows it. The sticky sheet runs from the nav line (`top: --nav-h`, height `100svh` minus the nav) to the bottom frame line, and scroll progress runs from `start 72px` to `end end`. The arrangements live in `components/layers/LayersSheet.module.css` (pinned rules gated on `html[data-js]`); `components/layers/stage.ts` holds `LAYERS_STAGE_VH` and the media queries.
+- Arrangements:
+  - Stack (768px and up, portrait): heading, drawing and text in one column; readout under the drawing from 75rem tall.
+  - Top (1024 to 1279px, landscape): heading over the drawing on columns 1 to 7, text on 8 to 12, no readout.
+  - Side (1280px and up, landscape): heading, drawing and text side by side, the readout spanning the heading and drawing columns with its last row 20px above the frame line. From 1280 to 1439px the columns run 3, 5, 4. From 1440px the heading area is columns 1 to 4 (heading held to 3.5 columns, three lines; intro to 3 columns, balanced), the drawing spans columns 4 to 8 inset half a column plus half a gutter so it clears the heading, and the text is on 9 to 12. At 1468x708 the drawing is 480 by 399px.
+  - Tall (1280px and up, landscape, at least 52.5rem tall): drawing on columns 1 to 7 with the readout under it; heading and intro over the text on 8 to 12.
+- Measured fallbacks, the first that fits is kept: if the heading would run into the readout, the readout is set aside (visually hidden, kept for screen readers) and the drawing takes the height; then, in order, dense text (body in Small, tighter spacing), wider text (the text takes a column from the drawing, keeping the heading clearance), and compact (heading and text start just under the label row). These also trigger if the drawing area would drop below 240px. None of the founder's sizes need more than the first two; 1366x650 and 1280x720 set the readout aside.
+- The readout flows into one, two or three groups (one below 34rem, two from 34rem, three from 52.5rem: 5, 5 and 4 rows) with fixed columns (REF 2rem, FEATURE 7.5rem, VALUE the rest), built as an ARIA table so it reads row by row. In the pinned sheet its title sits in the gap above the heavy rule.
+- The scroll hint sits at the drawing's bottom-right, under the plane labels, and only shows while the planes are stacked.
+- The rail sits in the right margin outside the frame, keeps its buttons and `aria-current`, and a 6px tick slides along the border line. The current layer is picked up on load, so a reload part-way down starts on the right layer.
+- The plane separation completes by 20% of the stage.
+- The dot matrix is transposed (features as columns) because the projection squashes the depth axis.
+- With reduced motion the planes start apart and there is no scroll hint.
+
+**Section rhythm.** Every section's first block (heading, or the tag above it) starts exactly `--section-pad-top` below the rule, so the label-to-cap-line distance is the same everywhere: about 122px at 1440 to 1920, 118 at 1024, 95 at 768, 79 at 390. No section adds its own top padding (What we do included; its generous space stays below the statement). Headings come before content at 32/40/48px (`mt-8 md:mt-10 lg:mt-12`).
+
+**How it works.** The five cells sit on a white band with a bottom rule, so the quarter construction lines do not cut through the text. The flow line, the cells, their separators and the bottom rule run on one timeline started by the first cell entering the viewport (not by the 1px line itself); the timing adapts to the column count (5, 2 or 1). Desktop cell starts: 0, 0.18, 0.34, 0.50 and 0.66s. The heading spans 8 columns.
+
+**Engine (6.5).**
+- Panels:
+  - The annotation keeps the specified step times (500ms travel, 300ms outline, 250ms pause, six times), so the run is about 6.3 seconds.
+  - Panel 04 joins the two drawings with a hairline bracket and a small blue node.
+  - Panel 07's crop focuses on the section view (values in `content/site.ts`).
+- Layout:
+  - The numeral rail sits in the right margin outside the sheet border, like the zone marks.
+  - Portrait tablets stack the visual and text inside the pinned stage.
+  - Nothing above the section may set `overflow: hidden`, or the pin breaks.
+  - The pinned stage starts 40px under the intro (`STAGE_PULL` in `EngineStage.tsx`), using part of its empty nav-height band, so the first panel sits closer to the intro (about 88px at 1468x708). The intro is `relative z-10` so it stays above that band and selectable.
+  - At 1468x708 all eight panels fit between the nav and the bottom frame line with `t-heading` titles, and every panel's text shares one grid cell, so nothing wobbles between panels.
+
+**Machine vision (6.6).** The wide frame is 5:3 and the phone frame 360:324. Text in the view stays at 10px down to a 456px frame (wide layout) and a 286px frame (phone layout). The 1024 to 1279px heading-on-top variant applies only in that range. The section's tag takes the heading's usual position, `--section-pad-top` below the rule.
+
+**Deployment.** On desktop the heading sits in the first quarter and the three options fill the other three, so the construction lines act as column dividers. The heading keeps the standard label distance; the squares drop by `0.2375 × --t-heading-size` (Archivo's cap offset at line-height 1.2) so their tops meet the heading's cap line.
+
+**Platform diagram.**
+- Layout:
+  - Laid out in real pixels from the measured width, so text and strokes never scale.
+  - The input and output buses sit on the 25% and 75% construction lines, with the engine centred on 50%.
+  - The height grows up to 1.25 times on very wide screens.
+  - Inputs and outcomes share one pitch (node height plus gap, both kept even so the trunk lands on a whole pixel). The taller stack sets the engine's height; the trunk runs through the engine's centre and both stacks are centred on it. With six inputs and five outcomes the taps interleave at half a pitch: the trunk leaves the input bus midway between inputs 3 and 4 and runs straight into the middle outcome.
+  - Diagram height: 500px at the default scale, 614px at 1.25 (1920 wide). At 880 to 912px wide, the three longest labels wrap to two lines inside their nodes.
+  - Inputs and outcomes reveal at a 40ms stagger inside the same timeline as before; the delivery-strip hairline grows from the left (`originX: 0`, since Motion ignores a CSS transform-origin on SVG).
+- Labels:
+  - The engine's four verbs are numbered 01 to 04.
+  - The delivery strip places each item on a quarter line with a small blue marker.
+- The return line runs from the outcomes, along the bottom, into the input bus.
+
+**Footer.**
+- The wordmark is sized `min(11rem, 10cqw)` of the content box with a slight optical pull, replacing `clamp(3rem, 11vw, 11rem)`, which overflowed. It fits one line from 390 to 1920px.
+- The small print holds the legal line, the location and seven links: one row from 1600px; from 1024 to 1599px, legal over location in columns 1 to 4 and the links four across in columns 5 to 12 (two rows), each cell two sheet columns wide; on tablet the links run four across beneath legal and location; on phones two across. (The old one-row rule from 1320px overflowed the frame at 1468.)
+
+**What we do.** The statement itself is the section's `h2`; each line rises over 1.2 seconds.
+
+**Performance.** Only the layout shown at the current width is hydrated (`HydrateWhen` keeps the other's server markup and renders it live if the breakpoint is crossed); Motion runs as `LazyMotion` with `domAnimation` and `m.*` elements only (strict, no layout or drag); the reveal safety net is one attribute set 3s after the first frame by the head script, not an animation per element; the platform diagram's static server markup is replaced without being hydrated first; the cursor grid and the statement read layout only after the browser's own layout, never during hydration.
+
+## 12. Open items for the founder
+
+Do not block version 1 on these. Use the placeholders shown.
+
+1. Contact email and city for the footer (`[CONTACT EMAIL]`, `[CITY, COUNTRY]`).
+2. Confirm the inference cloud statement in section 6.7: encryption, access control and audit logging must each be true of the running system before launch. Do not add certification names unless they are held.
+3. Final hero photographs: licensed or self-shot, landscape, at least 2400px wide. The reference images supplied are too small for a full-screen hero, and at least one carries a photographer's credit.
+4. Real engineering drawings to replace the placeholders, cleared for public display (no customer names or part numbers visible).
+5. The footer photograph in high resolution: a landscape source at least 2400px wide, ideally 3200px. The supplied 736px portrait is upscaled about 2.6 times at 1920 wide and looks soft, and only a horizontal band of it shows on desktop.
+6. Final choice of tagline from the three options in section 6.1.
+7. Logo or wordmark, if one exists beyond the typeset name.
+8. Domain and hosting.
+9. Review the Architecture section copy (section 6.3, `layers` in `content/site.ts`). It was written to the founder's brief. In particular the line "Protected margin and more revenue from the same team" is an outcome claim and needs the founder's sign-off.
+10. The supplied drawings carry third-party names and marks: `drawing-01` (a designer's name and an engineering firm's logo), `drawing-02` (a college name), `drawing-03` (a manufacturing marketplace's sample file name). Clear them for public display or replace them before launch.
+11. `hero-03` (turbine rotor) carries a photographer's watermark in its bottom-right corner ("gelio.livejournal.com | gelio@inbox.ru"). It is shown unaltered. The crop hides it at 1468x708, 1440x900, 1920x1080 and on phones, but it shows at 4:3 sizes such as 1024x768. License it or replace it before launch.
+12. `hero-02` (night skyline) shows a third-party brand name on a building ("MITSUBISHI MOTORS"). It is shown unaltered and sits behind the nameplate or outside the crop at the sizes checked. Clear it or replace it before launch.
+13. The supplied flange coupling drawing (`assets-src/Eng drawing_1.webp`, served as `drawing-04`) is cropped in the source just below its title block. Supply the full sheet if available.
+14. Review the Machine vision copy (section 6.6, `vision` in `content/site.ts`), written to the founder's one-line brief: the heading, body, specs and the four capabilities (Detect, Measure, Verify, Trace). Each capability must be true of the system being offered. The inspection view shows values from `drawing-03`, so item 10 applies to it too.

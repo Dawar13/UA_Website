@@ -1,0 +1,74 @@
+import type { CSSProperties } from 'react'
+import { HydrateWhen } from '@/components/HydrateWhen'
+import { SectionLabel } from '@/components/SectionLabel'
+import { SheetSection } from '@/components/SheetSection'
+import { site } from '@/content/site'
+import { LayersStage } from './LayersStage'
+import css from './LayersSheet.module.css'
+import { LayerText } from './LayerText'
+import { StackedDrawing } from './StackedDrawing'
+import { LAYERS_PINNED_QUERY, LAYERS_STACKED_QUERY, LAYERS_STAGE_VH } from './stage'
+
+// Without JavaScript, lines that would draw in are simply shown.
+const NO_JS = '#architecture [data-draw]{stroke-dasharray:none!important;stroke-dashoffset:0!important;opacity:1!important}'
+
+/**
+ * 02 / Architecture (CLAUDE.md 6.3): an exploded axonometric drawing of the
+ * four layers of the system.
+ *
+ * One sheet carries the label, heading and intro. With JavaScript from 768px
+ * up it pins inside the frame for the length of the track and the stage fills
+ * its other areas (drawing, readout, layer text, rail); see
+ * LayersSheet.module.css for the arrangements. On phones, on short screens
+ * and without JavaScript the sheet flows as a normal section and the stacked
+ * layout follows it. The heading exists once, in every layout.
+ */
+export function LayersSection() {
+  const s = site.layers
+  const track = { '--track-h': `${s.layers.length * LAYERS_STAGE_VH}vh` } as CSSProperties
+  return (
+    <SheetSection id={s.id} labelledBy="layers-heading" label={s.label} padded={false} ownLabel className={css.section}>
+      <noscript>
+        <style>{NO_JS}</style>
+      </noscript>
+
+      <div data-layers-track className={css.track} style={track}>
+        <div className={css.sheet}>
+          <div className={css.label}>
+            <SectionLabel label={s.label} />
+          </div>
+
+          <div data-layers-grid className={css.grid}>
+            <div data-layers-head className={css.head}>
+              {/* white ground stops the quarter construction lines at the text */}
+              <div className="-mx-3 bg-white px-3">
+                <h2 id="layers-heading" className={`t-heading text-balance ${css.title}`}>
+                  {s.heading}
+                </h2>
+                <p className={`t-body measure mt-5 text-balance text-ink-muted ${css.intro}`}>{s.intro}</p>
+              </div>
+            </div>
+
+            {/* Both layouts are server-rendered; only the one shown here is hydrated */}
+            <HydrateWhen query={LAYERS_PINNED_QUERY} className={css.pinned}>
+              <LayersStage />
+            </HydrateWhen>
+          </div>
+        </div>
+      </div>
+
+      {/* stacked layout: phones, landscape tablets, short screens, and every width without JavaScript.
+          White grounds stop the construction lines at the text. */}
+      <HydrateWhen query={LAYERS_STACKED_QUERY} className={css.stacked}>
+        <StackedDrawing />
+        <ol className="mt-14 grid gap-x-6 md:grid-cols-2">
+          {s.layers.map((l) => (
+            <li key={l.key} className="border-t border-line bg-white pt-6 pb-12">
+              <LayerText layer={l} titleClass="t-title mt-4" />
+            </li>
+          ))}
+        </ol>
+      </HydrateWhen>
+    </SheetSection>
+  )
+}

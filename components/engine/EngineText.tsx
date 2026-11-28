@@ -1,0 +1,57 @@
+'use client'
+
+import { m } from 'motion/react'
+import { EASE_OUT, T_BASE } from '@/components/Reveal'
+import { site, type EnginePanel } from '@/content/site'
+
+// Right pane of the engine. Every panel's text is rendered, stacked in one
+// grid cell, so the column never changes height and assistive technology can
+// read all eight in order. Only the active one is visible: the outgoing text
+// fades and moves 12px away, the incoming one fades and rises 12px into place.
+// Direction follows the scroll, so scrolling back reverses the motion.
+
+const panels = site.engine.panels
+const TRAVEL = 12
+/** The incoming text waits a beat so two texts are never legible at once */
+const ENTER_DELAY = 0.12
+
+/** Tag, title and body for one panel */
+export function PanelCopy({ panel, showNumber = false }: { panel: EnginePanel; showNumber?: boolean }) {
+  return (
+    <>
+      <p className="t-label text-on-dark-muted">
+        {showNumber ? (
+          <>
+            <span className="t-numeral text-on-dark">{panel.number}</span>
+            <span className="mx-2">/</span>
+          </>
+        ) : null}
+        {panel.tag}
+      </p>
+      <h3 className="t-heading mt-5 text-on-dark">{panel.title}</h3>
+      <p className="t-body measure mt-5 text-on-dark-muted">{panel.body}</p>
+    </>
+  )
+}
+
+export function StageText({ active }: { active: number }) {
+  return (
+    <div className="grid">
+      {panels.map((p, i) => {
+        const on = i === active
+        return (
+          <m.div
+            key={p.number}
+            className="[grid-area:1/1]"
+            style={{ pointerEvents: on ? 'auto' : 'none' }}
+            initial={false}
+            animate={on ? { opacity: 1, y: 0 } : { opacity: 0, y: i < active ? -TRAVEL : TRAVEL }}
+            transition={{ duration: T_BASE, ease: EASE_OUT, delay: on ? ENTER_DELAY : 0 }}
+          >
+            <PanelCopy panel={p} />
+          </m.div>
+        )
+      })}
+    </div>
+  )
+}

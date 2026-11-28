@@ -1,0 +1,343 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------------
+   Design tokens (CLAUDE.md section 5). Every colour, size and motion value
+   used by components comes from here.
+   ------------------------------------------------------------------------ */
+
+:root {
+  /* 5.1 colour */
+  --white: #ffffff;
+  --ink: #0a0e14;
+  --ink-muted: #4a5360;
+  --line: rgba(10, 14, 20, 0.1);
+  --line-strong: rgba(10, 14, 20, 0.22);
+
+  --blue-deep: #0b2a6f;
+  --blue-night: #07193f;
+  --blue-signal: #1747e0;
+
+  --on-dark: #ffffff;
+  --on-dark-muted: rgba(255, 255, 255, 0.68);
+  --line-on-dark: rgba(255, 255, 255, 0.14);
+
+  /* annotation highlights, engine section only */
+  --hl-amber: #ffb224;
+  --hl-cyan: #35d0f5;
+  --hl-rose: #ff5c8a;
+  --hl-lime: #b6f23a;
+
+  /* 5.3 grid and lines */
+  --nav-h: 72px;
+  --margin: 20px;
+  --gutter: 24px;
+  --cols: 4;
+  /* space from the section rule to the first line of content; the label sits inside it */
+  --section-pad-top: 72px;
+  --section-pad: 80px;
+  /* left/right edge of the content area: inside the sheet border by one gutter */
+  --content-x: calc(var(--margin) + var(--gutter));
+
+  /* 5.2 heading size, shared by t-heading and anything aligned to a heading's cap line */
+  --t-heading-size: clamp(1.625rem, 2.75vw, 2.5rem);
+
+  /* 5.4 chamfer */
+  --chamfer-s: 12px;
+  --chamfer-m: 20px;
+  --chamfer-l: 32px;
+
+  /* 5.5 motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 180ms;
+  --t-base: 400ms;
+  --t-slow: 1200ms;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --margin: 32px;
+    --cols: 8;
+    --section-pad-top: 88px;
+    --section-pad: 112px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --cols: 12;
+    --section-pad-top: 112px;
+    --section-pad: 160px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --margin: 48px;
+  }
+}
+
+/* `js:` applies only when JavaScript is running (html[data-js], set before
+   first paint in app/layout.tsx). Pinned stages are `hidden js:md:block`;
+   their stacked fallbacks are `js:md:hidden`, so both are server-rendered,
+   nothing shifts, and display:none keeps the unused one out of the a11y tree. */
+@custom-variant js (&:where(html[data-js] *));
+
+/* Tailwind theme: only the project tokens exist. Default colours, radii and
+   shadows are removed so nothing off-system can be used by accident. */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@theme inline {
+  --color-white: var(--white);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-blue-deep: var(--blue-deep);
+  --color-blue-night: var(--blue-night);
+  --color-blue-signal: var(--blue-signal);
+  --color-on-dark: var(--on-dark);
+  --color-on-dark-muted: var(--on-dark-muted);
+  --color-line-on-dark: var(--line-on-dark);
+  --color-hl-amber: var(--hl-amber);
+  --color-hl-cyan: var(--hl-cyan);
+  --color-hl-rose: var(--hl-rose);
+  --color-hl-lime: var(--hl-lime);
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, 'SFMono-Regular', monospace;
+}
+
+/* ------------------------------------------------------------------------
+   5.2 type roles. Use these, not ad hoc font sizes.
+   ------------------------------------------------------------------------ */
+
+@utility t-hero {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: clamp(2rem, 4.2vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+@utility t-statement {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: clamp(1.75rem, 3.6vw, 3.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+@utility t-heading {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: var(--t-heading-size);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* Heading style at the smaller size used for step and card titles */
+@utility t-title {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+@utility t-body {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+@utility t-small {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+@utility t-label {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility t-numeral {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Zone marks, coordinates, diagram micro labels */
+@utility t-micro {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 0.625rem;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Body text column never exceeds 60 characters per line */
+@utility measure {
+  max-width: 60ch;
+}
+
+/* ------------------------------------------------------------------------
+   Layout helpers
+   ------------------------------------------------------------------------ */
+
+/* Horizontal content box: inside the sheet border by one gutter */
+@utility sheet-x {
+  padding-inline: var(--content-x);
+}
+
+/* 12 / 8 / 4 column grid with a 24px gutter */
+@utility sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--gutter);
+}
+
+@utility section-y {
+  padding-top: var(--section-pad-top);
+  padding-bottom: var(--section-pad);
+}
+
+/* 5.4 the chamfer: top-right corner only. Size via --c. */
+@utility chamfer {
+  --c: var(--chamfer-m);
+  clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%);
+}
+@utility chamfer-s {
+  --c: var(--chamfer-s);
+}
+@utility chamfer-m {
+  --c: var(--chamfer-m);
+}
+@utility chamfer-l {
+  --c: var(--chamfer-l);
+}
+
+/* ------------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------------ */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-radius: 0;
+  }
+
+  html {
+    scroll-padding-top: var(--nav-h);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background: var(--white);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'kern' 1;
+  }
+
+  ::selection {
+    background: var(--blue-signal);
+    color: var(--white);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--blue-signal);
+    outline-offset: 3px;
+  }
+
+  /* White focus ring on dark surfaces */
+  [data-tone='dark'] :focus-visible {
+    outline-color: var(--white);
+  }
+
+  img,
+  svg,
+  video {
+    display: block;
+    max-width: 100%;
+  }
+}
+
+/* Visually hidden but available to assistive technology */
+@utility sr-only-focusable {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  &:focus {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    z-index: 100;
+    background: var(--blue-signal);
+    color: var(--white);
+    padding: 10px 14px;
+  }
+}
+
+/* Safety net for scroll reveals. Elements marked [data-reveal] start hidden
+   (Motion sets that inline). If scripts run but the page has not hydrated 3s
+   after its first frame, the head script in app/layout.tsx sets
+   html[data-reveal-failsafe] and they are shown. Providers sets
+   html[data-hydrated] on hydration and clears the failsafe, so normal reveals
+   are untouched. One attribute on <html>, not a delayed animation on every
+   element: cancelling several hundred pending animations at hydration fired an
+   animationcancel event for each of them. */
+html[data-reveal-failsafe] [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
