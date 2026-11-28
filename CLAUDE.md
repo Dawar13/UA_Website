@@ -529,8 +529,10 @@ DELIVERED          ■ On-premise
 - Top-left: label `08 / START`.
 - Closing statement in Statement style: `Start with one drawing.`
 - Body beneath: `Send us one drawing you find difficult. We will show you what the engine reads in it.`
-- Button (on-dark style): `Request a demo`. Beside it, the contact email as visible plain text: `[CONTACT EMAIL]`.
-- The framed visual slot on the right is removed (so the footer no longer uses the chamfer except on its button). The mono caption `Fig. 01 / Blueprint to metal` sits on column 1, just above the band rule, like a view label, from 768px only (on phones it costs a row the sheet needs).
+- Button (on-dark style): `Request a demo`, which opens `mailto:info@utopianautonomy.com?subject=Demo%20request` (the nav's button still scrolls to `#contact`).
+- Contact details (founder, in `content/site.ts` under `footer`), marked up as `<address>`: email `info@utopianautonomy.com` (`mailto:`); phone `+91 96784 59743` (`tel:+919678459743`); `WhatsApp` to `https://wa.me/919678459743` (new tab, `rel="noopener noreferrer"`).
+- Offices: `India`: `Office 14-L, 6th Floor` / `Navjivan Commercial Premises` / `Mumbai Central, Mumbai 400008` (shortened by the lead from the founder's full address, which adds the building society's legal name, "Co-op. Society Limited"); `United States`: `Cerebral Valley` / `San Francisco, CA 94102`.
+- The framed visual slot on the right is removed (so the footer no longer uses the chamfer except on its button). The mono caption `Fig. 01 / Blueprint to metal` sits on column 1, just above the band rule, like a view label, from 768px wide and 800px tall only (on phones and short laptops it costs a row the sheet needs).
 - Phones (founder's mobile round): the wordmark is set on two lines, UTOPIAN over AUTONOMY, weight 700, pure white, at one shared size `min(100cqw / 5.78, 18svh)` so AUTONOMY spans the content box edge to edge (about 51px at 360, 60px at 412). This overrides weight 500 for the footer wordmark on phones only; tablet and desktop keep one line at 500. At the end of the page the whole footer, label included, fits under the nav at 360x708 and 375x667; the phone gaps have their own values and shrink below 800px tall like the desktop ones, and the phone bottom inset is 24px.
 - The statement keeps its cap trim and drops by `0.2375 × --t-heading-size`, so its cap line sits where every other section's heading does.
 - At the end of the page (and after the nav's `Request a demo` jump to `#contact`) the whole footer sits between the nav and the bottom frame line, with its label on the frame's top line, on every desktop and tablet viewport down to 1366x650. On viewports shorter than 800px the vertical gaps tighten through a CSS-only `--short = max(0px, 800px - 100svh)` (from 768px wide): each gap gives up a fixed share of every pixel below 800, down to a floor (statement to body 28px, share 0.09, floor 16; body to buttons 40, 0.13, 20; buttons to caption 64, 0.35, 16; caption to band rule 16, 0.04, 10; band rule to wordmark 48, 0.20, 20; wordmark to small print 40, 0.15, 20). The top padding stays `--section-pad-top`.
@@ -696,7 +698,7 @@ Where the build departs from the wording above, this list is the source of truth
 
 **Footer.**
 - The wordmark is sized `min(11rem, 10cqw)` of the content box with a slight optical pull, replacing `clamp(3rem, 11vw, 11rem)`, which overflowed. It fits one line from 390 to 1920px.
-- The small print holds the legal line, the location and seven links: one row from 1600px; from 1024 to 1599px, legal over location in columns 1 to 4 and the links four across in columns 5 to 12 (two rows), each cell two sheet columns wide; on tablet the links run four across beneath legal and location; on phones two across. (The old one-row rule from 1320px overflowed the frame at 1468.)
+- From 768px the small print is a title block on an 18px line pitch, so its rows line up: contacts (email, phone, WhatsApp in white) with the © line under them; India and United States (white mono label over muted address lines); and the seven section links. From 1280px one row, three columns per cell, links two across; 1024 to 1279px contacts, India and United States in four columns each with the links in one row beneath; tablet contacts and India, then United States and the links two across. On phones the contact lines sit under the button (email, then phone and WhatsApp), and India, United States and © follow the wordmark on a 16.8px pitch; the section links are left to the menu so the whole footer fits a 708px phone.
 
 **What we do.** The statement itself is the section's `h2`; each line rises over 1.2 seconds.
 
@@ -706,7 +708,7 @@ Where the build departs from the wording above, this list is the source of truth
 
 Do not block version 1 on these. Use the placeholders shown.
 
-1. Contact email and city for the footer (`[CONTACT EMAIL]`, `[CITY, COUNTRY]`).
+1. Closed: contact email, phone, WhatsApp and both office addresses supplied and in the footer (section 6.9). Optional: wording for a screen-reader hint that the WhatsApp link opens in a new tab.
 2. Confirm the inference cloud statement in section 6.7: encryption, access control and audit logging must each be true of the running system before launch. Do not add certification names unless they are held.
 3. Final hero photographs: licensed or self-shot, landscape, at least 2400px wide. The reference images supplied are too small for a full-screen hero, and at least one carries a photographer's credit.
 4. Real engineering drawings to replace the placeholders, cleared for public display (no customer names or part numbers visible).
