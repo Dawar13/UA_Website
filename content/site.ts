@@ -19,6 +19,9 @@ export type ImageKey =
   | 'drawing-06'
   | 'blueprint'
   | 'footer-01'
+  | 'deployment-01'
+  | 'deployment-02'
+  | 'deployment-03'
 
 export type DrawingKey =
   | 'drawing-01'
@@ -132,6 +135,22 @@ export const site = {
     title: 'Utopian Autonomy | Intelligence for the industrial world',
     description:
       'Utopian Autonomy builds intelligence software for manufacturers. The Drawing Intelligence Engine reads engineering drawings and manufacturing records, and turns them into faster quotations, better buying decisions and a lower cost of production.',
+    /**
+     * Link previews (WhatsApp, X, LinkedIn, Slack, iMessage): the footer
+     * photograph (built by scripts/build-images.mjs as `share`) with this copy.
+     * The description is the line people read before deciding to click.
+     */
+    share: {
+      siteName: 'Utopian Autonomy',
+      title: 'Utopian Autonomy',
+      // The company line, not the wedge: short, large, and about what changes.
+      description: 'The industrial world is learning to think for itself.',
+      // Alternates:
+      // 'Rewiring how the world makes things.'
+      // 'Every factory will think. We are building how.'
+      imageAlt:
+        'A gantry crane drawn half in blueprint linework and half in finished steel, its grab hanging over a lit industrial works at night',
+    },
   },
 
   a11y: {
@@ -440,20 +459,23 @@ export const site = {
         number: '01',
         title: 'On your premises',
         body: 'The platform can run entirely inside your own network. Drawings and commercial data stay within your walls.',
-        icon: 'premises' as const,
+        // Founder's tile: a server rack inside a square frame
+        image: 'deployment-01' as ImageKey,
       },
       {
         number: '02',
         title: 'On our inference cloud',
         // [CONFIRM] CLAUDE.md section 12, item 2
         body: "Or run on Utopian's own inference cloud, built for efficiency, with encryption, access control and audit logging as standard.",
-        icon: 'cloud' as const,
+        // Founder's tile: a white watercolour cloud
+        image: 'deployment-02' as ImageKey,
       },
       {
         number: '03',
         title: 'On WhatsApp',
         body: 'Our agents also work where your teams already talk. Send a drawing or a question on WhatsApp and the answer comes back in the same chat.',
-        icon: 'chat' as const,
+        // Founder's tile: the WhatsApp glyph on a slate tile (the founder's choice, overriding CLAUDE.md 6.6)
+        image: 'deployment-03' as ImageKey,
       },
     ],
   },
@@ -491,10 +513,18 @@ export const site = {
     label: { index: '08', text: 'Start' } as SectionLabelData,
     statement: 'Start with one drawing.',
     body: 'Send us one drawing you find difficult. We will show you what the engine reads in it.',
+    /** The footer's button opens an email to `email` with this subject; the nav's button scrolls here */
     cta: { label: 'Request a demo' },
-    // [CONTACT EMAIL] and [CITY, COUNTRY] are open items, CLAUDE.md section 12, item 1
-    email: '[CONTACT EMAIL]',
     emailSubject: 'Demo request',
+    /** Contact lines: mailto, tel and WhatsApp links (WhatsApp opens in a new tab) */
+    email: 'info@utopianautonomy.com',
+    phone: { label: '+91 96784 59743', href: 'tel:+919678459743' },
+    whatsapp: { label: 'WhatsApp', href: 'https://wa.me/919678459743' },
+    /** Offices, set like cells of a title block: a mono label, then the address lines */
+    offices: [
+      { label: 'India', lines: ['Office 14-L, 6th Floor', 'Navjivan Commercial Premises', 'Mumbai Central, Mumbai 400008'] },
+      { label: 'United States', lines: ['Cerebral Valley', 'San Francisco, CA 94102'] },
+    ],
     visual: {
       key: 'footer-01' as ImageKey,
       alt: 'A gantry crane at an industrial yard, drawn as white blueprint linework on the left and finished steel on the right',
@@ -506,7 +536,6 @@ export const site = {
     },
     wordmark: 'Utopian Autonomy',
     legal: '© 2026 Utopian Autonomy',
-    location: '[CITY, COUNTRY]',
     linksLabel: 'Sections',
     links: [
       { label: 'What we do', href: '#what-we-do' },

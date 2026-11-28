@@ -2,66 +2,71 @@
   "hero-01": {
     "dir": "/hero",
     "widths": [
-      1600
+      1600,
+      2400
     ],
     "formats": [
       "avif",
       "jpg"
     ],
-    "width": 1600,
-    "height": 977,
+    "width": 2400,
+    "height": 1466,
     "sourceWidth": 735
   },
   "hero-02": {
     "dir": "/hero",
     "widths": [
-      1600
+      1600,
+      2400
     ],
     "formats": [
       "avif",
       "jpg"
     ],
-    "width": 1600,
-    "height": 1065,
+    "width": 2400,
+    "height": 1598,
     "sourceWidth": 736
   },
   "hero-03": {
     "dir": "/hero",
     "widths": [
-      1600
+      1600,
+      2400
     ],
     "formats": [
       "avif",
       "jpg"
     ],
-    "width": 1600,
-    "height": 1067,
+    "width": 2400,
+    "height": 1600,
     "sourceWidth": 735
   },
   "hero-04": {
     "dir": "/hero",
     "widths": [
-      1600
+      1600,
+      2400
     ],
     "formats": [
       "avif",
       "jpg"
     ],
-    "width": 1600,
-    "height": 1066,
+    "width": 2400,
+    "height": 1599,
     "sourceWidth": 626
   },
   "hero-05": {
     "dir": "/hero",
     "widths": [
-      1600
+      1600,
+      2400
     ],
     "formats": [
       "avif",
       "jpg"
     ],
-    "width": 1600,
-    "height": 900,
+    "width": 2400,
+    "height": 1350,
     "sourceWidth": 736
   },
   "drawing-01": {
@@ -155,5 +160,57 @@
     "width": 1600,
     "height": 2276,
     "sourceWidth": 736
+  },
+  "deployment-01": {
+    "dir": "/deployment",
+    "widths": [
+      320,
+      640,
+      960
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 960,
+    "height": 960,
+    "sourceWidth": 2000
+  },
+  "deployment-02": {
+    "dir": "/deployment",
+    "widths": [
+      320,
+      640,
+      960
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 960,
+    "height": 960,
+    "sourceWidth": 2000
+  },
+  "deployment-03": {
+    "dir": "/deployment",
+    "widths": [
+      320,
+      640,
+      960
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 960,
+    "height": 960,
+    "sourceWidth": 2000
+  },
+  "share": {
+    "src": "/og/share-655528e4c5.jpg",
+    "width": 1200,
+    "height": 630,
+    "type": "image/jpeg",
+    "bytes": 150539
   }
 }

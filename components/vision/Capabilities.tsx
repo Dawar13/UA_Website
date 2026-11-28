@@ -3,15 +3,22 @@
 import { m, type Variants } from 'motion/react'
 import { useRef } from 'react'
 import { Cascade, useCascade } from '@/components/Cascade'
-import { EASE_IN_OUT, EASE_OUT, STAGGER, T_BASE } from '@/components/Reveal'
+import { EASE_IN_OUT, EASE_OUT } from '@/components/Reveal'
 
 export type Capability = { number: string; title: string; body: string }
 
-/** The top rule draws across first, then the cells follow in order. */
-const LINE_S = 0.9
-const CELL_START = 0.5
-const CELL_STEP = 0.1
-const RULE_S = 0.6
+/**
+ * The top rule draws across, and the cells follow it almost at once, in order.
+ * Quick on purpose (founder): everything is in place within about 0.75s, so a
+ * fast scroll never arrives at empty cells.
+ */
+const LINE_S = 0.5
+const CELL_START = 0.12
+const CELL_STEP = 0.07
+const RULE_S = 0.35
+/** Each line of a cell: fade and rise, and the gap between the numeral, title and body */
+const ITEM_S = 0.3
+const ITEM_STAGGER = 0.04
 
 // Separators per cell for 1 / 2 / 4 columns (mobile / tablet / desktop).
 // From 1024px the cells sit on the quarter construction lines, so each left
@@ -22,7 +29,7 @@ const PAD = ['', 'md:pl-6', 'lg:pl-6', 'md:pl-6']
 
 const item: Variants = {
   hidden: { opacity: 0, y: 12 },
-  show: { opacity: 1, y: 0, transition: { duration: T_BASE, ease: EASE_OUT } },
+  show: { opacity: 1, y: 0, transition: { duration: ITEM_S, ease: EASE_OUT } },
 }
 
 export function Capabilities({ items }: { items: readonly Capability[] }) {
@@ -87,7 +94,7 @@ function Cell({ item: c, index }: { item: Capability; index: number }) {
       <m.div
         initial="hidden"
         animate={play ? 'show' : 'hidden'}
-        variants={{ hidden: {}, show: { transition: { staggerChildren: STAGGER, delayChildren: d + 0.05 } } }}
+        variants={{ hidden: {}, show: { transition: { staggerChildren: ITEM_STAGGER, delayChildren: d } } }}
       >
         {/* phones: numeral beside the title, so four stacked cells stay short */}
         <div className="flex items-baseline gap-4 md:block">

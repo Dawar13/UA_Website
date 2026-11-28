@@ -64,7 +64,8 @@ function wrap(label: string, width: number): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// Timeline, in seconds (about 2.3s in all), shared by both orientations:
+// Timeline, in seconds at the original pace (about 2.3s in all; played at
+// PACE, so about 1.2s), shared by both orientations:
 // inputs reveal, connectors draw towards the engine, the engine fills,
 // connectors continue to the outcomes, outcomes reveal, then the return line
 // draws back to the inputs.
@@ -92,14 +93,22 @@ const TL = {
 
 type C = { d: number; t?: number }
 
+/**
+ * Playback pace. Every delay and duration in the timeline above (and in each
+ * element's `custom`) is written at the original 2.3s pace and multiplied by
+ * this, so the whole drawing speeds up evenly. At 0.5 it completes in about
+ * 1.2s, quick enough that a fast scroll never leaves it half drawn (founder).
+ */
+const PACE = 0.5
+
 const fade: Variants = {
   hidden: { opacity: 0 },
-  show: ({ d, t = 0.35 }: C) => ({ opacity: 1, transition: { delay: d, duration: t, ease: EASE_OUT } }),
+  show: ({ d, t = 0.35 }: C) => ({ opacity: 1, transition: { delay: d * PACE, duration: t * PACE, ease: EASE_OUT } }),
 }
 
 const rise: Variants = {
   hidden: { opacity: 0, y: 8 },
-  show: ({ d, t = 0.4 }: C) => ({ opacity: 1, y: 0, transition: { delay: d, duration: t, ease: EASE_OUT } }),
+  show: ({ d, t = 0.4 }: C) => ({ opacity: 1, y: 0, transition: { delay: d * PACE, duration: t * PACE, ease: EASE_OUT } }),
 }
 
 const draw: Variants = {
@@ -107,7 +116,10 @@ const draw: Variants = {
   show: ({ d, t = 0.22 }: C) => ({
     pathLength: 1,
     opacity: 1,
-    transition: { pathLength: { delay: d, duration: t, ease: 'linear' }, opacity: { delay: d, duration: 0.01 } },
+    transition: {
+      pathLength: { delay: d * PACE, duration: t * PACE, ease: 'linear' },
+      opacity: { delay: d * PACE, duration: 0.01 },
+    },
   }),
 }
 
@@ -116,13 +128,16 @@ const drawEased: Variants = {
   show: ({ d, t = 0.5 }: C) => ({
     pathLength: 1,
     opacity: 1,
-    transition: { pathLength: { delay: d, duration: t, ease: EASE_IN_OUT }, opacity: { delay: d, duration: 0.01 } },
+    transition: {
+      pathLength: { delay: d * PACE, duration: t * PACE, ease: EASE_IN_OUT },
+      opacity: { delay: d * PACE, duration: 0.01 },
+    },
   }),
 }
 
 const growX: Variants = {
   hidden: { scaleX: 0 },
-  show: ({ d, t = 0.5 }: C) => ({ scaleX: 1, transition: { delay: d, duration: t, ease: EASE_IN_OUT } }),
+  show: ({ d, t = 0.5 }: C) => ({ scaleX: 1, transition: { delay: d * PACE, duration: t * PACE, ease: EASE_IN_OUT } }),
 }
 
 /**
@@ -256,7 +271,7 @@ function layout(W: number, nIn: number, nOut: number) {
 }
 
 export function PlatformDiagram(p: PlatformDiagramProps) {
-  const d = useDiagram(DEFAULT_W, MIN_W, 0.3)
+  const d = useDiagram(DEFAULT_W, MIN_W, 0.15)
   const { W } = d
   const maskId = `ret${useId().replace(/[^a-zA-Z0-9]/g, '')}`
 
@@ -486,7 +501,7 @@ function layoutV(W: number, nIn: number, nOut: number, nItems: number) {
 }
 
 export function PlatformDiagramVertical(p: PlatformDiagramProps) {
-  const d = useDiagram(V_DEFAULT_W, V_MIN_W, 0.25)
+  const d = useDiagram(V_DEFAULT_W, V_MIN_W, 0.12)
   const { W } = d
   const maskId = `vret${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const g = layoutV(W, p.inputs.length, p.outcomes.length, p.delivered.items.length)

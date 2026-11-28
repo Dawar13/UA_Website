@@ -8,3 +8,5 @@ next-env.d.ts
 public/hero/
 public/drawings/
 public/footer/
+public/og/
+public/deployment/

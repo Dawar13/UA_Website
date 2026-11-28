@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useReducedMotion } from '@/lib/useReducedMotion'
 
-/** How long each photograph holds fully visible before the next one dissolves in, ms */
-export const HERO_HOLD_MS = 2000
-/** Length of the cross-dissolve between two photographs, ms */
-export const HERO_FADE_MS = 1200
+/** How long each photograph holds fully visible before the next one dissolves in, ms
+    (founder: slowed from 2000 so each photograph can be taken in) */
+export const HERO_HOLD_MS = 3000
+/** Length of the cross-dissolve between two photographs, ms (slowed from 1200 with the hold) */
+export const HERO_FADE_MS = 1500
 
 /** Incoming photograph starts this much larger and this blurred, and settles to 1.0 and sharp */
 const SCALE_IN = 1.04

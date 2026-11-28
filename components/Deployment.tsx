@@ -26,7 +26,7 @@ export function Deployment() {
           </h2>
         </Reveal>
         {/* The heading keeps the same distance from the label as every other
-            section; the squares beside it drop to its cap line instead. */}
+            section; the tiles beside it drop to its cap line instead. */}
         <DeploymentOptions options={s.options} className={HEADING_CAP_LINE} />
       </div>
     </SheetSection>

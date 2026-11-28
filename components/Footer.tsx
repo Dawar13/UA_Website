@@ -57,9 +57,10 @@ const OVERLAY_PHONE = 'rgb(7 25 63 / 0.8)'
  * each gap gives up a fixed share of every pixel the viewport lacks, down to
  * a floor. --short is 0 on tall screens, where every gap keeps its full size.
  * The top padding stays --section-pad-top, on the shared rhythm. Phones (-sm)
- * have their own values, balanced around the two-line wordmark: about 24px
- * from the button row to the rule and from the rule to the wordmark, and 28px
- * from the wordmark to the small print, at 360 by 708.
+ * have their own values: on a tall phone the full sizes; at 360 by 708 an even
+ * 20px between the body, the button and contacts, the rule, the wordmark and
+ * the title block; at 375 by 667 down to 12 to 16px, the least that still
+ * reads as separate groups.
  */
 const SHORT = '[--short:max(0px,calc(800px_-_100svh))]'
 const gap = (full: number, share: number, floor: number) => `max(${floor}px, calc(${full}px - ${share} * var(--short, 0px)))`
@@ -67,20 +68,26 @@ const GAPS = {
   /** statement to body, all widths */
   '--fg-body': gap(28, 0.09, 16),
   /** body to button row: phones, then from 768px */
-  '--fg-cta-sm': gap(40, 0.17, 20),
+  '--fg-cta-sm': gap(40, 0.217, 16),
   '--fg-cta': gap(40, 0.13, 20),
   /** button row to the band (the caption from 768px, the rule on phones): the least space it can take */
-  '--fg-band-sm': gap(48, 0.26, 16),
+  '--fg-band-sm': gap(48, 0.304, 12),
   '--fg-band': gap(64, 0.35, 16),
   /** caption to band rule, from 768px */
   '--fg-caption': gap(16, 0.04, 10),
   /** band rule to wordmark: phones, then from 768px */
-  '--fg-wordmark-sm': gap(32, 0.09, 24),
+  '--fg-wordmark-sm': gap(32, 0.13, 16),
   '--fg-wordmark': gap(48, 0.2, 20),
-  /** wordmark to small print: phones, then from 768px */
-  '--fg-print-sm': gap(32, 0.05, 28),
+  /** wordmark to title block: phones, then from 768px */
+  '--fg-print-sm': gap(32, 0.13, 16),
   '--fg-print': gap(40, 0.15, 20),
 } as CSSProperties
+
+/** Title-block placement of the two offices (India, United States); see the title block comment */
+const OFFICE_CELL = [
+  'md:col-span-4 md:col-start-5 md:row-start-1 xl:col-span-3 xl:col-start-4',
+  'md:col-span-4 md:col-start-1 md:row-start-2 lg:col-start-9 lg:row-start-1 xl:col-span-3 xl:col-start-7',
+]
 
 /**
  * 08 Start: the closing sheet. The Blueprint to metal photograph fills the
@@ -91,7 +98,8 @@ const GAPS = {
 export function Footer() {
   const f = site.footer
   const v = f.visual
-  const href = f.email.includes('@') ? `mailto:${f.email}?subject=${encodeURIComponent(f.emailSubject)}` : `#${f.id}`
+  // The footer's button opens an email; the nav's button only scrolls to this section
+  const demoHref = `mailto:${f.email}?subject=${encodeURIComponent(f.emailSubject)}`
   const [wordmarkFirst, ...wordmarkRest] = f.wordmark.split(' ')
 
   // At least 80svh, and tall enough to fill the viewport under the nav, so at the
@@ -156,9 +164,13 @@ export function Footer() {
               <RevealItem as="p" className="t-body measure mt-(--fg-body) text-on-dark-muted lg:pr-12">
                 {f.body}
               </RevealItem>
-              <RevealItem className="mt-(--fg-cta-sm) flex flex-wrap items-center gap-x-7 gap-y-3 md:mt-(--fg-cta)">
-                <Button variant="on-dark" href={href} label={f.cta.label} />
-                <span className="t-numeral select-all text-on-dark-muted">{f.email}</span>
+              <RevealItem className="mt-(--fg-cta-sm) md:mt-(--fg-cta)">
+                <Button variant="on-dark" href={demoHref} label={f.cta.label} />
+                {/* Phones: the contact lines sit under the button. From 768px they are
+                    the first cell of the title block below the wordmark. */}
+                <address className="t-label mt-3 not-italic md:hidden">
+                  <ContactLinks className="flex flex-wrap gap-x-6 gap-y-1" />
+                </address>
               </RevealItem>
             </RevealGroup>
           </div>
@@ -167,10 +179,11 @@ export function Footer() {
         {/* Title band: wordmark and the sheet's small print, clear of the frame's bottom line */}
         <div className="relative mt-auto pt-(--fg-band-sm) md:pt-(--fg-band)">
           {/* The photograph's caption, set like a view label at the bottom-left of the
-              figure area, on column 1 just above the band rule. From 768px only: on a
-              phone the photograph sits under a flat tint and the caption's row is
-              needed to fit the closing sheet on one screen. */}
-          <div className="sheet-x hidden md:block">
+              figure area, on column 1 just above the band rule. Only from 768px wide and
+              800px tall: on shorter screens its row is needed for the title block so the
+              closing sheet fits between the nav and the frame's bottom line, and on
+              phones the photograph sits under a flat tint. */}
+          <div className="sheet-x hidden md:[@media(min-height:800px)]:block">
             <p className="t-label pb-(--fg-caption) text-on-dark-muted">{v.caption}</p>
           </div>
           <RevealRule className="h-px bg-line-on-dark" style={{ marginInline: 'var(--margin)' }} />
@@ -190,25 +203,37 @@ export function Footer() {
               </Reveal>
             </div>
 
-            {/* Small print set in the sheet's columns, like the cells of a title block.
-                From 1600px one row: legal and location in three columns each, the
-                seven links across columns 7 to 12 (they fit there with 20px gaps).
-                From 1024px a two-row table: legal over location in columns 1 to 4,
-                the links four across in columns 5 to 12. On tablet the links run four
-                across the full width beneath, on mobile two. Link cells are two sheet
-                columns wide wherever they form a table. */}
-            <div className="t-label sheet-grid mt-(--fg-print-sm) gap-y-3 text-on-dark-muted md:gap-y-5 md:mt-(--fg-print) lg:max-[1600px]:gap-y-3">
-              <p className="col-span-full md:col-span-4 lg:col-span-3 lg:max-[1600px]:col-span-4 lg:max-[1600px]:col-start-1 lg:max-[1600px]:row-start-1">
-                {f.legal}
-              </p>
-              <p className="col-span-full md:col-span-4 lg:col-span-3 lg:max-[1600px]:col-span-4 lg:max-[1600px]:col-start-1 lg:max-[1600px]:row-start-2">
-                {f.location}
-              </p>
+            {/* Title block, set in the sheet's columns on an 18px line pitch (16.8px on phones). Cells: the
+                contact lines over the legal line, the India office, the United States
+                office (a white mono label over quiet address lines), and the section links.
+                From 1280px one row of four cells, three columns each (links two across).
+                1024 to 1279px: contacts, India and United States in four columns each,
+                the links in one row beneath. Tablet: contacts and India, then United
+                States and the links two across. Phones: the offices, then the legal
+                line; the contact lines sit under the button and the section links are
+                left to the menu, so the closing sheet fits on one screen. */}
+            <div className="t-label sheet-grid mt-(--fg-print-sm) gap-y-3 leading-[1.4] text-on-dark-muted md:mt-(--fg-print) md:gap-y-6 md:leading-[1.5] lg:gap-y-5">
+              <div className="col-span-full max-md:order-1 md:col-span-4 md:col-start-1 md:row-start-1 xl:col-span-3">
+                <address className="hidden not-italic md:block">
+                  <ContactLinks />
+                </address>
+                <p>{f.legal}</p>
+              </div>
+              {f.offices.map((o, i) => (
+                <address key={o.label} className={`col-span-full not-italic ${OFFICE_CELL[i]}`}>
+                  <p className="text-on-dark">{o.label}</p>
+                  {o.lines.map((line) => (
+                    <p key={line} className="normal-case">
+                      {line}
+                    </p>
+                  ))}
+                </address>
+              ))}
               <nav
                 aria-label={f.linksLabel}
-                className="col-span-full mt-2 md:mt-0 lg:col-span-6 lg:max-[1600px]:col-span-8 lg:max-[1600px]:col-start-5 lg:max-[1600px]:row-span-2 lg:max-[1600px]:row-start-1"
+                className="hidden md:col-span-4 md:col-start-5 md:row-start-2 md:block lg:col-span-full lg:col-start-1 xl:col-span-3 xl:col-start-10 xl:row-start-1"
               >
-                <ul className="grid grid-cols-2 gap-x-[var(--gutter)] gap-y-3 md:grid-cols-4 lg:flex lg:justify-between lg:gap-x-5 lg:max-[1600px]:grid lg:max-[1600px]:gap-x-[var(--gutter)]">
+                <ul className="grid grid-cols-2 gap-x-[var(--gutter)] lg:flex lg:justify-between lg:gap-x-5 xl:grid xl:gap-x-[var(--gutter)]">
                   {f.links.map((l) => (
                     <li key={l.href} className="whitespace-nowrap">
                       <a href={l.href} className="transition-colors duration-[var(--t-fast)] hover:text-on-dark">
@@ -223,5 +248,34 @@ export function Footer() {
         </div>
       </section>
     </footer>
+  )
+}
+
+/**
+ * The contact lines: email, phone and WhatsApp, in white at their natural
+ * case (they are values, not labels), in the mono label type and line pitch of
+ * the container they sit in. WhatsApp opens in a new tab.
+ */
+function ContactLinks({ className = '' }: { className?: string }) {
+  const f = site.footer
+  const link = 'decoration-1 underline-offset-[3px] hover:underline'
+  return (
+    <ul className={`normal-case text-on-dark ${className}`}>
+      <li>
+        <a href={`mailto:${f.email}`} className={link}>
+          {f.email}
+        </a>
+      </li>
+      <li>
+        <a href={f.phone.href} className={`whitespace-nowrap ${link}`}>
+          {f.phone.label}
+        </a>
+      </li>
+      <li>
+        <a href={f.whatsapp.href} target="_blank" rel="noopener noreferrer" className={link}>
+          {f.whatsapp.label}
+        </a>
+      </li>
+    </ul>
   )
 }

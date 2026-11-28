@@ -3,6 +3,7 @@ import { Archivo, IBM_Plex_Mono } from 'next/font/google'
 import { Frame } from '@/components/Frame'
 import { Nav } from '@/components/Nav'
 import { Providers } from '@/components/Providers'
+import images from '@/content/images.generated.json'
 import { site } from '@/content/site'
 import './globals.css'
 
@@ -21,9 +22,45 @@ const plexMono = IBM_Plex_Mono({
 
 const SCRIPT = `(function(){var d=document.documentElement;d.setAttribute('data-js','');requestAnimationFrame(function(){setTimeout(function(){if(!d.hasAttribute('data-hydrated'))d.setAttribute('data-reveal-failsafe','')},3000)})})()`
 
+/**
+ * Absolute base for the link-preview URLs, which crawlers need in full: `SITE_URL`
+ * when set (the custom domain, once there is one), else the production URL Vercel
+ * exposes during its build, else the local preview server.
+ */
+const SITE_URL =
+  process.env.SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : 'http://localhost:3200')
+
+const share = site.meta.share
+const shareImage = {
+  url: images.share.src,
+  width: images.share.width,
+  height: images.share.height,
+  type: images.share.type,
+  alt: share.imageAlt,
+}
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: site.meta.title,
   description: site.meta.description,
+  openGraph: {
+    type: 'website',
+    url: '/',
+    siteName: share.siteName,
+    title: share.title,
+    description: share.description,
+    locale: 'en_GB',
+    images: [shareImage],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: share.title,
+    description: share.description,
+    images: [shareImage],
+  },
 }
 
 export const viewport: Viewport = {

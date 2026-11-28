@@ -303,7 +303,7 @@ Rectangular, chamfered (`--chamfer-s`), Plex Mono label, 44px minimum height.
 
 **Slideshow (`HeroSlideshow.tsx`)**
 - Images are stacked absolutely. Only two are ever animating.
-- Each image holds fully visible for `HERO_HOLD_MS = 2000`, then cross-dissolves to the next over `HERO_FADE_MS = 1200`. Both are named constants at the top of the file.
+- Each image holds fully visible for `HERO_HOLD_MS = 3000`, then cross-dissolves to the next over `HERO_FADE_MS = 1500` (founder: slowed from 2000 and 1200 so each photograph can be taken in). Both are named constants at the top of the file.
 - Dissolve: outgoing image opacity 1 to 0; incoming image opacity 0 to 1, scale 1.04 to 1.0, and `filter: blur(10px)` to `blur(0)`. This is the one place blur is animated. If it drops below 60 frames per second on a mid-range laptop, remove the blur and keep opacity and scale.
 - While holding, the visible image drifts from scale 1.0 to 1.02 so the frame is never fully still.
 - Preload the next image before its turn. First image is the LCP element: load it with high priority and no fade-in.
@@ -428,7 +428,7 @@ Added by the founder in the second round: machine vision for quality assurance i
 - A scan line sweeps the part at a constant speed. As it passes each checked feature, a hairline dimension check draws in and a mono tag shows the drawing's nominal value and tolerance with `IN TOLERANCE`: C01 `Ø10 H7 +0.015/0`, C02 `Ø40 ISO 2768-m`, C03 `19 +0.1`. Measured readings are never invented; only the drawing's own values appear.
 - A scratch on the hub is boxed and led to a `--blue-signal` tag, `D01 / SURFACE / HOLD`, the view's only accent. The status bar then posts `RESULT / HOLD`. The highlight colours are not used here.
 - On phones the frame marks each check by its reference only and lists the values in a ruled readout under the part, so text inside the view never drops below 10px.
-- Motion: plays when the view is half in sight and replays once it has left the viewport entirely. The sweep takes 3s (linear) and the result is posted at about 3.35s. Transform, opacity and stroke-dashoffset only. Reduced motion and no JavaScript show the end state with no scan line.
+- Motion: plays when the view is half in sight and replays once it has left the viewport entirely. The sweep takes 2.2s (linear) and the result is posted at about 2.4s (quickened at the founder's request, from 3s and 3.35s). The four capability cells follow their top rule almost at once (cells from 0.12s, 70ms apart, each line 300ms) and are all in place within about 0.75s, so a fast scroll never arrives at empty cells. Transform, opacity and stroke-dashoffset only. Reduced motion and no JavaScript show the end state with no scan line.
 
 **Copy** (written to the founder's brief; listed in section 12 for review)
 - Tag: `QUALITY ASSURANCE`
@@ -447,9 +447,9 @@ Added by the founder in the second round: machine vision for quality assurance i
 
 - White. Label: `06 / DEPLOYMENT`.
 - Heading: `Runs where your data is allowed to be.`
-- Three columns. In each: a `--blue-signal` square, 120px, chamfered top-right (`--chamfer-m`), containing a white line icon drawn on a 48px grid. Below the square: mono numeral, title, body (Small).
-- Squares reveal in order; each icon's strokes draw in over 500ms.
-- Phones (founder's mobile round): a 72px square with `--chamfer-s` (the same 1:6 proportion as 20px on 120px) and a 32px icon (stroke widened to 1.5 grid units so it still renders as a 1px hairline). The numeral sits level with the square's top edge and the title with its bottom edge, beside it; the body runs full width 16px below. 32px from the heading to the first option, 40px between options. From 768px the 120px square as specified.
+- Three columns. In each: a chamfered tile (`--chamfer-m`) showing the founder's image for that option (founder, overriding the original white line icons and the "do not use the WhatsApp logo" note): `deployment-01` a server rack inside a square frame, `deployment-02` a white watercolour cloud, `deployment-03` the WhatsApp glyph on a slate tile, each a white motif on a deep blue ground. Below the tile: mono numeral, title, body (Small). From 768px each tile fills its column, up to 320px and never taller than `100svh - 27.5rem`, so the section fits a 708px laptop screen (268px at 1468x708, 276 at 1440x900, 320 at 1920). The tile is a fixed square box with `--blue-signal` beneath until the image arrives; the image is lazy, decorative (empty alt, tile `aria-hidden`).
+- Tiles reveal in order, 100ms apart, each fading and rising 12px over 300ms; inside each frame the image settles from scale 1.04 to 1 over 400ms (`--ease-out`). The text follows 80ms later, staggered 40ms. All three are in place within about 0.9s. Reduced motion: opacity only.
+- Phones: a 112px tile with `--chamfer-s`; the numeral sits level with the tile's top edge and the title with its bottom edge, beside it; the body runs full width beneath. 32px from the heading to the first option, 40px between options.
 
 **Copy**
 
@@ -457,7 +457,7 @@ Added by the founder in the second round: machine vision for quality assurance i
 |---|---|---|---|
 | 01 | On your premises | The platform can run entirely inside your own network. Drawings and commercial data stay within your walls. | A square inside a square (a server within a boundary) |
 | 02 | On our inference cloud | Or run on Utopian's own inference cloud, built for efficiency, with encryption, access control and audit logging as standard. `[CONFIRM]` | Three stacked horizontal bars with a node |
-| 03 | On WhatsApp | Our agents also work where your teams already talk. Send a drawing or a question on WhatsApp and the answer comes back in the same chat. | A speech rectangle with a chamfered corner. Do not use the WhatsApp logo. |
+| 03 | On WhatsApp | Our agents also work where your teams already talk. Send a drawing or a question on WhatsApp and the answer comes back in the same chat. | `deployment-03`, the founder's WhatsApp tile (originally: a speech rectangle, no WhatsApp logo; overridden by the founder). |
 
 ### 6.8 Platform at a glance (horizontal infographic)
 
@@ -489,9 +489,9 @@ Added by the founder in the second round: machine vision for quality assurance i
 - Connectors: 1px orthogonal lines only (horizontal and vertical segments, no curves, no diagonals except chamfers), small filled arrowheads.
 - The return line runs along the bottom from outcomes back to the engine, dashed, with the label in mono.
 - The delivery strip sits beneath, separated by a hairline.
-- Animation on entering the viewport: input nodes reveal, connectors draw left to right (stroke-dashoffset), the engine node fills, connectors continue to outcomes, outcome nodes reveal, then the return line draws right to left. About 2.2 seconds in total, once.
+- Animation on entering the viewport: input nodes reveal, connectors draw left to right (stroke-dashoffset), the engine node fills, connectors continue to outcomes, outcome nodes reveal, then the return line draws right to left. About 1.2 seconds in total, once: the timeline is written at its original 2.3s pace and played at `PACE = 0.5` (founder: a fast scroll must never leave it half drawn). It starts once 15% of the diagram is in view (12% for the vertical version).
 - This diagram must not resemble a product-box-over-value-chain layout. It is inputs, engine, outcomes, loop.
-- Below 1024px (founder's mobile round) the diagram is the same drawing turned to read top to bottom, with no horizontal scroll at any width (the `Scroll →` hint is retired). The inputs stub into a spine on the left; the spine drops into the engine and then feeds the five outcomes; the dashed return line runs round the bottom and up a lane on the right, its label set along the lane reading upwards, and back into the spine just above the engine. The delivery strip sits beneath with the stations stacked. Phones use the full content width; from 600px of content width (tablets) the drawing stops at the 75% construction line, which carries the return lane. The entrance runs the same sequence top to bottom (about 2.3s, once), starting when a quarter of the drawing is in view.
+- Below 1024px (founder's mobile round) the diagram is the same drawing turned to read top to bottom, with no horizontal scroll at any width (the `Scroll →` hint is retired). The inputs stub into a spine on the left; the spine drops into the engine and then feeds the five outcomes; the dashed return line runs round the bottom and up a lane on the right, its label set along the lane reading upwards, and back into the spine just above the engine. The delivery strip sits beneath with the stations stacked. Phones use the full content width; from 600px of content width (tablets) the drawing stops at the 75% construction line, which carries the return lane. The entrance runs the same sequence top to bottom at the same pace (about 1.2s, once).
 
 ```
    INPUTS
@@ -538,6 +538,14 @@ DELIVERED          ■ On-premise
 
 ---
 
+### 6.10 Link previews (Open Graph and Twitter cards)
+
+Added by the founder: whenever the site's link is shared (WhatsApp, X, LinkedIn, Slack, iMessage), the preview shows the footer photograph with a line that makes people curious to click.
+- Image: `footer-01` cropped to a 1200 by 630 band that holds the blueprint tower, the beam, the hanging grab and the lit works (`scripts/build-images.mjs`, `buildShare`), JPEG at about 150 KB (under WhatsApp's limit for large previews), written to `public/og/share-<hash>.jpg`. The content hash in the name means a changed image gets a new URL, since the platforms cache previews by URL. The photograph is used on its own, with no text set on it.
+- Copy, in `content/site.ts` under `meta.share`: title `Utopian Autonomy`; description `The industrial world is learning to think for itself.` It speaks for the company, not the drawing wedge (founder: short, large, about changing how industry works). Alternates kept as comments: `Rewiring how the world makes things.` / `Every factory will think. We are building how.` The page's search description (`meta.description`) is unchanged.
+- Tags (`app/layout.tsx`): `og:title`, `og:description`, `og:url`, `og:site_name`, `og:locale` (`en_GB`), `og:type`, `og:image` with its type, size and alt text, and the matching `twitter:*` tags with `summary_large_image`.
+- Absolute URLs: `metadataBase` is `SITE_URL` when that environment variable is set (the custom domain, once there is one), else the production URL Vercel exposes during its build (`VERCEL_PROJECT_PRODUCTION_URL`), else the local preview server.
+
 ## 7. Cursor grid effect
 
 Used in the hero and the footer only. One component, `CursorGrid.tsx`, mounted inside each.
@@ -559,9 +567,10 @@ Used in the hero and the footer only. One component, `CursorGrid.tsx`, mounted i
 ## 8. Images and placeholders
 
 **As supplied (founder update).** Originals live in `assets-src/`; `scripts/build-images.mjs` writes everything served into `public/` and records it in `content/images.generated.json`.
-- Hero (second set, founder's order): `hero-01` jet engine in a test cell, `hero-02` industrial skyline at night, `hero-03` turbine rotor with a technician, `hero-04` stacked shipping containers, `hero-05` wind turbines at dusk. Sources are `assets-src/Hero_new_1.jpg` to `Hero_new_5.jpg`, 626 to 736px wide, so the pipeline resamples each once to 1600px; larger widths appear automatically when full-resolution files replace them. The first set is kept, unused, in `assets-src/previous/`. `build-images.mjs` empties `public/hero` on each run so no earlier photograph is left behind. Focal points are in `content/site.ts`: their x sets the phone crop and their y the wide-desktop crop.
+- Hero (second set, founder's order): `hero-01` jet engine in a test cell, `hero-02` industrial skyline at night, `hero-03` turbine rotor with a technician, `hero-04` stacked shipping containers, `hero-05` wind turbines at dusk. Sources are `assets-src/Hero_new_1.jpg` to `Hero_new_5.jpg`, 626 to 736px wide. Because they are so small, the pipeline upscales each in a single lanczos step to both 1600 and 2400px (`heroWidths`), so wide and high-density screens take the 2400 and the browser only ever scales down rather than stretching a 1600 a second time (a 1468px laptop at 125% is 1835 device pixels). Upscaled files get sharpening tuned to the stretch (`sigma = 0.5 + 0.18 × factor`, kept off flat areas) and gentle compression with full colour resolution: AVIF quality 74 and JPEG quality 88, both 4:4:4 (founder: the photographs looked soft; heavy AVIF compression had been smearing the detail an upscale already lacks). Larger widths appear automatically when full-resolution files replace them, and are the only real fix for softness. The first set is kept, unused, in `assets-src/previous/`. `build-images.mjs` empties `public/hero` on each run so no earlier photograph is left behind. Focal points are in `content/site.ts`: their x sets the phone crop and their y the wide-desktop crop.
 - Drawings: `drawing-01` flange assembly (2500px), `drawing-02` two-speed transmission design layout, `drawing-03` turned part in stainless steel, `drawing-04` flange coupling with bill of materials, `drawing-05` and `drawing-06` the two sheets of an excavator bucket assembly. Served as WebP, never upscaled. `blueprint` is generated from `drawing-02`. The bucket drawing was supplied as one file with both sheets stacked (`assets-src/Engineering drawing_5_bucket.jpg`, 735x1045, supplied as `Engineering_drwaing_JCB_claw.jpg`); `build-images.mjs` crops it with `sharp.extract`: `drawing-05` `{ left 0, top 0, width 735, height 520 }`, `drawing-06` `{ left 0, top 524, width 735, height 521 }`, both about A3 proportion. `drawing-03` is no longer shown in the engine; the Machine vision view redraws its part from it.
-- Footer: `footer-01`, Blueprint to metal, used as a full-bleed background. Built at 1600, 2400 and 3200px in AVIF and JPEG; widths larger than the source are skipped, and a source smaller than every width is upscaled once to 1600 with gentle sharpening. The 736px portrait source becomes one 1600px pair.
+- Footer: `footer-01`, Blueprint to metal, used as a full-bleed background. Built at 1600, 2400 and 3200px in AVIF and JPEG; widths larger than the source are skipped, and a source smaller than every width is upscaled once to 1600 with gentle sharpening. The 736px portrait source becomes one 1600px pair. The same source also gives the link-preview image (section 6.10).
+- Deployment tiles: `deployment-01` to `deployment-03` from `assets-src/Deploy_on-prem.png`, `Deploy_cloud.png` and `Deploy_whatsapp.png` (2000px square, supplied as `On prem.png`, `inference cloud.png`, `WA.png`), square centre crops at 320, 640 and 960px in AVIF and JPEG, never upscaled, served from `public/deployment/` (cleared on each run).
 - The generated-placeholder instructions below are kept for reference only; no placeholder SVGs are used.
 
 **Hero photographs** go in `public/hero/` as `hero-01` to `hero-05`. The founder has supplied five reference photographs for the mood: a generator stator interior, an offshore platform underside, a chemical works at dusk, rocket engine nozzles in black and white, and a factory hall with a polished pipe structure. Suggested order: stator first (the most geometric), then offshore, chemical works, engines, hall.
@@ -704,7 +713,7 @@ Do not block version 1 on these. Use the placeholders shown.
 5. The footer photograph in high resolution: a landscape source at least 2400px wide, ideally 3200px. The supplied 736px portrait is upscaled about 2.6 times at 1920 wide and looks soft, and only a horizontal band of it shows on desktop.
 6. Final choice of tagline from the three options in section 6.1.
 7. Logo or wordmark, if one exists beyond the typeset name.
-8. Domain and hosting.
+8. Domain and hosting. When a custom domain is set up, set the `SITE_URL` environment variable to it (for example `https://utopianautonomy.com`) in the hosting settings so link previews point at it; until then they use the Vercel production URL.
 9. Review the Architecture section copy (section 6.3, `layers` in `content/site.ts`). It was written to the founder's brief. In particular the line "Protected margin and more revenue from the same team" is an outcome claim and needs the founder's sign-off. The phone readout's choice of 7 rows and its note (`7 OF 14 VALUES READ FROM THIS SHEET`) are part of that copy.
 10. The supplied drawings carry third-party names and marks: `drawing-01` (a designer's name and an engineering firm's logo), `drawing-02` (a college name), `drawing-03` (a manufacturing marketplace's sample file name). Clear them for public display or replace them before launch.
 11. `hero-03` (turbine rotor) carries a photographer's watermark in its bottom-right corner ("gelio.livejournal.com | gelio@inbox.ru"). It is shown unaltered. The crop hides it at 1468x708, 1440x900, 1920x1080 and on phones, but it shows at 4:3 sizes such as 1024x768. License it or replace it before launch.
@@ -712,3 +721,5 @@ Do not block version 1 on these. Use the placeholders shown.
 13. The supplied flange coupling drawing (`assets-src/Eng drawing_1.webp`, served as `drawing-04`) is cropped in the source just below its title block. Supply the full sheet if available.
 14. Review the Machine vision copy (section 6.6, `vision` in `content/site.ts`), written to the founder's one-line brief: the heading, body, specs and the four capabilities (Detect, Measure, Verify, Trace). Each capability must be true of the system being offered. The inspection view shows values from `drawing-03`, so item 10 applies to it too.
 15. The excavator bucket drawing (`drawing-05`, `drawing-06`) carries Russian text and stamps, and its title block names "PC400LC", a third-party excavator model; the supplied file name also said JCB. Clear it for public display or replace it before launch.
+16. Approve the link-preview line (section 6.10): `The industrial world is learning to think for itself.` Two alternates are kept beside it in `content/site.ts`.
+17. The WhatsApp tile (`deployment-03`) shows the WhatsApp glyph, a Meta trademark, recoloured; Meta's brand guidelines restrict altering it. The tile also appears to come from a stock site (a Pngtree WhatsApp file sat beside it in Downloads), whose licence may require attribution or a paid plan for commercial use. Confirm both before launch, or swap in an original speech-bubble icon.

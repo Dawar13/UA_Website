@@ -18,13 +18,16 @@ import { LAYOUTS, SCAN_FROM, SCAN_TO, TRIGGER, type Layout } from './geometry'
 
 const I = site.vision.inspection
 
-/** Seconds: scan line fades in, sweeps the part, then the result is posted */
-const SCAN_DELAY = 0.2
-const SWEEP = 3
-const DRAW = 0.45
-const RESULT_AFTER = 0.15
+/**
+ * Seconds: scan line fades in, sweeps the part, then the result is posted.
+ * Quickened at the founder's request: the full pass now takes about 2.4s (was 3.35).
+ */
+const SCAN_DELAY = 0.1
+const SWEEP = 2.2
+const DRAW = 0.35
+const RESULT_AFTER = 0.1
 /** After the scan passes a feature: its measure line draws at once, then these follow (s) */
-const FOLLOW = { ticks: 0.2, leader: 0.15, mark: 0.35, tag: 0.35 }
+const FOLLOW = { ticks: 0.15, leader: 0.11, mark: 0.26, tag: 0.26 }
 
 type Phase = 'idle' | 'run' | 'done'
 
