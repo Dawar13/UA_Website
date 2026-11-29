@@ -12,7 +12,7 @@ import { site } from '@/content/site'
 const HEADING_CAP_LINE = 'lg:mt-[calc(var(--t-heading-size)*0.2375)]'
 
 /**
- * 05 / Deployment. On desktop the sheet's quarter lines divide it like a
+ * 06 / Deployment. On desktop the sheet's quarter lines divide it like a
  * schedule: the heading in the first quarter, one option in each of the others.
  */
 export function Deployment() {

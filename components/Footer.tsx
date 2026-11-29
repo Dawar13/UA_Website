@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Button } from '@/components/Button'
 import { CursorGrid } from '@/components/CursorGrid'
+import { SectionLink } from '@/components/Nav'
 import { Picture } from '@/components/Picture'
 import { Reveal, RevealGroup, RevealItem, RevealRule } from '@/components/Reveal'
 import { SectionLabel } from '@/components/SectionLabel'
@@ -93,7 +94,7 @@ const OFFICE_CELL = [
 ]
 
 /**
- * 08 Start: the closing sheet. The Blueprint to metal photograph fills the
+ * 09 / Start: the closing sheet. The Blueprint to metal photograph fills the
  * whole section under one night-blue overlay; the cursor grid sits above both
  * and below every line of text. Statement and contact on the left, and a title
  * band at the foot with the wordmark across the full width.
@@ -243,9 +244,13 @@ export function Footer() {
                 <ul className="grid grid-cols-2 gap-x-[var(--gutter)] lg:flex lg:justify-between lg:gap-x-5 xl:grid xl:gap-x-[var(--gutter)]">
                   {f.links.map((l) => (
                     <li key={l.href} className="whitespace-nowrap">
-                      <a href={l.href} className="transition-colors duration-[var(--t-fast)] hover:text-on-dark">
+                      {/* `/#id` from the detail page, an in-page jump on the home page */}
+                      <SectionLink
+                        href={l.href}
+                        className="transition-colors duration-[var(--t-fast)] hover:text-on-dark aria-[current=page]:text-on-dark"
+                      >
                         {l.label}
-                      </a>
+                      </SectionLink>
                     </li>
                   ))}
                 </ul>

@@ -1,7 +1,12 @@
-import { SHEET_COUNT, site, type SectionLabelData } from '@/content/site'
+import { SHEET_COUNT, site } from '@/content/site'
 
 type Props = {
-  label: SectionLabelData
+  /**
+   * `index` is the sheet number. Without it the label is the text alone, with
+   * no numeral and no sheet number on the right: a page's own label, such as
+   * INTEGRATIONS on the detail page, which is not a numbered sheet.
+   */
+  label: { index?: string; text: string }
   tone?: 'light' | 'dark'
   /** id for aria-labelledby when the label is the section's accessible name */
   id?: string
@@ -15,16 +20,23 @@ type Props = {
 export function SectionLabel({ label, tone = 'light', id }: Props) {
   const muted = tone === 'dark' ? 'text-on-dark-muted' : 'text-ink-muted'
   const strong = tone === 'dark' ? 'text-on-dark' : 'text-ink'
+  const { index } = label
   return (
     <div className="flex items-baseline justify-between gap-6">
       <p id={id} className={`t-label ${strong}`}>
-        <span className="t-numeral">{label.index}</span>
-        <span className={`mx-2 ${muted}`}>/</span>
+        {index ? (
+          <>
+            <span className="t-numeral">{index}</span>
+            <span className={`mx-2 ${muted}`}>/</span>
+          </>
+        ) : null}
         {label.text}
       </p>
-      <p className={`t-micro hidden md:block ${muted}`} aria-hidden>
-        {site.sheet.word} {label.index} / {String(SHEET_COUNT).padStart(2, '0')}
-      </p>
+      {index ? (
+        <p className={`t-micro hidden md:block ${muted}`} aria-hidden>
+          {site.sheet.word} {index} / {String(SHEET_COUNT).padStart(2, '0')}
+        </p>
+      ) : null}
     </div>
   )
 }

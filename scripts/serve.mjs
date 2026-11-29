@@ -27,8 +27,11 @@ http
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname)
     let file = path.join(ROOT, url)
     if (!file.startsWith(ROOT)) return res.writeHead(403).end()
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html')
-    if (!fs.existsSync(file) && fs.existsSync(file + '.html')) file += '.html'
+    // A route such as /integrations exports as integrations.html next to an integrations/
+    // folder of route data, so the .html wins over a folder that has no index.html.
+    const isDir = fs.existsSync(file) && fs.statSync(file).isDirectory()
+    if (isDir && fs.existsSync(path.join(file, 'index.html'))) file = path.join(file, 'index.html')
+    else if (fs.existsSync(file.replace(/[\\/]+$/, '') + '.html')) file = file.replace(/[\\/]+$/, '') + '.html'
     if (!fs.existsSync(file)) {
       res.writeHead(404, { 'content-type': 'text/html' })
       return fs.createReadStream(path.join(ROOT, '404.html')).pipe(res)

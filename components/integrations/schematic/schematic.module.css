@@ -1,0 +1,80 @@
+/* Integration schematic: colour states. Hover and keyboard focus only change
+   colours and opacity, over --t-fast; nothing moves. */
+
+.svg {
+  /* the focus ring is drawn 6px outside a group, which can pass the drawing's edge */
+  overflow: visible;
+}
+
+.wire,
+.lead {
+  stroke: var(--ink);
+  transition: stroke var(--t-fast) var(--ease-out);
+}
+
+.solid,
+.term {
+  fill: var(--ink);
+  transition: fill var(--t-fast) var(--ease-out);
+}
+
+/* A group, under the pointer or keyboard focus: its whole circuit (terminals,
+   leads, rail, trunk, direction marks and its port on the engine) turns signal
+   blue; the other groups drop to 40% */
+.group {
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+
+.group:focus {
+  outline: none;
+}
+
+.dim {
+  opacity: 0.4;
+}
+
+.active .wire,
+.active .lead,
+.wire.on {
+  stroke: var(--blue-signal);
+}
+
+.active .solid,
+.active .term {
+  fill: var(--blue-signal);
+}
+
+/* 2px focus ring, drawn in the SVG around the group block */
+.ring {
+  stroke: var(--blue-signal);
+  opacity: 0;
+}
+
+.group:focus-visible .ring {
+  opacity: 1;
+}
+
+/* A system row under the pointer: its terminal and its lead to the rail stay
+   blue and the group's other rows fall back to ink, so one system's path to
+   the engine is traced. Without :has() the whole group simply stays lit. */
+@media (hover: hover) and (pointer: fine) {
+  .row:hover .lead {
+    stroke: var(--blue-signal);
+  }
+
+  .row:hover .term {
+    fill: var(--blue-signal);
+  }
+
+  .active:has(.row:hover) .row:not(:hover) .lead {
+    stroke: var(--ink);
+  }
+
+  .active:has(.row:hover) .row:not(:hover) .term {
+    fill: var(--ink);
+  }
+}
+
+.hit {
+  fill: transparent;
+}

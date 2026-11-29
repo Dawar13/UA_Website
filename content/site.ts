@@ -125,8 +125,124 @@ const enginePanels: readonly EnginePanel[] = [
   },
 ]
 
+// ---------------------------------------------------------------------------
+// Integrations (founder: INTEGRATIONS_SECTION.md). One array is the single
+// source for the schematic, the detail-page tables and the system count:
+// adding or removing a name here re-flows the drawing with no other change.
+// Every name is a claim that it works today (CLAUDE.md section 12).
+// ---------------------------------------------------------------------------
+
+/** Direction of the data, relative to the engine */
+export type Direction = 'in' | 'out' | 'both'
+export type IntegrationTag = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
+
+export interface IntegrationGroup {
+  tag: IntegrationTag
+  name: string
+  /** Relative to the engine: in (the engine reads), out (writes), both */
+  direction: Direction
+  /** Side of the engine in the wide schematic: A, B, C left; D, E, F right */
+  side: 'left' | 'right'
+  /** Set as text in IBM Plex Mono; no vendor logos anywhere */
+  systems: readonly string[]
+  /** Detail page, section 02: what the group's systems hold today (drawing formats have no row) */
+  holds?: string
+  /** Detail page, section 02: what they gain */
+  gains?: string
+}
+
+const integrationGroups: readonly IntegrationGroup[] = [
+  {
+    tag: 'A',
+    name: 'Drawing formats',
+    direction: 'in',
+    side: 'left',
+    systems: ['PDF', 'DWG', 'DXF', 'STEP', 'TIFF', 'JPEG', 'PNG', 'Paper scans', 'Phone photos'],
+  },
+  {
+    tag: 'B',
+    name: 'PDM and PLM',
+    direction: 'in',
+    side: 'left',
+    systems: ['SOLIDWORKS PDM', 'Autodesk Vault', 'PTC Windchill', 'Siemens Teamcenter'],
+    holds: 'Drawings and revisions, found by file name or number',
+    gains:
+      'Drawings found by what is on them: shape, material, tolerance, note. Each drawing linked to what the part cost and who made it.',
+  },
+  {
+    tag: 'C',
+    name: 'ERP and accounts',
+    direction: 'both',
+    side: 'left',
+    systems: [
+      'SAP S/4HANA',
+      'SAP Business One',
+      'Microsoft Dynamics 365 Business Central',
+      'Oracle NetSuite',
+      'Epicor Kinetic',
+      'Infor CloudSuite Industrial',
+      'TallyPrime',
+    ],
+    holds: 'Items, purchase orders, prices, suppliers, bills of material',
+    gains:
+      'Clear, structured part descriptions in place of short codes. Past purchases that can be compared by what the part actually is. Bills of material drafted and updated from the drawing.',
+  },
+  {
+    tag: 'D',
+    name: 'Enterprise procurement',
+    direction: 'both',
+    side: 'right',
+    systems: ['SAP Ariba', 'Coupa', 'Jaggaer'],
+    holds: 'Enquiries, supplier quotations, awards',
+    gains:
+      'Each enquiry goes out with a benchmark from your own history. Quotations come back and are compared on equal terms.',
+  },
+  {
+    tag: 'E',
+    name: 'Trade and classification',
+    direction: 'out',
+    side: 'right',
+    systems: ['SAP Global Trade Services', 'Oracle Global Trade Management', 'Thomson Reuters ONESOURCE Global Trade'],
+    holds: 'Product records waiting for a customs code',
+    gains: 'Part descriptions precise enough to be classified correctly the first time.',
+  },
+  {
+    tag: 'F',
+    name: 'Everyday tools',
+    direction: 'both',
+    side: 'right',
+    systems: ['Microsoft Excel', 'SharePoint', 'Google Drive', 'Outlook', 'WhatsApp'],
+    holds: 'Spreadsheets, shared folders, mailboxes, chats',
+    gains: 'Questions asked and answered in the tools people already open every morning.',
+  },
+]
+
+/** Systems and formats named across all groups: computed, never typed */
+export const INTEGRATION_COUNT = integrationGroups.reduce((n, g) => n + g.systems.length, 0)
+
+/** Fills {name} placeholders in a copy template */
+export function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (all, k: string) => (k in values ? String(values[k]) : all))
+}
+
+/** Detail page body: each section is a run of these blocks, in order */
+export type IntegrationsBlock =
+  | { kind: 'p'; text: string }
+  /** Bulleted points, each with a lead sentence set in weight 500 */
+  | { kind: 'points'; items: readonly { lead: string; text: string }[] }
+  /** Numbered steps, each with a lead sentence set in weight 500 */
+  | { kind: 'steps'; items: readonly { lead: string; text?: string }[] }
+  /** Table generated from the groups' `holds` and `gains`, in `integrationsPage.gains.order` */
+  | { kind: 'gains' }
+  /** Table generated from the groups: tag, group, what the engine does, systems */
+  | { kind: 'systems' }
+  /** The closing line: any other system, through a CSV or Excel export */
+  | { kind: 'closing' }
+  /** The demo button */
+  | { kind: 'cta' }
+
 /** Total number of labelled sheets (sections after the hero). */
-export const SHEET_COUNT = 8
+export const SHEET_COUNT = 9
 
 /** Demo bookings: the founder's Calendly (30 minutes). Used by the nav's and the footer's button. */
 export const BOOKING_URL = 'https://calendly.com/dawar1/30min'
@@ -161,12 +277,15 @@ export const site = {
   nav: {
     wordmark: 'Utopian Autonomy',
     homeLabel: 'Utopian Autonomy, back to top',
+    /** The wordmark's name on any page other than the home page, where it opens the home page */
+    homePageLabel: 'Utopian Autonomy, home page',
     links: [
       { label: 'What we do', href: '#what-we-do' },
       { label: 'How it works', href: '#how-it-works' },
       { label: 'Engine', href: '#engine' },
       { label: 'Vision', href: '#vision' },
       { label: 'Deployment', href: '#deployment' },
+      { label: 'Integrations', href: '#integrations' },
       { label: 'Platform', href: '#platform' },
     ],
     /** Opens the founder's Calendly in a new tab (Button adds target and rel for external links) */
@@ -489,9 +608,214 @@ export const site = {
     ],
   },
 
+  // Founder: INTEGRATIONS_SECTION.md, home page section 3. Between Deployment and Platform.
+  integrations: {
+    id: 'integrations',
+    label: { index: '07', text: 'Integrations' } as SectionLabelData,
+    heading: 'Works with the systems you already run.',
+    subline:
+      'No migration and no rebuild. The engine reads from your existing systems, hands its results back to them, and is useful from the first day.',
+    points: [
+      {
+        number: '01',
+        title: 'Fits in',
+        body: 'Your teams keep their screens. Answers arrive in the ERP, in Excel, by email or on WhatsApp.',
+      },
+      {
+        number: '02',
+        title: 'Adds to what you own',
+        body: 'Your ERP, PLM and procurement systems hold better data once the engine has read your drawings.',
+      },
+      {
+        number: '03',
+        title: 'Quick to start',
+        body: 'Point it at your drawings, connect your ERP, ask the first question.',
+      },
+    ],
+    /** To the detail page */
+    link: { label: 'Read how it works', href: '/integrations' },
+    groups: integrationGroups,
+    /** What the engine does with each group, by direction: the detail-page column and the accessible names */
+    directions: { in: 'reads', out: 'writes', both: 'reads and writes' } as Record<Direction, string>,
+    /** Under the schematic, and on the detail page under the systems table */
+    closing: 'Any other system, through a CSV or Excel export.',
+    schematic: {
+      /** The engine block's title, one line each, set in mono capitals */
+      engine: ['Drawing', 'intelligence', 'engine'],
+      /** Dimension line beneath the schematic */
+      dimension: 'Your systems stay in place',
+      /** Title block, bottom-right: {count} is INTEGRATION_COUNT, {sheet} the section's sheet number */
+      titleBlock: ['Integration schematic', 'Systems and formats: {count}', 'Sheet {sheet}'],
+      /**
+       * Accessible name of the whole drawing: {count} systems, {groups} groups, both from the data.
+       * Each group block's own name (groupLabel) says what the engine does with it.
+       */
+      label:
+        'Integration schematic: {count} systems and formats in {groups} groups, connected to the Drawing Intelligence Engine. Your systems stay in place.',
+      /** Accessible name of each group block: {name}, {direction} (from `directions`), {count} */
+      groupLabel: '{name}, {direction}, {count} systems',
+    },
+  },
+
+  // Founder: INTEGRATIONS_SECTION.md, section 4. The detail page at /integrations,
+  // opened from the home section's link. Same frame, navigation and footer.
+  integrationsPage: {
+    path: '/integrations',
+    meta: {
+      title: 'Integrations | Utopian Autonomy',
+      description:
+        'Utopian Autonomy connects to the software your teams use every day. There is nothing to migrate and nothing to replace.',
+    },
+    /** Mono label at the top of the page (no sheet number: it is a detail of sheet 07) */
+    label: 'Integrations',
+    /** The page's h1, in the Statement style */
+    title: 'Works with the systems you already run',
+    intro:
+      'Utopian Autonomy connects to the software your teams use every day. Your drawings stay where they are stored. Your ERP stays the record of what you make and what you buy. The engine reads from both, does its work, and hands the result back into the same systems. There is nothing to migrate and nothing to replace.',
+    /** Accessible name of the sticky index of sections */
+    indexLabel: 'On this page',
+    /** Section 02's table: groups in this order, with these column heads */
+    gains: {
+      order: ['C', 'B', 'D', 'E', 'F'] as readonly IntegrationTag[],
+      columns: ['System', 'What it holds today', 'What it gains'],
+    },
+    /** Section 05's table; the first column (the tag) has a visually hidden head */
+    systemsTable: {
+      columns: ['Tag', 'Group', 'The engine', 'Systems'],
+    },
+    sections: [
+      {
+        id: 'nothing-to-migrate',
+        number: '01',
+        title: 'Nothing to migrate',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Most new software asks you to move your data into it before it does anything. Ours does not. The engine goes to the data.',
+          },
+          {
+            kind: 'points',
+            items: [
+              {
+                lead: 'Drawings are read where they already live.',
+                text: 'A PDM or PLM vault, a shared drive, a folder of old scans. Every common format is accepted, including a photograph of a print taken on a phone.',
+              },
+              {
+                lead: 'Commercial history is read from your ERP or accounting system.',
+                text: 'Items, purchase orders, prices, suppliers and bills of material.',
+              },
+              {
+                lead: 'Your people keep the screens they know.',
+                text: 'Results appear in the ERP, in Excel, in email or on WhatsApp, wherever the question was asked.',
+              },
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Because nothing moves, nothing has to be cleaned, re-entered or relearned before the first result arrives.',
+          },
+        ],
+      },
+      {
+        id: 'more-useful',
+        number: '02',
+        title: 'Your existing systems become more useful',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Each system you own already holds part of the picture. The drawing says what a part is. The ERP says what it cost and who supplied it. The procurement system says what was quoted. Until now these have not been able to talk to each other, because the drawing was a picture and the rest was data.',
+          },
+          {
+            kind: 'p',
+            text: 'The engine turns the drawing into data, joins the parts of the picture together, and writes the improvement back. The systems you have already paid for return more.',
+          },
+          { kind: 'gains' },
+        ],
+      },
+      {
+        id: 'first-day',
+        number: '03',
+        title: 'Running from the first day',
+        blocks: [
+          { kind: 'p', text: 'Setting up does not need a project team.' },
+          {
+            kind: 'steps',
+            items: [
+              { lead: 'Point the engine at your drawings.', text: 'A vault, a folder or an upload.' },
+              {
+                lead: 'Connect your ERP, or export from it.',
+                text: 'A standard export of items and purchase orders is enough to begin.',
+              },
+              {
+                lead: 'Choose where answers should arrive.',
+                text: 'The ERP, a spreadsheet, a mailbox, a WhatsApp number.',
+              },
+              { lead: 'Ask the first question.' },
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'There are no consultants to bring in, no custom development, and no change to the way your ERP is configured. Connections can be added one at a time. The engine can read the first drawing before the second system is connected, so value does not wait for the full set-up.',
+          },
+        ],
+      },
+      {
+        id: 'control',
+        number: '04',
+        title: 'You stay in control',
+        blocks: [
+          {
+            kind: 'points',
+            items: [
+              {
+                lead: 'Your ERP remains the system of record.',
+                text: 'The engine prepares changes. It does not take ownership of your data.',
+              },
+              {
+                lead: 'Nothing is posted without approval.',
+                text: 'A new bill of material, an updated part description or a purchase document is prepared as a draft. A named person reviews it and approves it, and only then is it written. Every change is logged.',
+              },
+              {
+                lead: 'The engine reads only what you connect.',
+                text: 'Systems and folders you have not connected are not touched.',
+              },
+              {
+                lead: 'Your data stays where you decide.',
+                text: 'On your own premises, or on our inference cloud.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'systems',
+        number: '05',
+        title: 'Systems and formats',
+        blocks: [{ kind: 'systems' }, { kind: 'closing' }],
+      },
+      {
+        id: 'not-listed',
+        number: '06',
+        title: 'If your system is not listed',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'If it can export to CSV or Excel, the engine can work with it. Tell us what you run and we will show you the engine working on your own data.',
+          },
+          { kind: 'cta' },
+        ],
+      },
+    ] as readonly { id: string; number: string; title: string; blocks: readonly IntegrationsBlock[] }[],
+    /** The demo button: the same booking link as the nav's (founder, third round: every demo button) */
+    cta: { label: 'Book a demo', href: BOOKING_URL },
+    /** At the foot of the page, Small, muted. Keep it: it is what allows the names to be listed. */
+    trademark:
+      'All product and company names are trademarks of their respective owners. They are listed to indicate compatibility and do not imply partnership or endorsement.',
+  },
+
   platform: {
     id: 'platform',
-    label: { index: '07', text: 'The platform' } as SectionLabelData,
+    label: { index: '08', text: 'The platform' } as SectionLabelData,
     heading: 'One engine. Every function that depends on the drawing.',
     bands: { inputs: 'Inputs', engine: 'Engine', outcomes: 'Outcomes' },
     inputs: [
@@ -519,7 +843,7 @@ export const site = {
 
   footer: {
     id: 'contact',
-    label: { index: '08', text: 'Start' } as SectionLabelData,
+    label: { index: '09', text: 'Start' } as SectionLabelData,
     statement: 'Start with one drawing.',
     body: 'Send us one drawing you find difficult. We will show you what the engine reads in it.',
     /** The same booking link as the nav's button: the founder's Calendly, in a new tab */
@@ -552,6 +876,7 @@ export const site = {
       { label: 'Engine', href: '#engine' },
       { label: 'Machine vision', href: '#vision' },
       { label: 'Deployment', href: '#deployment' },
+      { label: 'Integrations', href: '#integrations' },
       { label: 'Platform', href: '#platform' },
     ],
   },

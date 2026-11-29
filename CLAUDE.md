@@ -8,7 +8,7 @@ Project context for Claude Code. Read this file fully before writing any code. W
 
 A single-page marketing website for Utopian Autonomy, a company building intelligence software for manufacturers. The core product is a Drawing Intelligence Engine: it reads engineering drawings, extracts everything inside them, structures it, and uses it across procurement, estimation and quotation, cost and rework reduction, and process optimisation.
 
-This is version 1. One page, nine sections, the founder's supplied photographs and drawings, real copy.
+This is version 1. One home page of ten sections, plus one detail page (`/integrations`), with the founder's supplied films, photographs and drawings, and real copy.
 
 **Founder changes after the first draft of this file** (these override anything below that disagrees, and the sections below have been updated to match):
 - Real images replace generated placeholders: four hero photographs, four engineering drawings, and the footer image. See section 8.
@@ -18,7 +18,7 @@ This is version 1. One page, nine sections, the founder's supplied photographs a
 **Founder changes, second round** (same rule: they override anything below, and the sections below have been updated to match):
 - A second wedge, machine vision for quality assurance: a new section `05 / MACHINE VISION` between the Engine and Deployment (section 6.6), a `Vision` nav link, and quality assurance added to the platform diagram as an input (`Line camera images`) and a fifth outcome. Labels are now 01 to 08.
 - Five new hero photographs replace the previous four (section 8).
-- The footer image fills the whole footer, with the footer content set on top of it (section 6.9).
+- The footer image fills the whole footer, with the footer content set on top of it (section 6.10).
 - The Architecture stage is one composed sheet that fits inside the frame while pinned, with nothing moving as the layers change (section 6.3).
 - Less space between each section label and its heading, on every section; headings slightly larger (sections 5.2 and 5.3).
 - How it works: a tighter gap between the heading and the steps, and the steps appear quickly from left to right (section 6.4).
@@ -28,12 +28,17 @@ This is version 1. One page, nine sections, the founder's supplied photographs a
 **Founder changes, mobile round** (same rule):
 - The phone view is designed in its own right, from hero to footer, not just stacked. Phones are checked first at the founder's Android viewport, 360 by about 708 CSS px (browser chrome included), then 375x667, 390x844 and 412x915, always with a touch pointer.
 - On phones the frame line sits 16px in and content one 16px gutter inside it (section 5.3).
-- The footer wordmark is set on two lines in bold white on phones (section 6.9).
+- The footer wordmark is set on two lines in bold white on phones (section 6.10).
 - The excavator bucket drawing (`assets-src/`, two sheets) is used in the Engine section without adding a section (sections 6.5 and 8).
 
 **Founder changes, third round** (same rule):
 - The hero is three films in the founder's order, rocket, race, factory, played in sequence and looped, replacing the photographs (sections 6.1 and 8).
-- Every demo button reads `Book a demo` and opens the founder's Calendly (`https://calendly.com/dawar1/30min`) in a new tab (sections 6.0 and 6.9).
+- Every demo button reads `Book a demo` and opens the founder's Calendly (`https://calendly.com/dawar1/30min`) in a new tab (sections 6.0 and 6.10).
+
+**Founder changes, fourth round** (same rule; brief in `INTEGRATIONS_SECTION.md`, written before Architecture and Machine vision were added, so its numbers are shifted here):
+- A new section, `07 / INTEGRATIONS`, between Deployment and Platform (section 6.8): the systems the engine works with, drawn as a connection schematic generated from one data array, so adding a name re-flows the drawing and updates the count. An `Integrations` nav link sits between `Deployment` and `Platform`. Labels are now 01 to 09.
+- A detail page at `/integrations` (section 6.11), opened from the section's `Read how it works` link, with the same nav, frame and footer. Nav and footer links work from either page.
+- The brief's `Request a demo` reads `Book a demo` and opens the Calendly, like every demo button (third round).
 
 ### The three things a visitor must leave with
 
@@ -65,7 +70,7 @@ These apply to every file in the project.
 
 **Design**
 - Border radius is 0 everywhere. The only corner treatment is the chamfer (section 5.4).
-- No drop shadows, no glass or blur panels, no decorative gradients. The permitted gradients are the hero legibility overlay and, at the founder's request, the footer's legibility overlay over its full-bleed photograph (section 6.9). Nothing else.
+- No drop shadows, no glass or blur panels, no decorative gradients. The permitted gradients are the hero legibility overlay and, at the founder's request, the footer's legibility overlay over its full-bleed photograph (section 6.10). Nothing else.
 - All lines are 1px hairlines.
 - No UI component libraries, no icon packs. Icons are simple inline SVG drawn on the same grid.
 - No stock "AI" imagery: no sparkles, glowing brains, robot hands or particle meshes.
@@ -94,6 +99,8 @@ app/
   layout.tsx
   page.tsx
   globals.css
+  integrations/
+    page.tsx             the /integrations detail page (section 6.11)
 components/
   Frame.tsx              fixed sheet border and zone ticks
   Nav.tsx
@@ -128,7 +135,12 @@ components/
     AnnotationOverlay.tsx  animated cursor and highlights
     EngineText.tsx       right pane
   Deployment.tsx
-  Platform.tsx           section 06 shell
+  integrations/
+    IntegrationsSection.tsx  07 Integrations: text and the schematic
+    IntegrationSchematic.tsx the connection schematic, generated from site.integrations.groups (SVG)
+    schematic/           its layout (pure functions of the data) and the two orientations
+    page/                the /integrations page's body: index, sections, tables
+  Platform.tsx           section 08 shell
   PlatformDiagram.tsx    horizontal infographic (SVG)
   Footer.tsx
 content/
@@ -162,8 +174,11 @@ public/                  generated: hero/ (film posters), drawings/ (incl. bluep
 | 5 | `engine` | deep blue | Pinned scroll story of the Drawing Intelligence Engine (label 04) |
 | 6 | `vision` | white | Machine vision for quality assurance (label 05) |
 | 7 | `deployment` | white | Three squares: on-premise, inference cloud, WhatsApp (label 06) |
-| 8 | `platform` | white | Horizontal infographic summarising the product (label 07) |
-| 9 | `contact` (footer) | night blue | Closing statement, contact, wordmark (label 08) |
+| 8 | `integrations` | white | The systems the engine works with, as a schematic generated from one data array (label 07) |
+| 9 | `platform` | white | Horizontal infographic summarising the product (label 08) |
+| 10 | `contact` (footer) | night blue | Closing statement, contact, wordmark (label 09) |
+
+A second page, `/integrations` (`app/integrations/page.tsx`), is the detail behind label 07: the same nav, frame and footer, with the schematic at full width and six short sections (section 6.11).
 
 The cursor grid effect exists in the hero and the footer only.
 
@@ -232,7 +247,7 @@ Body text column never exceeds 60 characters per line.
 
 **Construction lines.** Inside white sections, faint vertical hairlines (`--line`) at the quarter positions of the content width, running the full height of the section. From 768px up only; on phones they would cut through every paragraph (the plus marks stay). Where a line would cross a block of body text, that block carries a white background so the line stops at its edge and resumes below. Each section is separated from the next by a full-width horizontal hairline. Where a section rule meets a quarter line, draw a small plus mark (9px, 1px strokes).
 
-**Section label.** Every section after the hero opens with a mono label in the top-left of the content area, for example `01 / WHAT WE DO`, sitting on the section rule. From tablet up, the sheet number (`SHEET 01 / 08`) is set at the right end of the same line, like a title block.
+**Section label.** Every section after the hero opens with a mono label in the top-left of the content area, for example `01 / WHAT WE DO`, sitting on the section rule. From tablet up, the sheet number (`SHEET 01 / 09`) is set at the right end of the same line, like a title block.
 
 ### 5.4 The chamfer
 
@@ -283,10 +298,11 @@ Rectangular, chamfered (`--chamfer-s`), Plex Mono label, 44px minimum height.
 ### 6.0 Navigation
 
 - Left: wordmark `UTOPIAN AUTONOMY` in Archivo 500, uppercase, tracking 0.04em.
-- Right: links `What we do`, `How it works`, `Engine`, `Vision`, `Deployment`, `Platform`, then a primary button `Book a demo`, which opens the founder's Calendly (`BOOKING_URL` in `content/site.ts`, `https://calendly.com/dawar1/30min`) in a new tab. `Button` adds `target="_blank"` and `rel="noopener noreferrer"` to any link off the site.
+- Right: links `What we do`, `How it works`, `Engine`, `Vision`, `Deployment`, `Integrations`, `Platform`, then a primary button `Book a demo`, which opens the founder's Calendly (`BOOKING_URL` in `content/site.ts`, `https://calendly.com/dawar1/30min`) in a new tab. `Button` adds `target="_blank"` and `rel="noopener noreferrer"` to any link off the site.
 - Height 72px. Sits on the top line of the sheet border.
 - Over the hero: transparent, white text, only while the page is within 16px of the top. From the first scroll: white background, ink text, bottom hairline. Transition `--t-fast`. (The overlay's dark top band moves with the hero, so waiting for the hero to leave would put white links over unshaded photograph and hero content behind the wordmark; worst-case link contrast at 16px is 5.1:1.) A passive scroll listener reads only `scrollY`, at most once a frame.
-- Mobile: wordmark and a square menu button that opens a full-screen white panel, drawn as one more sheet: the nav's own top bar with the close button exactly where the menu button was; the sheet border's side lines (the same `Frame`); a mono `Menu` label on the rule (also the dialog's accessible name, `nav.menuTitle`); one hairline row per link between the border lines, at least 64px tall, text on the content edge, numbered with the sheet number of the section it opens (read from that section's label), with a muted 12px arrow; `Book a demo` (Calendly, new tab) at the bottom for thumb reach. It fades in over `--t-fast`. Focus starts on the close button and is trapped; Escape or close returns it to the menu button; following a link leaves focus with its target. Body scroll is locked; the panel scrolls itself on very short screens and closes itself above 1024px. The header takes the light tone while it is open so focus rings stay visible.
+- Cross-page links (fourth round): the nav and the footer also serve `/integrations`. On the home page section links stay `#id`, an in-page jump with no reload; on any other page they are `/#id`, landing with the section on the nav line (`SectionLink` and `useSectionHref` in `Nav.tsx`). The wordmark is `#hero` on the home page and `/` elsewhere (`nav.homePageLabel`). On `/integrations` the nav is solid from the server HTML (there is no hero), and the Integrations link points at the page itself with `aria-current="page"`: ink, its width drawn in ink on the nav's bottom hairline (signal blue in the menu panel, white in the footer).
+- Below 1280px: wordmark and a square menu button that opens a full-screen white panel, drawn as one more sheet: the nav's own top bar with the close button exactly where the menu button was; the sheet border's side lines (the same `Frame`); a mono `Menu` label on the rule (also the dialog's accessible name, `nav.menuTitle`); one hairline row per link between the border lines, at least 64px tall, text on the content edge, numbered with the sheet number of the section it opens (read from that section's label), with a muted 12px arrow; `Book a demo` (Calendly, new tab) at the bottom for thumb reach. It fades in over `--t-fast`. Focus starts on the close button and is trapped; Escape or close returns it to the menu button; following a link leaves focus with its target. Body scroll is locked; the panel scrolls itself on very short screens and closes itself from 1280px, where the links appear. The header takes the light tone while it is open so focus rings stay visible.
 
 ### 6.1 Hero
 
@@ -464,9 +480,9 @@ Added by the founder in the second round: machine vision for quality assurance i
 | 02 | On our inference cloud | Or run on Utopian's own inference cloud, built for efficiency, with encryption, access control and audit logging as standard. `[CONFIRM]` | Three stacked horizontal bars with a node |
 | 03 | On WhatsApp | Our agents also work where your teams already talk. Send a drawing or a question on WhatsApp and the answer comes back in the same chat. | `deployment-03`, the founder's WhatsApp tile (originally: a speech rectangle, no WhatsApp logo; overridden by the founder). |
 
-### 6.8 Platform at a glance (horizontal infographic)
+### 6.9 Platform at a glance (horizontal infographic)
 
-- White. Label: `07 / THE PLATFORM`.
+- White. Label: `08 / THE PLATFORM`.
 - Heading: `One engine. Every function that depends on the drawing.`
 - A single horizontal diagram built as inline SVG in `PlatformDiagram.tsx`, spanning the full content width. It reads left to right in three bands.
 
@@ -527,12 +543,12 @@ DELIVERED          ■ On-premise
                    ■ WhatsApp
 ```
 
-### 6.9 Footer
+### 6.10 Footer
 
 - Background `--blue-night`, white text, `--line-on-dark` hairlines. Minimum height `max(80svh, 100svh - nav height)`. Cursor grid active (section 7).
 - Founder, second round: the photograph `footer-01` ("Blueprint to metal": a gantry crane half drawn in blueprint lines, half finished steel) fills the whole footer as a full-bleed background, and every footer element sits on top of it. Layers, bottom to top: night-blue base, photograph (`object-fit: cover`, lazy, focal points in `content/site.ts`: `50% 82%` from 768px, `40% 70%` below), one night-blue legibility overlay, the cursor grid, then the rule and all text. The overlay is `radial-gradient(ellipse 40% 50% at 57% 40%, rgb(7 25 63 / 0.34) 0%, rgb(7 25 63 / 0.86) 88%)` from 768px (lightest over the grab and the works, full strength wherever text sits) and a flat `rgb(7 25 63 / 0.8)` below. Every text role is verified at 4.5:1 or better against the actual pixels behind it.
 - Founder, later: the photograph looked soft, so from 768px it is zoomed out slightly. It spans the right 80% of the footer instead of the full width, so it is enlarged 20% less and more of the crane shows, and its left edge dissolves into the night blue through a mask (`linear-gradient(to right, transparent, #000 22%)`) under the text, where the overlay is at full strength anyway. The overlay's radial centre moves to `63% 40%` to stay on the grab, and a second layer along the foot (`linear-gradient(to top, rgb(7 25 63 / 0.6) 0%, rgb(7 25 63 / 0.45) 22%, rgb(7 25 63 / 0) 42%)`) deepens the photograph behind the small print. Both are part of the one footer legibility overlay. Measured against the real pixels at ten sizes from 360x708 to 1920x1080, every text role passes (small print 7.4 to 7.8:1 and body 4.8:1 at 1468x708). Phones keep the full-bleed photograph and flat overlay.
-- Top-left: label `08 / START`.
+- Top-left: label `09 / START`.
 - Closing statement in Statement style: `Start with one drawing.`
 - Body beneath: `Send us one drawing you find difficult. We will show you what the engine reads in it.`
 - Button (on-dark style): `Book a demo`, the same Calendly booking link as the nav's, in a new tab. The email stays in the contact lines.
@@ -546,7 +562,7 @@ DELIVERED          ■ On-premise
 
 ---
 
-### 6.10 Link previews (Open Graph and Twitter cards)
+### 6.12 Link previews (Open Graph and Twitter cards)
 
 Added by the founder: whenever the site's link is shared (WhatsApp, X, LinkedIn, Slack, iMessage), the preview shows the footer photograph with a line that makes people curious to click.
 - Image: `footer-01` cropped to a 1200 by 630 band that holds the blueprint tower, the beam, the hanging grab and the lit works (`scripts/build-images.mjs`, `buildShare`), JPEG at about 150 KB (under WhatsApp's limit for large previews), written to `public/og/share-<hash>.jpg`. The content hash in the name means a changed image gets a new URL, since the platforms cache previews by URL. The photograph is used on its own, with no text set on it.
@@ -581,7 +597,7 @@ Used in the hero and the footer only. One component, `CursorGrid.tsx`, mounted i
   - Posters: each clip's exact first frame is written to `assets-src/hero-video/hero-0N.jpg`, and `build-images.mjs` serves them as the `hero-01` to `hero-03` image sets (AVIF and JPEG at 1600 and their native 1920).
   - The photographs used before are kept, unused, in `assets-src/` (`Hero_new_*.jpg`) and `assets-src/previous/`.
 - Drawings: `drawing-01` flange assembly (2500px), `drawing-02` two-speed transmission design layout, `drawing-03` turned part in stainless steel, `drawing-04` flange coupling with bill of materials, `drawing-05` and `drawing-06` the two sheets of an excavator bucket assembly. Served as WebP, never upscaled. `blueprint` is generated from `drawing-02`. The bucket drawing was supplied as one file with both sheets stacked (`assets-src/Engineering drawing_5_bucket.jpg`, 735x1045, supplied as `Engineering_drwaing_JCB_claw.jpg`); `build-images.mjs` crops it with `sharp.extract`: `drawing-05` `{ left 0, top 0, width 735, height 520 }`, `drawing-06` `{ left 0, top 524, width 735, height 521 }`, both about A3 proportion. `drawing-03` is no longer shown in the engine; the Machine vision view redraws its part from it.
-- Footer: `footer-01`, Blueprint to metal, used as a background. Built like the hero: widths the source can fill from 1600, 2400 and 3200, and a source smaller than all of them (the 736px portrait) upscaled in one lanczos step to both 1600 and 2400, so a dense or wide screen takes the 2400 and the browser only scales down; sharpening tuned to the stretch; AVIF quality 74 and JPEG quality 88, both 4:4:4. A 1468px laptop at 125% now loads the 2400. The same source also gives the link-preview image (section 6.10).
+- Footer: `footer-01`, Blueprint to metal, used as a background. Built like the hero: widths the source can fill from 1600, 2400 and 3200, and a source smaller than all of them (the 736px portrait) upscaled in one lanczos step to both 1600 and 2400, so a dense or wide screen takes the 2400 and the browser only scales down; sharpening tuned to the stretch; AVIF quality 74 and JPEG quality 88, both 4:4:4. A 1468px laptop at 125% now loads the 2400. The same source also gives the link-preview image (section 6.12).
 - Deployment tiles: `deployment-01` to `deployment-03` from `assets-src/Deploy_on-prem.png`, `Deploy_cloud.png` and `Deploy_whatsapp.png` (2000px square, supplied as `On prem.png`, `inference cloud.png`, `WA.png`), square centre crops at 320, 640 and 960px in AVIF and JPEG, never upscaled, served from `public/deployment/` (cleared on each run).
 - The generated-placeholder instructions below are kept for reference only; no placeholder SVGs are used.
 
@@ -605,7 +621,7 @@ Every image path is referenced from `content/site.ts`, so real drawings replace 
 | Element | 1024px and up | 768 to 1023px | Below 768px |
 |---|---|---|---|
 | Sheet border | all four sides, zone ticks | all four sides, no ticks | left and right only |
-| Nav | links and button | links and button | menu panel |
+| Nav | links and button from 1280px; button and menu below | button and menu | menu panel |
 | Hero nameplate | bottom-left | bottom-left | frame line to frame line, 32px above the bottom, name on one line |
 | Hero films | fill the hero | fill the hero | from the nav line to the middle of the nameplate |
 | Footer photograph | right 80%, left edge dissolving | right 80%, left edge dissolving | full bleed |
@@ -634,7 +650,7 @@ Check at 1920, 1440, 1280, 1024, 768 and 390px wide.
 
 ## 11. Definition of done for version 1
 
-- All nine sections built with the copy in this file, read from `content/site.ts`.
+- All ten sections and the `/integrations` page built with the copy in this file, read from `content/site.ts`.
 - Architecture exploded-layer scroll working: planes separate on scroll, each layer draws in when active, stacked fallback on mobile and without JavaScript.
 - Hero films (in order, dissolving, looped), nameplate entrance and cursor grid working as specified.
 - Engine pinned scroll working with all eight panels, the 01 to 02 shared transition, and the annotation animation.
@@ -650,7 +666,7 @@ Check at 1920, 1440, 1280, 1024, 768 and 390px wide.
 
 Where the build departs from the wording above, this list is the source of truth.
 
-**Navigation.** From 768 to 1023px the nav shows the wordmark, the `Book a demo` button and the menu button; the six links appear from 1024px, with 24px between links and 32px before the button from 1024 to 1279px (32 and 40px from 1280px), which leaves about 50px clear after the wordmark at 1024. At 768 the content box is 656px wide, and the links and button need about 780px. The menu panel serves everything below 1024px. Without JavaScript the nav is solid white; the transparent state over the hero applies only when JavaScript runs.
+**Navigation.** From 768 to 1279px the nav shows the wordmark, the `Book a demo` button and the menu button; the seven links appear from 1280px, 32px apart with 40px before the button. Seven links did not fit at 1024: with 24px gaps nothing was left after the wordmark, and with 16px gaps only 32px (40px is reached at about 1032px), so the breakpoint moved from 1024 to 1280 when Integrations was added. Measured clearance after the wordmark: 144px at 1280, 230 at 1366, 332 at 1468, 784 at 1920. The menu panel serves everything below 1280px (seven 64px rows; it fits 360x708 without scrolling and scrolls 23px at 375x667). Without JavaScript the nav is solid white; the transparent state over the hero applies only when JavaScript runs.
 
 **Hero.**
 - The films are sequenced by watching the playhead once a frame (requestAnimationFrame), not by timers, so a slow network only delays a dissolve, never cuts a clip short. Focal points (they only matter on phones, where the film is cropped at the sides): the rocket clip sits at `30% 50%`, so the nozzle stays at the left of the crop with the flame's shock diamonds running across it; the race clip is centred (`50% 50%`), because its cuts and pans move the action around the frame; the factory clip sits at `40% 60%` on the chimneys.
@@ -709,7 +725,7 @@ Where the build departs from the wording above, this list is the source of truth
 
 **Footer.**
 - The wordmark is sized `min(11rem, 10cqw)` of the content box with a slight optical pull, replacing `clamp(3rem, 11vw, 11rem)`, which overflowed. It fits one line from 390 to 1920px.
-- From 768px the small print is a title block on an 18px line pitch, so its rows line up: contacts (email, phone, WhatsApp in white) with the © line under them; India and United States (white mono label over muted address lines); and the seven section links. From 1280px one row, three columns per cell, links two across; 1024 to 1279px contacts, India and United States in four columns each with the links in one row beneath; tablet contacts and India, then United States and the links two across. On phones the contact lines sit under the button (email, then phone and WhatsApp), and India, United States and © follow the wordmark on a 16.8px pitch; the section links are left to the menu so the whole footer fits a 708px phone.
+- From 768px the small print is a title block on an 18px line pitch, so its rows line up: contacts (email, phone, WhatsApp in white) with the © line under them; India and United States (white mono label over muted address lines); and the eight section links (Integrations between Deployment and Platform; eight fill the same four rows as seven did, so the end-of-page fit is unchanged). From 1280px one row, three columns per cell, links two across; 1024 to 1279px contacts, India and United States in four columns each with the links in one row beneath; tablet contacts and India, then United States and the links two across. On phones the contact lines sit under the button (email, then phone and WhatsApp), and India, United States and © follow the wordmark on a 16.8px pitch; the section links are left to the menu so the whole footer fits a 708px phone.
 
 **What we do.** The statement itself is the section's `h2`; each line rises over 1.2 seconds.
 
@@ -719,7 +735,7 @@ Where the build departs from the wording above, this list is the source of truth
 
 Do not block version 1 on these. Use the placeholders shown.
 
-1. Closed: contact email, phone, WhatsApp and both office addresses supplied and in the footer (section 6.9). Optional: wording for a screen-reader hint that the WhatsApp link opens in a new tab.
+1. Closed: contact email, phone, WhatsApp and both office addresses supplied and in the footer (section 6.10). Optional: wording for a screen-reader hint that the WhatsApp link opens in a new tab.
 2. Confirm the inference cloud statement in section 6.7: encryption, access control and audit logging must each be true of the running system before launch. Do not add certification names unless they are held.
 3. Hero films: confirm the rights to all three clips for commercial use. `hero-02` (supplied as `rocket_hero_final.mp4`) is motor-racing footage showing third-party brands (Pirelli trackside boards, a Ferrari car); race footage is usually owned by the series or the broadcaster, so it needs a licence or a replacement before launch. Also confirm the 16-second cut of the factory clip (section 8).
 4. Real engineering drawings to replace the placeholders, cleared for public display (no customer names or part numbers visible).
@@ -734,5 +750,5 @@ Do not block version 1 on these. Use the placeholders shown.
 13. The supplied flange coupling drawing (`assets-src/Eng drawing_1.webp`, served as `drawing-04`) is cropped in the source just below its title block. Supply the full sheet if available.
 14. Review the Machine vision copy (section 6.6, `vision` in `content/site.ts`), written to the founder's one-line brief: the heading, body, specs and the four capabilities (Detect, Measure, Verify, Trace). Each capability must be true of the system being offered. The inspection view shows values from `drawing-03`, so item 10 applies to it too.
 15. The excavator bucket drawing (`drawing-05`, `drawing-06`) carries Russian text and stamps, and its title block names "PC400LC", a third-party excavator model; the supplied file name also said JCB. Clear it for public display or replace it before launch.
-16. Approve the link-preview line (section 6.10): `The industrial world is learning to think for itself.` Two alternates are kept beside it in `content/site.ts`.
+16. Approve the link-preview line (section 6.12): `The industrial world is learning to think for itself.` Two alternates are kept beside it in `content/site.ts`.
 17. The WhatsApp tile (`deployment-03`) shows the WhatsApp glyph, a Meta trademark, recoloured; Meta's brand guidelines restrict altering it. The tile also appears to come from a stock site (a Pngtree WhatsApp file sat beside it in Downloads), whose licence may require attribution or a paid plan for commercial use. Confirm both before launch, or swap in an original speech-bubble icon.

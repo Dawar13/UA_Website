@@ -9,7 +9,7 @@ const WIDE_QUERY = '(min-width: 64rem)'
 const NARROW_QUERY = 'not all and (min-width: 64rem)'
 
 /**
- * 07 / The platform: inputs, engine, outcomes and the loop back, in one drawing.
+ * 08 / The platform: inputs, engine, outcomes and the loop back, in one drawing.
  * Both orientations are rendered on the server and swapped by CSS at 1024px,
  * so the right one shows without JavaScript; only the visible one is hydrated.
  */
