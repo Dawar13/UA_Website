@@ -18,8 +18,11 @@ type Props = AnchorHTMLAttributes<HTMLAnchorElement> & {
 
 /** Rectangular, chamfered (small), Plex Mono label, 44px minimum height, arrow that moves 4px on hover. */
 export function Button({ variant = 'primary', label, className = '', ...rest }: Props) {
+  // Links off the site (the Calendly booking page) open in a new tab, so the visitor keeps this page.
+  const external = typeof rest.href === 'string' && /^https?:\/\//.test(rest.href)
   return (
     <a
+      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       {...rest}
       className={`chamfer chamfer-s group inline-flex min-h-11 items-center gap-3 pl-5 pr-6 t-label transition-colors duration-[var(--t-fast)] ease-out ${FOCUS} ${VARIANT[variant]} ${className}`}
     >

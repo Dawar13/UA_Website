@@ -9,8 +9,6 @@ export type ImageKey =
   | 'hero-01'
   | 'hero-02'
   | 'hero-03'
-  | 'hero-04'
-  | 'hero-05'
   | 'drawing-01'
   | 'drawing-02'
   | 'drawing-03'
@@ -130,6 +128,9 @@ const enginePanels: readonly EnginePanel[] = [
 /** Total number of labelled sheets (sections after the hero). */
 export const SHEET_COUNT = 8
 
+/** Demo bookings: the founder's Calendly (30 minutes). Used by the nav's and the footer's button. */
+export const BOOKING_URL = 'https://calendly.com/dawar1/30min'
+
 export const site = {
   meta: {
     title: 'Utopian Autonomy | Intelligence for the industrial world',
@@ -168,7 +169,8 @@ export const site = {
       { label: 'Deployment', href: '#deployment' },
       { label: 'Platform', href: '#platform' },
     ],
-    cta: { label: 'Request a demo', href: '#contact' },
+    /** Opens the founder's Calendly in a new tab (Button adds target and rel for external links) */
+    cta: { label: 'Book a demo', href: BOOKING_URL },
     menuOpen: 'Open menu',
     menuClose: 'Close menu',
     menuTitle: 'Menu',
@@ -190,17 +192,23 @@ export const site = {
     // Alternates under consideration (CLAUDE.md section 12, item 6):
     // 'Engineering intelligence for manufacturers.'
     // 'The intelligence layer for manufacturing.'
-    // objectPosition is the focal point: x decides the portrait phone crop, y the wide desktop crop.
-    images: [
+    /**
+     * The hero films, in the founder's order (third round). Built by scripts/build-videos.mjs
+     * into public/video/; `poster` is each clip's first frame (built by build-images), which
+     * paints first and is the still for reduced motion. objectPosition is the focal point:
+     * x decides the portrait phone crop, y the wide desktop crop. Only the first clip has a
+     * description; the others are decorative, like the photographs before them.
+     */
+    videos: [
       {
-        key: 'hero-01' as ImageKey,
-        alt: 'A jet engine running in a test cell, its exhaust glowing purple',
-        objectPosition: '45% 70%',
+        poster: 'hero-01' as ImageKey,
+        src: '/video/hero-01.mp4',
+        alt: 'A rocket engine firing on a test stand at night',
+        // the nozzle sits at about 24% across: this keeps it and the start of the flame in a phone's crop
+        objectPosition: '22% 50%',
       },
-      { key: 'hero-02' as ImageKey, alt: '', objectPosition: '68% 66%' },
-      { key: 'hero-03' as ImageKey, alt: '', objectPosition: '53% 70%' },
-      { key: 'hero-04' as ImageKey, alt: '', objectPosition: '50% 40%' },
-      { key: 'hero-05' as ImageKey, alt: '', objectPosition: '68% 10%' },
+      { poster: 'hero-02' as ImageKey, src: '/video/hero-02.mp4', alt: '', objectPosition: '55% 50%' },
+      { poster: 'hero-03' as ImageKey, src: '/video/hero-03.mp4', alt: '', objectPosition: '40% 60%' },
     ],
     /** Axis letters for the optional cursor grid coordinate readout (CursorGrid showCoordinates) */
     cursorGrid: { x: 'X', y: 'Y' },
@@ -513,9 +521,8 @@ export const site = {
     label: { index: '08', text: 'Start' } as SectionLabelData,
     statement: 'Start with one drawing.',
     body: 'Send us one drawing you find difficult. We will show you what the engine reads in it.',
-    /** The footer's button opens an email to `email` with this subject; the nav's button scrolls here */
-    cta: { label: 'Request a demo' },
-    emailSubject: 'Demo request',
+    /** The same booking link as the nav's button: the founder's Calendly, in a new tab */
+    cta: { label: 'Book a demo', href: BOOKING_URL },
     /** Contact lines: mailto, tel and WhatsApp links (WhatsApp opens in a new tab) */
     email: 'info@utopianautonomy.com',
     phone: { label: '+91 96784 59743', href: 'tel:+919678459743' },

@@ -19,6 +19,7 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.txt': 'text/plain',
   '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
 }
 
 http
@@ -32,7 +33,23 @@ http
       res.writeHead(404, { 'content-type': 'text/html' })
       return fs.createReadStream(path.join(ROOT, '404.html')).pipe(res)
     }
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' })
+    const type = TYPES[path.extname(file)] ?? 'application/octet-stream'
+    const size = fs.statSync(file).size
+    // Byte ranges, as real hosting serves them: video seeks and Safari playback need them
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '')
+    if (range) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
+      if (start > end || start >= size) return res.writeHead(416, { 'content-range': `bytes */${size}` }).end()
+      res.writeHead(206, {
+        'content-type': type,
+        'accept-ranges': 'bytes',
+        'content-range': `bytes ${start}-${end}/${size}`,
+        'content-length': end - start + 1,
+      })
+      return fs.createReadStream(file, { start, end }).pipe(res)
+    }
+    res.writeHead(200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': size })
     fs.createReadStream(file).pipe(res)
   })
   .listen(PORT, () => console.log(`serving out/ on http://localhost:${PORT}`))

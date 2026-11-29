@@ -3,71 +3,43 @@
     "dir": "/hero",
     "widths": [
       1600,
-      2400
+      1920
     ],
     "formats": [
       "avif",
       "jpg"
     ],
-    "width": 2400,
-    "height": 1466,
-    "sourceWidth": 735
+    "width": 1920,
+    "height": 1080,
+    "sourceWidth": 1920
   },
   "hero-02": {
     "dir": "/hero",
     "widths": [
       1600,
-      2400
+      1920
     ],
     "formats": [
       "avif",
       "jpg"
     ],
-    "width": 2400,
-    "height": 1598,
-    "sourceWidth": 736
+    "width": 1920,
+    "height": 1080,
+    "sourceWidth": 1920
   },
   "hero-03": {
     "dir": "/hero",
     "widths": [
       1600,
-      2400
+      1920
     ],
     "formats": [
       "avif",
       "jpg"
     ],
-    "width": 2400,
-    "height": 1600,
-    "sourceWidth": 735
-  },
-  "hero-04": {
-    "dir": "/hero",
-    "widths": [
-      1600,
-      2400
-    ],
-    "formats": [
-      "avif",
-      "jpg"
-    ],
-    "width": 2400,
-    "height": 1599,
-    "sourceWidth": 626
-  },
-  "hero-05": {
-    "dir": "/hero",
-    "widths": [
-      1600,
-      2400
-    ],
-    "formats": [
-      "avif",
-      "jpg"
-    ],
-    "width": 2400,
-    "height": 1350,
-    "sourceWidth": 736
+    "width": 1920,
+    "height": 1012,
+    "sourceWidth": 1920
   },
   "drawing-01": {
     "dir": "/drawings",

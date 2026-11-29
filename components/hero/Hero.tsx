@@ -1,7 +1,7 @@
 import { CursorGrid } from '@/components/CursorGrid'
 import { Picture } from '@/components/Picture'
 import { site } from '@/content/site'
-import { HeroSlideshow, type Slide } from './HeroSlideshow'
+import { HeroFilm } from './HeroFilm'
 import { Nameplate } from './Nameplate'
 
 const NIGHT = '7, 25, 63' // --blue-night as RGB, for the overlay stops
@@ -9,10 +9,9 @@ const NIGHT = '7, 25, 63' // --blue-night as RGB, for the overlay stops
 /**
  * The legibility overlay (CLAUDE.md 6.1), the one permitted gradient. Bottom to
  * top it is the specified 0.62 / 0.18 at 45% / 0.10, extended at the top with a
- * deeper night-blue band under the nav so its white links keep 4.5:1 on every
- * photograph (the bright skies of hero-04 and hero-05 and the lit truss of
- * hero-01 sit right under it; measured worst case 6.2:1). The band eases out
- * over several stops so it never reads as an edge.
+ * deeper night-blue band under the nav so its white links keep 4.5:1 over every
+ * frame of the films (the factory clip's bright sky sits right under it). The
+ * band eases out over several stops so it never reads as an edge.
  */
 const OVERLAY = `linear-gradient(to bottom,
   rgba(${NIGHT}, 0.8) 0px,
@@ -26,26 +25,26 @@ const OVERLAY = `linear-gradient(to bottom,
   rgba(${NIGHT}, 0.62) 100%)`
 
 /**
- * 01 Hero: full-bleed photographs dissolving into one another, the legibility
- * overlay, the cursor grid (fine pointers only), and the nameplate.
+ * 01 Hero: the founder's three films, full bleed, dissolving one into the next
+ * over the first clip's poster; the legibility overlay; the cursor grid (fine
+ * pointers only); and the nameplate.
  */
 export function Hero() {
   const { hero } = site
-  const slides: Slide[] = hero.images.map((img, i) => ({
-    origin: img.objectPosition,
-    node: (
-      <Picture
-        image={img.key}
-        alt={img.alt}
-        sizes="100vw"
-        priority={i === 0}
-        draggable={false}
-        className="absolute inset-0 block h-full w-full"
-        imgClassName="h-full w-full object-cover select-none"
-        imgStyle={{ objectPosition: img.objectPosition }}
-      />
-    ),
-  }))
+  const [first] = hero.videos
+  // The first clip's exact first frame: the LCP image, painted before any video loads
+  const poster = (
+    <Picture
+      image={first.poster}
+      alt={first.alt}
+      sizes="100vw"
+      priority
+      draggable={false}
+      className="absolute inset-0 block h-full w-full"
+      imgClassName="h-full w-full object-cover select-none"
+      imgStyle={{ objectPosition: first.objectPosition }}
+    />
+  )
 
   return (
     <section
@@ -54,7 +53,7 @@ export function Hero() {
       data-tone="dark"
       className="relative h-[100svh] min-h-[600px] overflow-hidden bg-blue-night text-on-dark"
     >
-      <HeroSlideshow slides={slides} />
+      <HeroFilm clips={hero.videos.map((v) => ({ src: v.src, objectPosition: v.objectPosition }))} poster={poster} />
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: OVERLAY }} />
       <CursorGrid />
       {/* Phones: frame line to frame line, one content inset above the bottom. From 768px:

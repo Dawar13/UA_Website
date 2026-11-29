@@ -31,6 +31,10 @@ This is version 1. One page, nine sections, the founder's supplied photographs a
 - The footer wordmark is set on two lines in bold white on phones (section 6.9).
 - The excavator bucket drawing (`assets-src/`, two sheets) is used in the Engine section without adding a section (sections 6.5 and 8).
 
+**Founder changes, third round** (same rule):
+- The hero is three films in the founder's order, rocket, race, factory, played in sequence and looped, replacing the photographs (sections 6.1 and 8).
+- Every demo button reads `Book a demo` and opens the founder's Calendly (`https://calendly.com/dawar1/30min`) in a new tab (sections 6.0 and 6.9).
+
 ### The three things a visitor must leave with
 
 1. **What we do.** Stated in one sentence, then shown step by step.
@@ -114,7 +118,7 @@ components/
     geometry.ts          part profile and the wide and phone layouts
   hero/
     Hero.tsx
-    HeroSlideshow.tsx
+    HeroFilm.tsx         the three films in sequence, over the first clip's poster
     Nameplate.tsx
   WhatWeDo.tsx
   HowItWorks.tsx
@@ -137,9 +141,11 @@ lib/
   images.ts              srcset helper over the generated manifest
 scripts/
   build-images.mjs       sharp pipeline: assets-src/ to public/ (runs before next build)
+  build-videos.mjs       hero films: assets-src/video/ to public/video/ plus posters (run by hand, outputs committed)
+  transcode-mf.ps1       H.264 encode with the encoder built into Windows (used by build-videos)
   shot.mjs               screenshot helper (playwright-core with installed Edge or Chrome)
 assets-src/              founder-supplied originals, never served directly
-public/                  generated: hero/, drawings/ (incl. blueprint), footer/
+public/                  generated: hero/ (film posters), drawings/ (incl. blueprint), footer/, og/, deployment/; video/ is built by hand and committed
 ```
 
 ---
@@ -277,15 +283,15 @@ Rectangular, chamfered (`--chamfer-s`), Plex Mono label, 44px minimum height.
 ### 6.0 Navigation
 
 - Left: wordmark `UTOPIAN AUTONOMY` in Archivo 500, uppercase, tracking 0.04em.
-- Right: links `What we do`, `How it works`, `Engine`, `Vision`, `Deployment`, `Platform`, then a primary button `Request a demo` (scrolls to the footer contact block).
+- Right: links `What we do`, `How it works`, `Engine`, `Vision`, `Deployment`, `Platform`, then a primary button `Book a demo`, which opens the founder's Calendly (`BOOKING_URL` in `content/site.ts`, `https://calendly.com/dawar1/30min`) in a new tab. `Button` adds `target="_blank"` and `rel="noopener noreferrer"` to any link off the site.
 - Height 72px. Sits on the top line of the sheet border.
 - Over the hero: transparent, white text, only while the page is within 16px of the top. From the first scroll: white background, ink text, bottom hairline. Transition `--t-fast`. (The overlay's dark top band moves with the hero, so waiting for the hero to leave would put white links over unshaded photograph and hero content behind the wordmark; worst-case link contrast at 16px is 5.1:1.) A passive scroll listener reads only `scrollY`, at most once a frame.
-- Mobile: wordmark and a square menu button that opens a full-screen white panel, drawn as one more sheet: the nav's own top bar with the close button exactly where the menu button was; the sheet border's side lines (the same `Frame`); a mono `Menu` label on the rule (also the dialog's accessible name, `nav.menuTitle`); one hairline row per link between the border lines, at least 64px tall, text on the content edge, numbered with the sheet number of the section it opens (read from that section's label), with a muted 12px arrow; `Request a demo` at the bottom for thumb reach. It fades in over `--t-fast`. Focus starts on the close button and is trapped; Escape or close returns it to the menu button; following a link leaves focus with its target. Body scroll is locked; the panel scrolls itself on very short screens and closes itself above 1024px. The header takes the light tone while it is open so focus rings stay visible.
+- Mobile: wordmark and a square menu button that opens a full-screen white panel, drawn as one more sheet: the nav's own top bar with the close button exactly where the menu button was; the sheet border's side lines (the same `Frame`); a mono `Menu` label on the rule (also the dialog's accessible name, `nav.menuTitle`); one hairline row per link between the border lines, at least 64px tall, text on the content edge, numbered with the sheet number of the section it opens (read from that section's label), with a muted 12px arrow; `Book a demo` (Calendly, new tab) at the bottom for thumb reach. It fades in over `--t-fast`. Focus starts on the close button and is trapped; Escape or close returns it to the menu button; following a link leaves focus with its target. Body scroll is locked; the panel scrolls itself on very short screens and closes itself above 1024px. The header takes the light tone while it is open so focus rings stay visible.
 
 ### 6.1 Hero
 
 **Layout**
-- Full viewport: `height: 100svh`, minimum 600px. Full-bleed photographs, `object-fit: cover`.
+- Full viewport: `height: 100svh`, minimum 600px. Full-bleed films, `object-fit: cover` (founder, third round; photographs before).
 - The sheet border and zone ticks sit over the photographs.
 - Bottom-left, aligned to the page margin and 48px above the bottom frame line: the **nameplate**.
 
@@ -301,15 +307,13 @@ Rectangular, chamfered (`--chamfer-s`), Plex Mono label, 44px minimum height.
 - Tagline: `Intelligence for the industrial world.`
 - Alternates to keep in `content/site.ts` as comments: `Engineering intelligence for manufacturers.` / `The intelligence layer for manufacturing.`
 
-**Slideshow (`HeroSlideshow.tsx`)**
-- Images are stacked absolutely. Only two are ever animating.
-- Each image holds fully visible for `HERO_HOLD_MS = 3000`, then cross-dissolves to the next over `HERO_FADE_MS = 1500` (founder: slowed from 2000 and 1200 so each photograph can be taken in). Both are named constants at the top of the file.
-- Dissolve: outgoing image opacity 1 to 0; incoming image opacity 0 to 1, scale 1.04 to 1.0, and `filter: blur(10px)` to `blur(0)`. This is the one place blur is animated. If it drops below 60 frames per second on a mid-range laptop, remove the blur and keep opacity and scale.
-- While holding, the visible image drifts from scale 1.0 to 1.02 so the frame is never fully still.
-- Preload the next image before its turn. First image is the LCP element: load it with high priority and no fade-in.
-- Legibility overlay above the images: `linear-gradient(to top, rgba(7,25,63,0.62) 0%, rgba(7,25,63,0.18) 45%, rgba(7,25,63,0.10) 100%)`. The blue tint also unifies photographs with different palettes into one set. Because the nav's white links sit over the top of the photographs (and the first photograph is near-white there), the same single overlay is extended with a darker band at the top so nav text keeps 4.5:1 contrast. It remains the one permitted gradient in the hero. With the second set of five photographs the overlay is unchanged; the worst contrast measured behind the nav links is 6.2:1 (on `hero-03`).
-- Each image has an `objectPosition` focal point in `content/site.ts`, because several sources are portrait and will be cropped to landscape.
-- Reduced motion: show the first image only, no slideshow.
+**Films (`HeroFilm.tsx`)** (founder, third round: replaces the photograph slideshow)
+- Three clips in the founder's order, played in sequence and looped: `hero-01` a rocket engine static fire (7.4s), `hero-02` race cars at night (6.8s), `hero-03` an industrial plant at golden hour (16s). Paths, focal points and the first clip's description are in `content/site.ts` under `hero.videos`.
+- Each clip dissolves into the next: the incoming clip starts `HERO_FADE_MS = 1500` before the outgoing one ends, fades in over it (opacity, `cubic-bezier(0.45, 0, 0.55, 1)`) and settles from scale 1.03 to 1; the outgoing clip keeps playing, fully opaque, beneath, so the dissolve never dips. A clip whose successor has not buffered enough simply holds its last frame until it has. Only transform and opacity animate, on at most two clips.
+- Underneath sits the first clip's exact first frame as a server-rendered `<Picture>` with high priority: the LCP element, shown until the first clip is actually playing (the video then covers it exactly), and the only thing shown with reduced motion, with the browser's data saver on, or without JavaScript.
+- Bandwidth: every video is `preload="none"`. The first loads on hydration; each following clip only once the one before it is playing. Muted, inline, no audio track, so autoplay is allowed everywhere; if a browser refuses, the poster stays. The films pause while the hero is off screen or the tab is hidden.
+- Videos are decorative (`aria-hidden`, out of the tab order, no picture-in-picture); the poster carries the first clip's short description.
+- Legibility overlay above the films: `linear-gradient(to top, rgba(7,25,63,0.62) 0%, rgba(7,25,63,0.18) 45%, rgba(7,25,63,0.10) 100%)`, extended with a darker band at the top so the nav's white links keep 4.5:1 over every frame, including the factory clip's bright sky. It remains the one permitted gradient in the hero.
 
 **Cursor grid** See section 7.
 
@@ -529,13 +533,13 @@ DELIVERED          ■ On-premise
 - Top-left: label `08 / START`.
 - Closing statement in Statement style: `Start with one drawing.`
 - Body beneath: `Send us one drawing you find difficult. We will show you what the engine reads in it.`
-- Button (on-dark style): `Request a demo`, which opens `mailto:info@utopianautonomy.com?subject=Demo%20request` (the nav's button still scrolls to `#contact`).
+- Button (on-dark style): `Book a demo`, the same Calendly booking link as the nav's, in a new tab. The email stays in the contact lines.
 - Contact details (founder, in `content/site.ts` under `footer`), marked up as `<address>`: email `info@utopianautonomy.com` (`mailto:`); phone `+91 96784 59743` (`tel:+919678459743`); `WhatsApp` to `https://wa.me/919678459743` (new tab, `rel="noopener noreferrer"`).
 - Offices: `India`: `Office 14-L, 6th Floor` / `Navjivan Commercial Premises` / `Mumbai Central, Mumbai 400008` (shortened by the lead from the founder's full address, which adds the building society's legal name, "Co-op. Society Limited"); `United States`: `Cerebral Valley` / `San Francisco, CA 94102`.
 - The framed visual slot on the right is removed (so the footer no longer uses the chamfer except on its button). The mono caption `Fig. 01 / Blueprint to metal` sits on column 1, just above the band rule, like a view label, from 768px wide and 800px tall only (on phones and short laptops it costs a row the sheet needs).
 - Phones (founder's mobile round): the wordmark is set on two lines, UTOPIAN over AUTONOMY, weight 700, pure white, at one shared size `min(100cqw / 5.78, 18svh)` so AUTONOMY spans the content box edge to edge (about 51px at 360, 60px at 412). This overrides weight 500 for the footer wordmark on phones only; tablet and desktop keep one line at 500. At the end of the page the whole footer, label included, fits under the nav at 360x708 and 375x667; the phone gaps have their own values and shrink below 800px tall like the desktop ones, and the phone bottom inset is 24px.
 - The statement keeps its cap trim and drops by `0.2375 × --t-heading-size`, so its cap line sits where every other section's heading does.
-- At the end of the page (and after the nav's `Request a demo` jump to `#contact`) the whole footer sits between the nav and the bottom frame line, with its label on the frame's top line, on every desktop and tablet viewport down to 1366x650. On viewports shorter than 800px the vertical gaps tighten through a CSS-only `--short = max(0px, 800px - 100svh)` (from 768px wide): each gap gives up a fixed share of every pixel below 800, down to a floor (statement to body 28px, share 0.09, floor 16; body to buttons 40, 0.13, 20; buttons to caption 64, 0.35, 16; caption to band rule 16, 0.04, 10; band rule to wordmark 48, 0.20, 20; wordmark to small print 40, 0.15, 20). The top padding stays `--section-pad-top`.
+- At the end of the page (and after any jump to `#contact`) the whole footer sits between the nav and the bottom frame line, with its label on the frame's top line, on every desktop and tablet viewport down to 1366x650. On viewports shorter than 800px the vertical gaps tighten through a CSS-only `--short = max(0px, 800px - 100svh)` (from 768px wide): each gap gives up a fixed share of every pixel below 800, down to a floor (statement to body 28px, share 0.09, floor 16; body to buttons 40, 0.13, 20; buttons to caption 64, 0.35, 16; caption to band rule 16, 0.04, 10; band rule to wordmark 48, 0.20, 20; wordmark to small print 40, 0.15, 20). The top padding stays `--section-pad-top`.
 - Bottom band above the frame line, separated by a hairline: left, the wordmark set very large (`clamp(3rem, 11vw, 11rem)`, Archivo 500, uppercase, tracking -0.03em, single line, allowed to run nearly the full width); beneath it a single row with `© 2026 Utopian Autonomy`, `[CITY, COUNTRY]`, and the section links repeated in mono.
 
 ---
@@ -569,7 +573,11 @@ Used in the hero and the footer only. One component, `CursorGrid.tsx`, mounted i
 ## 8. Images and placeholders
 
 **As supplied (founder update).** Originals live in `assets-src/`; `scripts/build-images.mjs` writes everything served into `public/` and records it in `content/images.generated.json`.
-- Hero (second set, founder's order): `hero-01` jet engine in a test cell, `hero-02` industrial skyline at night, `hero-03` turbine rotor with a technician, `hero-04` stacked shipping containers, `hero-05` wind turbines at dusk. Sources are `assets-src/Hero_new_1.jpg` to `Hero_new_5.jpg`, 626 to 736px wide. Because they are so small, the pipeline upscales each in a single lanczos step to both 1600 and 2400px (`heroWidths`), so wide and high-density screens take the 2400 and the browser only ever scales down rather than stretching a 1600 a second time (a 1468px laptop at 125% is 1835 device pixels). Upscaled files get sharpening tuned to the stretch (`sigma = 0.5 + 0.18 × factor`, kept off flat areas) and gentle compression with full colour resolution: AVIF quality 74 and JPEG quality 88, both 4:4:4 (founder: the photographs looked soft; heavy AVIF compression had been smearing the detail an upscale already lacks). Larger widths appear automatically when full-resolution files replace them, and are the only real fix for softness. The first set is kept, unused, in `assets-src/previous/`. `build-images.mjs` empties `public/hero` on each run so no earlier photograph is left behind. Focal points are in `content/site.ts`: their x sets the phone crop and their y the wide-desktop crop.
+- Hero films (founder, third round), built by `scripts/build-videos.mjs` (`npm run videos`) from the originals in `assets-src/video/` into `public/video/hero-01.mp4` to `hero-03.mp4`. Run by hand when a clip changes and commit the results, because the hosting build has no video encoder. It needs ffmpeg for remuxing and frame grabs (the `FFMPEG` environment variable, PATH, or a known local copy; any build works) and, for re-encoding, Windows' built-in H.264 encoder through `scripts/transcode-mf.ps1` (WinRT `MediaTranscoder`, nothing to install).
+  - `hero-01` from `rocket_hero.mp4` and `hero-02` from `rocket_hero_final.mp4`: both are already 1080p H.264 at about 6.3 Mbps, so their video is kept bit for bit; only the audio track is dropped and the index moved to the front (`+faststart`) so they play while they stream. 5.6 and 5.1 MB.
+  - `hero-03` from `factory_hero.mp4`, a 197 MB DCI 4K (4096x2160, 25 Mbps, 65.6s) original: re-encoded to 1920x1012 H.264 at 7 Mbps, 23.976 fps, trimmed to its first 16 seconds, 13.7 MB. It is one static shot in which only the steam moves, so 16 seconds shows all of it; the full length would be about 57 MB of streaming. Set `duration: 0` in `build-videos.mjs` to keep it all. The 4K original is in `.gitignore` (over GitHub's 100 MB limit).
+  - Posters: each clip's exact first frame is written to `assets-src/hero-video/hero-0N.jpg`, and `build-images.mjs` serves them as the `hero-01` to `hero-03` image sets (AVIF and JPEG at 1600 and their native 1920).
+  - The photographs used before are kept, unused, in `assets-src/` (`Hero_new_*.jpg`) and `assets-src/previous/`.
 - Drawings: `drawing-01` flange assembly (2500px), `drawing-02` two-speed transmission design layout, `drawing-03` turned part in stainless steel, `drawing-04` flange coupling with bill of materials, `drawing-05` and `drawing-06` the two sheets of an excavator bucket assembly. Served as WebP, never upscaled. `blueprint` is generated from `drawing-02`. The bucket drawing was supplied as one file with both sheets stacked (`assets-src/Engineering drawing_5_bucket.jpg`, 735x1045, supplied as `Engineering_drwaing_JCB_claw.jpg`); `build-images.mjs` crops it with `sharp.extract`: `drawing-05` `{ left 0, top 0, width 735, height 520 }`, `drawing-06` `{ left 0, top 524, width 735, height 521 }`, both about A3 proportion. `drawing-03` is no longer shown in the engine; the Machine vision view redraws its part from it.
 - Footer: `footer-01`, Blueprint to metal, used as a full-bleed background. Built at 1600, 2400 and 3200px in AVIF and JPEG; widths larger than the source are skipped, and a source smaller than every width is upscaled once to 1600 with gentle sharpening. The 736px portrait source becomes one 1600px pair. The same source also gives the link-preview image (section 6.10).
 - Deployment tiles: `deployment-01` to `deployment-03` from `assets-src/Deploy_on-prem.png`, `Deploy_cloud.png` and `Deploy_whatsapp.png` (2000px square, supplied as `On prem.png`, `inference cloud.png`, `WA.png`), square centre crops at 320, 640 and 960px in AVIF and JPEG, never upscaled, served from `public/deployment/` (cleared on each run).
@@ -613,7 +621,7 @@ Check at 1920, 1440, 1280, 1024, 768 and 390px wide.
 - Semantic landmarks: `header`, `main`, `section` with `aria-labelledby`, `footer`. One `h1` (the hero name). Section headings are `h2`.
 - Text contrast at least 4.5:1 everywhere, including the nameplate over every hero image.
 - All interactive elements reachable by keyboard with a visible 2px `--blue-signal` focus outline (white on dark).
-- Hero slideshow images after the first are decorative: empty `alt`. The first has a short descriptive `alt`.
+- The hero films are decorative (`aria-hidden`); the first clip's poster has a short descriptive `alt`.
 - The engine's pinned stage must remain readable with JavaScript disabled: panels render stacked by default and the pin is an enhancement.
 - Targets on a mid-range laptop: Lighthouse performance 90 or higher, LCP under 2.5s, no layout shift, 60 frames per second during the hero dissolve and the engine scroll.
 - Fonts: `display: swap`, subset to Latin.
@@ -624,7 +632,7 @@ Check at 1920, 1440, 1280, 1024, 768 and 390px wide.
 
 - All nine sections built with the copy in this file, read from `content/site.ts`.
 - Architecture exploded-layer scroll working: planes separate on scroll, each layer draws in when active, stacked fallback on mobile and without JavaScript.
-- Hero slideshow, nameplate entrance and cursor grid working as specified.
+- Hero films (in order, dissolving, looped), nameplate entrance and cursor grid working as specified.
 - Engine pinned scroll working with all eight panels, the 01 to 02 shared transition, and the annotation animation.
 - Platform diagram animated and horizontal on every screen size.
 - Footer with reserved visual slot and cursor grid.
@@ -638,12 +646,11 @@ Check at 1920, 1440, 1280, 1024, 768 and 390px wide.
 
 Where the build departs from the wording above, this list is the source of truth.
 
-**Navigation.** From 768 to 1023px the nav shows the wordmark, the `Request a demo` button and the menu button; the six links appear from 1024px, with 24px between links and 32px before the button from 1024 to 1279px (32 and 40px from 1280px), which leaves about 50px clear after the wordmark at 1024. At 768 the content box is 656px wide, and the links and button need about 780px. The menu panel serves everything below 1024px. Without JavaScript the nav is solid white; the transparent state over the hero applies only when JavaScript runs.
+**Navigation.** From 768 to 1023px the nav shows the wordmark, the `Book a demo` button and the menu button; the six links appear from 1024px, with 24px between links and 32px before the button from 1024 to 1279px (32 and 40px from 1280px), which leaves about 50px clear after the wordmark at 1024. At 768 the content box is 656px wide, and the links and button need about 780px. The menu panel serves everything below 1024px. Without JavaScript the nav is solid white; the transparent state over the hero applies only when JavaScript runs.
 
 **Hero.**
-- The drift runs 1.0 to 1.02 over the hold and continues at the same rate through the fade-out, ending near 1.032, so it never stops while visible.
-- The next photograph mounts only after hero-01 has loaded, during the hold. The slideshow pauses off screen and in hidden tabs.
-- Below 768px the nameplate runs from frame line to frame line (16px), like a title block drawn on the border, 32px above the bottom (there is no bottom frame line on phones). Padding is 28px top and bottom and one gutter at the sides, so its text sits on the same 32px content edge as the page below. The name is one line, sized to the column, `min(2.25rem, (100vw - 2 × content-x) / 10.4)` (about 28.5px at 360, 33.5px at 412; below the 2rem minimum under 390px). The tagline is one line, balanced as a guard. The slideshow still runs on touch (only reduced motion stops it); the cursor grid is off.
+- The films are sequenced by watching the playhead once a frame (requestAnimationFrame), not by timers, so a slow network only delays a dissolve, never cuts a clip short. Focal points: the rocket clip sits at `22% 50%` so a phone's portrait crop keeps the nozzle and the start of the flame.
+- Below 768px the nameplate runs from frame line to frame line (16px), like a title block drawn on the border, 32px above the bottom (there is no bottom frame line on phones). Padding is 28px top and bottom and one gutter at the sides, so its text sits on the same 32px content edge as the page below. The name is one line, sized to the column, `min(2.25rem, (100vw - 2 × content-x) / 10.4)` (about 28.5px at 360, 33.5px at 412; below the 2rem minimum under 390px). The tagline is one line, balanced as a guard. The films play on touch too (reduced motion and data saver stop them); the cursor grid is off.
 
 **Cursor grid.** The radial mask sits on a 480px window that follows the pointer, with the grid offset back inside it, so every move is a transform and the mask never repaints.
 
@@ -710,7 +717,7 @@ Do not block version 1 on these. Use the placeholders shown.
 
 1. Closed: contact email, phone, WhatsApp and both office addresses supplied and in the footer (section 6.9). Optional: wording for a screen-reader hint that the WhatsApp link opens in a new tab.
 2. Confirm the inference cloud statement in section 6.7: encryption, access control and audit logging must each be true of the running system before launch. Do not add certification names unless they are held.
-3. Final hero photographs: licensed or self-shot, landscape, at least 2400px wide. The reference images supplied are too small for a full-screen hero, and at least one carries a photographer's credit.
+3. Hero films: confirm the rights to all three clips for commercial use. `hero-02` (supplied as `rocket_hero_final.mp4`) is motor-racing footage showing third-party brands (Pirelli trackside boards, a Ferrari car); race footage is usually owned by the series or the broadcaster, so it needs a licence or a replacement before launch. Also confirm the 16-second cut of the factory clip (section 8).
 4. Real engineering drawings to replace the placeholders, cleared for public display (no customer names or part numbers visible).
 5. The footer photograph in high resolution: a landscape source at least 2400px wide, ideally 3200px. The supplied 736px portrait is upscaled about 2.6 times at 1920 wide and looks soft, and only a horizontal band of it shows on desktop.
 6. Final choice of tagline from the three options in section 6.1.
@@ -718,8 +725,8 @@ Do not block version 1 on these. Use the placeholders shown.
 8. Domain and hosting. When a custom domain is set up, set the `SITE_URL` environment variable to it (for example `https://utopianautonomy.com`) in the hosting settings so link previews point at it; until then they use the Vercel production URL.
 9. Review the Architecture section copy (section 6.3, `layers` in `content/site.ts`). It was written to the founder's brief. In particular the line "Protected margin and more revenue from the same team" is an outcome claim and needs the founder's sign-off. The phone readout's choice of 7 rows and its note (`7 OF 14 VALUES READ FROM THIS SHEET`) are part of that copy.
 10. The supplied drawings carry third-party names and marks: `drawing-01` (a designer's name and an engineering firm's logo), `drawing-02` (a college name), `drawing-03` (a manufacturing marketplace's sample file name). Clear them for public display or replace them before launch.
-11. `hero-03` (turbine rotor) carries a photographer's watermark in its bottom-right corner ("gelio.livejournal.com | gelio@inbox.ru"). It is shown unaltered. The crop hides it at 1468x708, 1440x900, 1920x1080 and on phones, but it shows at 4:3 sizes such as 1024x768. License it or replace it before launch.
-12. `hero-02` (night skyline) shows a third-party brand name on a building ("MITSUBISHI MOTORS"). It is shown unaltered and sits behind the nameplate or outside the crop at the sizes checked. Clear it or replace it before launch.
+11. Closed: the turbine photograph with a photographer's watermark is no longer shown (the hero is now films).
+12. Closed: the night-skyline photograph with a third-party brand on a building is no longer shown (the hero is now films).
 13. The supplied flange coupling drawing (`assets-src/Eng drawing_1.webp`, served as `drawing-04`) is cropped in the source just below its title block. Supply the full sheet if available.
 14. Review the Machine vision copy (section 6.6, `vision` in `content/site.ts`), written to the founder's one-line brief: the heading, body, specs and the four capabilities (Detect, Measure, Verify, Trace). Each capability must be true of the system being offered. The inspection view shows values from `drawing-03`, so item 10 applies to it too.
 15. The excavator bucket drawing (`drawing-05`, `drawing-06`) carries Russian text and stamps, and its title block names "PC400LC", a third-party excavator model; the supplied file name also said JCB. Clear it for public display or replace it before launch.

@@ -98,8 +98,8 @@ const OFFICE_CELL = [
 export function Footer() {
   const f = site.footer
   const v = f.visual
-  // The footer's button opens an email; the nav's button only scrolls to this section
-  const demoHref = `mailto:${f.email}?subject=${encodeURIComponent(f.emailSubject)}`
+  // The footer's button books a demo (the founder's Calendly), like the nav's
+  const demoHref = f.cta.href
   const [wordmarkFirst, ...wordmarkRest] = f.wordmark.split(' ')
 
   // At least 80svh, and tall enough to fill the viewport under the nav, so at the

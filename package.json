@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "images": "node scripts/build-images.mjs",
+    "videos": "node scripts/build-videos.mjs",
     "dev": "next dev",
     "build": "node scripts/build-images.mjs && next build",
     "start": "node scripts/serve.mjs 3200",

@@ -21,14 +21,15 @@ const BLUE_DEEP = { r: 0x0b, g: 0x2a, b: 0x6f }
 
 const HERO_WIDTHS = [1600, 2400, 3200]
 
-// The founder's second set, in the founder's order. See CLAUDE.md section 8.
-// The first set (Hero_1.jpg to Hero_4.jpg) is kept in assets-src/previous/.
+// The hero is now three videos (founder, third round; scripts/build-videos.mjs). These
+// are their posters: each clip's exact first frame, which paints before the video has
+// loaded and stays as the still for reduced motion. See CLAUDE.md sections 6.1 and 8.
+// The photographs used before are kept, unused, in assets-src/ (Hero_new_*.jpg) and
+// assets-src/previous/.
 const HERO = [
-  ['hero-01', 'Hero_new_1.jpg'], // jet engine in a test cell, purple exhaust glow
-  ['hero-02', 'Hero_new_2.jpg'], // industrial skyline at night, chimneys and steam
-  ['hero-03', 'Hero_new_3.jpg'], // turbine rotor with a technician
-  ['hero-04', 'Hero_new_4.jpg'], // stacked shipping containers, blue sky
-  ['hero-05', 'Hero_new_5.jpg'], // wind turbines over green hills at dusk
+  ['hero-01', 'hero-video/hero-01.jpg'], // rocket engine static fire
+  ['hero-02', 'hero-video/hero-02.jpg'], // race cars at night
+  ['hero-03', 'hero-video/hero-03.jpg'], // industrial plant at golden hour
 ]
 
 const DRAWINGS = [
@@ -74,7 +75,9 @@ async function ensureDir(dir) {
  */
 function heroWidths(sourceWidth) {
   const fit = HERO_WIDTHS.filter((w) => w <= sourceWidth)
-  return fit.length ? fit : HERO_WIDTHS.slice(0, 2)
+  if (!fit.length) return HERO_WIDTHS.slice(0, 2)
+  // A source between two targets (the 1920px video posters) is also served at its own width
+  return sourceWidth > fit[fit.length - 1] ? [...fit, sourceWidth] : fit
 }
 
 async function buildHero(manifest) {
