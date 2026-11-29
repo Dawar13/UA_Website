@@ -3,7 +3,7 @@
 import { m, useInView, type Variants } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChamferStroke } from '@/components/Chamfer'
-import { EASE_IN_OUT, EASE_OUT, T_BASE } from '@/components/Reveal'
+import { EASE_IN_OUT, EASE_OUT } from '@/components/Reveal'
 import { site } from '@/content/site'
 import { useReducedMotion } from '@/lib/useReducedMotion'
 import { LAYOUTS, SCAN_FROM, SCAN_TO, TRIGGER, type Layout } from './geometry'
@@ -20,15 +20,18 @@ const I = site.vision.inspection
 
 /**
  * Seconds: scan line fades in, sweeps the part, then the result is posted.
- * Quickened twice at the founder's request: the full pass now takes about 1.5s
- * (3.35s originally, then 2.4s).
+ * Quickened three times at the founder's request ("very fast"): the full pass now
+ * takes about 1s (3.35s originally, then 2.4s, then 1.5s).
  */
 const SCAN_DELAY = 0.1
-const SWEEP = 1.3
-const DRAW = 0.25
-const RESULT_AFTER = 0.08
+const SWEEP = 0.7
+const DRAW = 0.18
+const RESULT_AFTER = 0.05
 /** After the scan passes a feature: its measure line draws at once, then these follow (s) */
-const FOLLOW = { ticks: 0.1, leader: 0.07, mark: 0.17, tag: 0.17 }
+const FOLLOW = { ticks: 0.05, leader: 0.04, mark: 0.09, tag: 0.09 }
+/** Fades and rises of tags, readout rows and the result */
+const FADE_S = 0.18
+const RISE_S = 0.22
 /** Share of the view that must be on screen before the scan starts */
 const START_AT = 0.3
 
@@ -65,12 +68,12 @@ const draw: Variants = {
 }
 const fade: Variants = {
   idle: { opacity: 0, transition: instant },
-  run: (d: number) => ({ opacity: 1, transition: { delay: d, duration: 0.3, ease: EASE_OUT } }),
+  run: (d: number) => ({ opacity: 1, transition: { delay: d, duration: FADE_S, ease: EASE_OUT } }),
   done: { opacity: 1, transition: instant },
 }
 const rise: Variants = {
   idle: { opacity: 0, y: 6, transition: instant },
-  run: (d: number) => ({ opacity: 1, y: 0, transition: { delay: d, duration: T_BASE, ease: EASE_OUT } }),
+  run: (d: number) => ({ opacity: 1, y: 0, transition: { delay: d, duration: RISE_S, ease: EASE_OUT } }),
   done: { opacity: 1, y: 0, transition: instant },
 }
 
@@ -82,7 +85,7 @@ function scanVariants(L: Layout): Variants {
       opacity: [0, 1, 1, 0],
       transition: {
         x: { delay: SCAN_DELAY, duration: SWEEP, ease: 'linear' },
-        opacity: { delay: SCAN_DELAY - 0.1, duration: SWEEP + 0.3, times: [0, 0.07, 0.93, 1], ease: 'linear' },
+        opacity: { delay: SCAN_DELAY - 0.1, duration: SWEEP + 0.2, times: [0, 0.08, 0.92, 1], ease: 'linear' },
       },
     },
     done: { x: L.scan.to, opacity: 0, transition: instant },
@@ -110,7 +113,7 @@ export function InspectionView({ className = '' }: { className?: string }) {
       ref={ref}
       role="img"
       aria-label={I.label}
-      className={`chamfer relative aspect-[360/324] w-full overflow-hidden bg-blue-night text-on-dark md:aspect-[5/3] ${className}`}
+      className={`chamfer relative aspect-[360/324] w-full overflow-hidden bg-blue-night text-on-dark md:aspect-[600/440] ${className}`}
       style={{ ['--c' as string]: 'var(--chamfer-m)' }}
     >
       <Scene L={LAYOUTS.compact} phase={phase} className="md:hidden" />
@@ -216,7 +219,7 @@ function Scene({ L, phase, className }: { L: Layout; phase: Phase; className: st
                   </tspan>
                 )}
               </m.text>
-              {/* phones: the value and state go in the readout under the part */}
+              {/* the value and state are also listed in the readout under the part */}
               {L.readout ? (
                 <ReadoutRow L={L} row={i} id={check.id} value={check.value} state={I.pass} delay={t + FOLLOW.tag} />
               ) : null}
@@ -301,7 +304,7 @@ const defectText = () => `${I.defect.id} / ${I.defect.kind} / ${I.defect.state}`
 /** Width of the hold tag in em: monospace advance plus tracking per character, and padding */
 const chipWidth = (chars: number) => (chars * 0.68 + 1.02).toFixed(2)
 
-/** Phones: one ruled row of the readout under the part */
+/** One ruled row of the results readout under the part (both layouts) */
 function ReadoutRow({
   L,
   row,

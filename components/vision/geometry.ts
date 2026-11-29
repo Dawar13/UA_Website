@@ -9,8 +9,8 @@
 // 21.5 off the axis) with R3 blends; R1 fillets at the journals.
 //
 // Two layouts share it. `wide` (768px and up) puts a full tag beside each
-// check; `compact` (phones) marks each check with its reference only and lists
-// the values in a readout under the part, so text stays 10px on a 300px frame.
+// check and lists the results in a readout under the part; `compact` (phones)
+// marks each check with its reference only, the readout carrying the values, so text stays 10px on a 300px frame.
 
 export type Variant = 'wide' | 'compact'
 
@@ -135,7 +135,8 @@ type Frame = {
 }
 
 const FRAMES: Record<Variant, Frame> = {
-  wide: { vbw: 600, vbh: 360, k: 4.4, x0: 112, ay: 176, fsCap: 13.2 },
+  // 440 tall (was 360) to hold the results readout under the part (founder)
+  wide: { vbw: 600, vbh: 440, k: 4.4, x0: 112, ay: 176, fsCap: 13.2 },
   compact: { vbw: 360, vbh: 324, k: 3.55, x0: 43, ay: 104, fsCap: 12.6 },
 }
 
@@ -168,11 +169,13 @@ export type Layout = Frame & {
   status: { rule: number; base: number }
   /** top-left camera label baseline (wide only) */
   cameraBase: number | null
-  /** compact: readout rows under the part */
+  /** results readout under the part: first row's centre, row pitch, columns (id, value, state) */
   readout: { top: number; rowH: number; cols: [number, number, number] } | null
 }
 
 const READOUT_ROW = 19
+/** Wide: the readout's first rule sits just under the scan's reach; four 20-unit rows */
+const WIDE_READOUT = { firstRule: 326, rowH: 20 }
 
 const f = (n: number) => Math.round(n * 100) / 100
 
@@ -255,7 +258,9 @@ export function layout(variant: Variant): Layout {
   const bw = f(X(DEFECT_BOX.x1) - bx)
   const bh = f(Y(DEFECT_BOX.r1) - by)
   const dlx = f(bx + bw / 2)
-  const status = wide ? { rule: 326, base: 345 } : { rule: F.vbh - 34, base: F.vbh - 14 }
+  // Wide: four readout rows from the first rule down, then the status bar closes the table
+  const wideStatusRule = WIDE_READOUT.firstRule + 4 * WIDE_READOUT.rowH
+  const status = wide ? { rule: wideStatusRule, base: wideStatusRule + 19 } : { rule: F.vbh - 34, base: F.vbh - 14 }
 
   return {
     ...F,
@@ -278,8 +283,15 @@ export function layout(variant: Variant): Layout {
     },
     status,
     cameraBase: wide ? 24 : null,
-    // compact: four ruled rows (three checks and the defect), closed by the status rule
-    readout: wide ? null : { top: status.rule - 3.5 * READOUT_ROW, rowH: READOUT_ROW, cols: [16, 62, F.vbw - 16] },
+    // Both layouts: four ruled rows (three checks and the defect), closed by the status rule.
+    // Wide keeps its tags on the drawing as well (founder: the results table belongs under the part).
+    readout: wide
+      ? {
+          top: WIDE_READOUT.firstRule + WIDE_READOUT.rowH / 2,
+          rowH: WIDE_READOUT.rowH,
+          cols: [16, 76, F.vbw - 16],
+        }
+      : { top: status.rule - 3.5 * READOUT_ROW, rowH: READOUT_ROW, cols: [16, 62, F.vbw - 16] },
   }
 }
 
