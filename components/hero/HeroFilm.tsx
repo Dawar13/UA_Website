@@ -181,7 +181,15 @@ export function HeroFilm({ clips, poster }: { clips: Clip[]; poster: ReactNode }
   }, [reduced])
 
   return (
-    <div ref={root} className="absolute inset-0 isolate overflow-hidden">
+    // Phones (founder: the films needed adjusting there): a 16:9 film filling a portrait
+    // screen keeps only about 29% of its width, magnified. Below 768px the films run from
+    // the nav line to the middle of the nameplate instead (whose solid plate covers the
+    // rest), which shows about 37% of each scene and enlarges it a quarter less. From
+    // 768px they fill the hero.
+    <div
+      ref={root}
+      className="absolute inset-x-0 top-[var(--nav-h)] bottom-24 isolate overflow-hidden md:inset-0"
+    >
       {poster}
       {clips.map((c, i) => (
         <video

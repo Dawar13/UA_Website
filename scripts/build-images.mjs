@@ -185,13 +185,28 @@ async function buildFooter(manifest) {
     }
     const input = path.join(SRC, file)
     const meta = await sharp(input).metadata()
-    const widths = targetWidths(meta.width, FOOTER_WIDTHS)
+    // Same treatment as the hero (founder: the footer photograph looked soft): a small
+    // source is upscaled in one lanczos step to both 1600 and 2400, so a wide or dense
+    // screen takes the 2400 and the browser only scales down; sharpening tuned to the
+    // stretch; gentle compression with full colour resolution.
+    const widths = FOOTER_WIDTHS.filter((w) => w <= meta.width).length
+      ? targetWidths(meta.width, FOOTER_WIDTHS)
+      : FOOTER_WIDTHS.slice(0, 2)
     let outHeight = 0
     for (const w of widths) {
       const pipeline = sharp(input).resize({ width: w, kernel: 'lanczos3' })
-      if (w > meta.width) pipeline.sharpen({ sigma: 0.6 })
-      const avif = await pipeline.clone().avif({ quality: 58, effort: 6 }).toFile(path.join(dir, `${name}-${w}.avif`))
-      await pipeline.clone().jpeg({ quality: 82, mozjpeg: true, progressive: true }).toFile(path.join(dir, `${name}-${w}.jpg`))
+      if (w > meta.width) {
+        const factor = w / meta.width
+        pipeline.sharpen({ sigma: 0.5 + 0.18 * factor, m1: 0.6, m2: 2.2, x1: 2, y2: 10, y3: 20 })
+      }
+      const avif = await pipeline
+        .clone()
+        .avif({ quality: 74, effort: 6, chromaSubsampling: '4:4:4' })
+        .toFile(path.join(dir, `${name}-${w}.avif`))
+      await pipeline
+        .clone()
+        .jpeg({ quality: 88, mozjpeg: true, progressive: true, chromaSubsampling: '4:4:4' })
+        .toFile(path.join(dir, `${name}-${w}.jpg`))
       outHeight = avif.height
     }
     manifest[name] = {

@@ -123,14 +123,15 @@
   "footer-01": {
     "dir": "/footer",
     "widths": [
-      1600
+      1600,
+      2400
     ],
     "formats": [
       "avif",
       "jpg"
     ],
-    "width": 1600,
-    "height": 2276,
+    "width": 2400,
+    "height": 3414,
     "sourceWidth": 736
   },
   "deployment-01": {

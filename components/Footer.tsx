@@ -47,7 +47,10 @@ const CAP_LINE = 'mt-[calc(var(--t-heading-size)*0.2375)]'
  * crop puts the whole crane behind the stacked text, so it is a flat tint.
  * Every footer text role measures at least 4.5:1 against the pixels behind it.
  */
-const OVERLAY = 'radial-gradient(ellipse 40% 50% at 57% 40%, rgb(7 25 63 / 0.34) 0%, rgb(7 25 63 / 0.86) 88%)'
+// One legibility overlay in two layers: the radial keeps the grab and the works bright, the
+// band along the foot deepens the photograph behind the small print and contact lines.
+const OVERLAY =
+  'linear-gradient(to top, rgb(7 25 63 / 0.6) 0%, rgb(7 25 63 / 0.45) 22%, rgb(7 25 63 / 0) 42%), radial-gradient(ellipse 40% 50% at 63% 40%, rgb(7 25 63 / 0.34) 0%, rgb(7 25 63 / 0.86) 88%)'
 const OVERLAY_PHONE = 'rgb(7 25 63 / 0.8)'
 
 /**
@@ -129,7 +132,11 @@ export function Footer() {
             image={v.key}
             alt={v.alt}
             sizes="100vw"
-            className="absolute inset-0 block h-full w-full"
+            // From 768px the photograph is zoomed out slightly (founder: it looked soft): it spans
+            // the right 80% of the footer instead of the full width, so it is enlarged 20% less
+            // and more of the crane shows, and its left edge dissolves into the night blue under
+            // the text, where the overlay is at full strength anyway.
+            className="absolute inset-0 block h-full w-full md:left-auto md:w-[80%] md:[mask-image:linear-gradient(to_right,transparent,#000_22%)] md:[-webkit-mask-image:linear-gradient(to_right,transparent,#000_22%)]"
             imgClassName="h-full w-full object-cover object-(--fp-sm) md:object-(--fp)"
             draggable={false}
           />

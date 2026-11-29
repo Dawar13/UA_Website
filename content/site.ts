@@ -204,10 +204,11 @@ export const site = {
         poster: 'hero-01' as ImageKey,
         src: '/video/hero-01.mp4',
         alt: 'A rocket engine firing on a test stand at night',
-        // the nozzle sits at about 24% across: this keeps it and the start of the flame in a phone's crop
-        objectPosition: '22% 50%',
+        // the nozzle sits at about 24% across: on a phone this keeps it at the left of the
+        // crop with the flame's shock diamonds running across the frame
+        objectPosition: '30% 50%',
       },
-      { poster: 'hero-02' as ImageKey, src: '/video/hero-02.mp4', alt: '', objectPosition: '55% 50%' },
+      { poster: 'hero-02' as ImageKey, src: '/video/hero-02.mp4', alt: '', objectPosition: '50% 50%' },
       { poster: 'hero-03' as ImageKey, src: '/video/hero-03.mp4', alt: '', objectPosition: '40% 60%' },
     ],
     /** Axis letters for the optional cursor grid coordinate readout (CursorGrid showCoordinates) */
