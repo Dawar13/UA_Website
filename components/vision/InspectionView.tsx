@@ -12,7 +12,7 @@ import { LAYOUTS, SCAN_FROM, SCAN_TO, TRIGGER, type Layout } from './geometry'
 // turned part on drawing-03. A scan line sweeps along the part; as it passes
 // each checked feature a hairline dimension check draws in and its tag shows
 // the nominal value and tolerance from the drawing, then a scratch on the hub
-// is boxed and the part is held. Plays when the view is half in sight and
+// is boxed and the part is held. Plays once 30% of the view is in sight and
 // replays after it has left the viewport entirely. Transform, opacity and
 // stroke-dashoffset only. Reduced motion and no JavaScript show the end state.
 
@@ -20,14 +20,17 @@ const I = site.vision.inspection
 
 /**
  * Seconds: scan line fades in, sweeps the part, then the result is posted.
- * Quickened at the founder's request: the full pass now takes about 2.4s (was 3.35).
+ * Quickened twice at the founder's request: the full pass now takes about 1.5s
+ * (3.35s originally, then 2.4s).
  */
 const SCAN_DELAY = 0.1
-const SWEEP = 2.2
-const DRAW = 0.35
-const RESULT_AFTER = 0.1
+const SWEEP = 1.3
+const DRAW = 0.25
+const RESULT_AFTER = 0.08
 /** After the scan passes a feature: its measure line draws at once, then these follow (s) */
-const FOLLOW = { ticks: 0.15, leader: 0.11, mark: 0.26, tag: 0.26 }
+const FOLLOW = { ticks: 0.1, leader: 0.07, mark: 0.17, tag: 0.17 }
+/** Share of the view that must be on screen before the scan starts */
+const START_AT = 0.3
 
 type Phase = 'idle' | 'run' | 'done'
 
@@ -89,8 +92,8 @@ function scanVariants(L: Layout): Variants {
 export function InspectionView({ className = '' }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
-  // Play once half in view; reset only once wholly out of view, so it never empties while seen.
-  const half = useInView(ref, { amount: 0.5 })
+  // Play once START_AT of it is in view; reset only once wholly out of view, so it never empties while seen.
+  const half = useInView(ref, { amount: START_AT })
   const any = useInView(ref)
   const [run, setRun] = useState(false)
   useEffect(() => {
