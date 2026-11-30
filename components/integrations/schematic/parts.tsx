@@ -14,7 +14,7 @@ import {
 } from 'react'
 import { JS_PENDING, JsPendingStyle, failsafeFired } from '@/components/JsPending'
 import { EASE_IN_OUT, EASE_OUT } from '@/components/Reveal'
-import { AL, AW, FS, S, TB, TRACK, type BlockG, type TitleBlockG } from './geometry'
+import { AL, AW, CAP, S, T, TB, TRACK, headBase, headMidOf, rowBase, tbBase, type BlockG, type TitleBlockG } from './geometry'
 import css from './schematic.module.css'
 
 // ---------------------------------------------------------------------------
@@ -232,9 +232,20 @@ const sq = (cx: number, cy: number, size: number) => ({ x: cx - (size - 1) / 2, 
 /** A 5px filled square centred on pixel (cx, cy): terminals and junctions */
 export const dot = (cx: number, cy: number) => sq(cx, cy, S.term)
 
-/** t-label, in the drawing */
-export const labelStyle = { fontSize: FS, fontWeight: 500, letterSpacing: TRACK } as const
-const monoStyle = { fontSize: FS } as const
+// Text styles by role (sizes in geometry.ts T). Capitals are tracked 0.08em,
+// as t-label; a single letter is not, so a centred or end-anchored letter sits
+// exactly on its anchor (SVG adds the tracking after the last letter too).
+
+/** System names */
+const nameStyle = { fontSize: T.name, fontWeight: 400 } as const
+/** Group titles, weight 600 */
+const groupStyle = (fs: number) => ({ fontSize: fs, fontWeight: 600, letterSpacing: fs * TRACK }) as const
+/** A tag or port letter, weight 600 */
+export const letterStyle = (fs: number) => ({ fontSize: fs, fontWeight: 600 }) as const
+/** The engine's title, weight 600 */
+const titleStyle = { fontSize: T.title, fontWeight: 600, letterSpacing: T.title * TRACK } as const
+/** The dimension label and the title block, weight 500 */
+export const noteStyle = { fontSize: T.note, fontWeight: 500, letterSpacing: T.note * TRACK } as const
 
 /**
  * The link from a group's rail to the engine side: a trunk on pixel row `y`
@@ -283,7 +294,8 @@ export function GroupView({
   const bx0 = Math.min(x0, rail - 2)
   const bx1 = Math.max(x1, rail + 3)
   const tagCx = x0 + (S.tag - 1) / 2
-  const headMid = top + 11
+  const headMid = headMidOf(top)
+  const headY = top + headBase(b.headFs)
   return (
     <g
       tabIndex={0}
@@ -296,11 +308,11 @@ export function GroupView({
 
       {/* Header: tag square, group name, on a strong hairline */}
       <m.g variants={fade} custom={{ d: TL.heads + offset }}>
-        <rect x={x0 + 0.5} y={headMid - 7 + 0.5} width={S.tag - 1} height={S.tag - 1} className="stroke-ink" />
-        <text x={tagCx + 0.5} y={headMid + 5} textAnchor="middle" className="fill-ink font-mono" style={labelStyle}>
+        <rect x={x0 + 0.5} y={headMid - (S.tag - 1) / 2 + 0.5} width={S.tag - 1} height={S.tag - 1} className="stroke-ink" />
+        <text x={tagCx + 0.5} y={headY} textAnchor="middle" className="fill-ink font-mono" style={letterStyle(b.headFs)}>
           {group.tag}
         </text>
-        <text x={b.headX} y={headMid + 5} className="fill-ink font-mono" style={labelStyle}>
+        <text x={b.headX} y={headY} className="fill-ink font-mono" style={groupStyle(b.headFs)}>
           {group.name.toUpperCase()}
         </text>
         <path d={`M${x0} ${top + S.head - 0.5}H${x1}`} className="stroke-line-strong" />
@@ -312,9 +324,9 @@ export function GroupView({
         return (
           <m.g key={r.name} className={css.row} variants={fade} custom={{ d: TL.rows + offset + k * TL.rowStep, t: TL.rowT }}>
             <rect className={css.hit} x={bx0} y={r.y} width={bx1 - bx0} height={r.h} />
-            <text className="fill-ink font-mono" style={monoStyle}>
+            <text className="fill-ink font-mono" style={nameStyle}>
               {r.lines.map((line, i) => (
-                <tspan key={i} x={b.textX} y={r.y + 15 + i * S.line}>
+                <tspan key={i} x={b.textX} y={r.y + rowBase + i * S.line}>
                   {line}
                 </tspan>
               ))}
@@ -387,14 +399,18 @@ function Dash({ link, dir }: { link: Link; dir: 'in' | 'out' | 'both' }) {
   )
 }
 
-/** The engine's title, in white mono capitals, top-left */
+/**
+ * The engine's title, in white mono capitals, top-left: (x, y) is the top-left
+ * of the first line's capitals. The lines come already wrapped to the block.
+ */
 export function EngineTitle({ lines, x, y }: { lines: readonly string[]; x: number; y: number }) {
+  const first = y + Math.round(CAP * T.title)
   return (
     <m.g variants={fade} custom={{ d: TL.engineText }}>
-      <text className="fill-white font-mono" style={labelStyle}>
+      <text className="fill-white font-mono" style={titleStyle}>
         {lines.map((line, i) => (
-          <tspan key={line} x={x} y={y + 9 + i * S.titleLead}>
-            {line.toUpperCase()}
+          <tspan key={i} x={x} y={first + i * S.titleLead}>
+            {line}
           </tspan>
         ))}
       </text>
@@ -432,9 +448,9 @@ export function TitleBlockView({ tb }: { tb: TitleBlockG }) {
         <text
           key={row}
           x={x + TB.pad}
-          y={y + i * TB.row + 15}
+          y={y + tbBase(i)}
           className={`font-mono ${i === 0 ? 'fill-ink' : 'fill-ink-muted'}`}
-          style={labelStyle}
+          style={noteStyle}
         >
           {row.toUpperCase()}
         </text>

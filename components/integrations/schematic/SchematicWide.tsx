@@ -1,7 +1,8 @@
 'use client'
 
 import { m } from 'motion/react'
-import { S, WIDE, labelW, layoutWide, type SchematicData } from './geometry'
+import { EngineCells } from './EngineCells'
+import { S, T, TRACK, WIDE, capBase, labelW, layoutWide, type SchematicData } from './geometry'
 import {
   EngineTitle,
   GroupView,
@@ -15,7 +16,8 @@ import {
   draw,
   drawEased,
   fade,
-  labelStyle,
+  letterStyle,
+  noteStyle,
   svgPropsFor,
   useActiveGroup,
   useSchematic,
@@ -45,8 +47,8 @@ export function SchematicWide({ data }: { data: SchematicData }) {
   // Dimension line: two halves drawn from the label outward, arrowheads on the extension lines
   const dim = data.dimension.toUpperCase()
   const cx = W / 2
-  const gapL = Math.round(cx - labelW(dim) / 2 - WIDE.labelGap)
-  const gapR = Math.round(cx + labelW(dim) / 2 + WIDE.labelGap)
+  const gapL = Math.round(cx - labelW(dim, T.note) / 2 - WIDE.labelGap)
+  const gapR = Math.round(cx + labelW(dim, T.note) / 2 + WIDE.labelGap)
   const extTop = groupsBottom + WIDE.extGap
   const extBottom = dimY + WIDE.extOver + 1
 
@@ -59,19 +61,21 @@ export function SchematicWide({ data }: { data: SchematicData }) {
 
   return (
     <Shell s={s} svgProps={svgPropsFor(W, H, data.label)} closing={closing}>
-      {/* Engine: fills, then its title and ports */}
+      {/* Engine: fills, then its title and ports. A dark surface, for the cursor. */}
+      <g data-surface="dark">
       <m.path d={chamferPath(eL, eT, eR, eB, 20)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engine, t: 0.36 }} />
-      <EngineTitle lines={data.engine} x={eL + S.inset} y={eT + S.inset} />
+      <EngineCells x={eL} y={eT} w={eR - eL} h={eB - eT} chamfer={20} />
+      <EngineTitle lines={L.title} x={eL + S.inset} y={eT + S.inset} />
       <m.g variants={fade} custom={{ d: TL.ports, t: 0.16 }}>
         {L.ports.map((p) => (
           <g key={p.tag}>
             <PortSquare cx={p.x} cy={p.y} active={active === p.tag} />
             <text
               x={p.side === 'left' ? eL + 12 : eR - 12}
-              y={p.y + 5}
+              y={capBase(p.y + 0.5, T.title)}
               textAnchor={p.side === 'left' ? 'start' : 'end'}
               className="fill-white font-mono"
-              style={labelStyle}
+              style={letterStyle(T.title)}
               aria-hidden
             >
               {p.tag}
@@ -79,6 +83,7 @@ export function SchematicWide({ data }: { data: SchematicData }) {
           </g>
         ))}
       </m.g>
+      </g>
 
       {/* Groups */}
       {L.blocks.map((b, i) => (
@@ -104,12 +109,13 @@ export function SchematicWide({ data }: { data: SchematicData }) {
         <path d={arrowLeft(1, dimY)} />
         <path d={arrowRight(W - 1, dimY)} />
       </m.g>
+      {/* Centred on its capitals: SVG adds the tracking after the last letter too */}
       <m.text
-        x={cx}
-        y={dimY + 5}
+        x={cx + (T.note * TRACK) / 2}
+        y={capBase(dimY + 0.5, T.note)}
         textAnchor="middle"
         className="fill-ink-muted font-mono"
-        style={labelStyle}
+        style={noteStyle}
         variants={fade}
         custom={{ d: TL.label }}
       >

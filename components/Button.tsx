@@ -23,6 +23,8 @@ export function Button({ variant = 'primary', label, className = '', ...rest }: 
   return (
     <a
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      // The primary button's blue fill takes the white cursor (globals.css, Cursor)
+      data-surface={variant === 'primary' ? 'dark' : undefined}
       {...rest}
       className={`chamfer chamfer-s group inline-flex min-h-11 items-center gap-3 pl-5 pr-6 t-label transition-colors duration-[var(--t-fast)] ease-out ${FOCUS} ${VARIANT[variant]} ${className}`}
     >

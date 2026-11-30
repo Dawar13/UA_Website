@@ -354,10 +354,10 @@ export function PlatformDiagram(p: PlatformDiagramProps) {
       </m.g>
       <m.path d={arrowRight(eL, TRUNK)} className="fill-ink" variants={fade} custom={{ d: TL.trunkIn + 0.17, t: 0.1 }} />
 
-      {/* Engine: outline first, then it fills when the inputs arrive */}
+      {/* Engine: outline first, then it fills when the inputs arrive. Its fill, text and grid are a dark surface, for the cursor. */}
       <m.path d={chamferPath(eL, TOP, eR, STACK_BOTTOM, CH_ENGINE)} className="fill-white stroke-line-strong" variants={fade} custom={{ d: TL.engineOutline }} />
-      <m.path d={chamferPath(eL, TOP, eR, STACK_BOTTOM, CH_ENGINE)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engineFill, t: 0.4 }} />
-      <m.g variants={fade} custom={{ d: TL.engineText, t: 0.4 }}>
+      <m.path d={chamferPath(eL, TOP, eR, STACK_BOTTOM, CH_ENGINE)} className="fill-blue-deep stroke-blue-deep" data-surface="dark" variants={fade} custom={{ d: TL.engineFill, t: 0.4 }} />
+      <m.g data-surface="dark" variants={fade} custom={{ d: TL.engineText, t: 0.4 }}>
         <text className="fill-white font-sans" style={{ fontSize: g.title, fontWeight: 500, letterSpacing: '-0.015em' }}>
           {p.engineTitle.map((line, i) => (
             <tspan key={line} x={eL + 24} y={TOP + 24 + Math.round(g.title * 0.74) + i * Math.round(g.title * 1.17)}>
@@ -366,7 +366,7 @@ export function PlatformDiagram(p: PlatformDiagramProps) {
           ))}
         </text>
       </m.g>
-      <g className="stroke-line-on-dark">
+      <g className="stroke-line-on-dark" data-surface="dark">
         <m.path d={`M${eL + 1} ${gridTop + 0.5}H${eR - 1}`} variants={draw} custom={{ d: TL.engineText, t: 0.3 }} />
         <m.path d={`M${eL + 1} ${gridTop + NH + 0.5}H${eR - 1}`} variants={draw} custom={{ d: TL.engineText + 0.05, t: 0.3 }} />
         <m.path d={`M${q2 + 0.5} ${gridTop + 1}V${STACK_BOTTOM - 1}`} variants={draw} custom={{ d: TL.engineText + 0.1, t: 0.2 }} />
@@ -583,10 +583,10 @@ export function PlatformDiagramVertical(p: PlatformDiagramProps) {
       </g>
       <m.path d={arrowDown(xS, eTop)} className="fill-ink" variants={fade} custom={{ d: TL.trunkIn + 0.17, t: 0.1 }} />
 
-      {/* Engine: outline first, then it fills when the inputs arrive. It spans the spine, which enters at the top and leaves at the bottom */}
+      {/* Engine: outline first, then it fills when the inputs arrive. It spans the spine, which enters at the top and leaves at the bottom. Its fill, text and grid are a dark surface, for the cursor. */}
       <m.path d={chamferPath(0, eTop, nodeR, eBottom, CH_ENGINE)} className="fill-white stroke-line-strong" variants={fade} custom={{ d: TL.engineOutline }} />
-      <m.path d={chamferPath(0, eTop, nodeR, eBottom, CH_ENGINE)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engineFill, t: 0.4 }} />
-      <m.g variants={fade} custom={{ d: TL.engineText, t: 0.4 }}>
+      <m.path d={chamferPath(0, eTop, nodeR, eBottom, CH_ENGINE)} className="fill-blue-deep stroke-blue-deep" data-surface="dark" variants={fade} custom={{ d: TL.engineFill, t: 0.4 }} />
+      <m.g data-surface="dark" variants={fade} custom={{ d: TL.engineText, t: 0.4 }}>
         <text className="fill-white font-sans" style={{ fontSize: g.title, fontWeight: 500, letterSpacing: '-0.015em' }}>
           {p.engineTitle.map((line, i) => (
             <tspan key={line} x={g.inset} y={eTop + g.inset + Math.round(g.title * 0.74) + i * Math.round(g.title * 1.17)}>
@@ -595,7 +595,7 @@ export function PlatformDiagramVertical(p: PlatformDiagramProps) {
           ))}
         </text>
       </m.g>
-      <g className="stroke-line-on-dark">
+      <g className="stroke-line-on-dark" data-surface="dark">
         <m.path d={`M1 ${gridTop + 0.5}H${nodeR - 1}`} variants={draw} custom={{ d: TL.engineText, t: 0.3 }} />
         <m.path d={`M1 ${gridTop + NH + 0.5}H${nodeR - 1}`} variants={draw} custom={{ d: TL.engineText + 0.05, t: 0.3 }} />
         <m.path d={`M${g.mid + 0.5} ${gridTop + 1}V${eBottom - 1}`} variants={draw} custom={{ d: TL.engineText + 0.1, t: 0.2 }} />
@@ -689,7 +689,7 @@ function EngineVerbs({
   return verbs.map((verb, i) => {
     const [x, y] = cells[i]
     return (
-      <m.g key={verb} variants={fade} custom={{ d: TL.engineText + 0.1 + i * 0.05 }} className="font-mono" style={{ fontSize: FS }}>
+      <m.g key={verb} data-surface="dark" variants={fade} custom={{ d: TL.engineText + 0.1 + i * 0.05 }} className="font-mono" style={{ fontSize: FS }}>
         <text x={x + inset} y={y + rowH / 2 + 4.5} className="fill-on-dark-muted">
           {String(i + 1).padStart(2, '0')}
         </text>

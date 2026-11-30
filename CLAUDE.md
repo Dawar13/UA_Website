@@ -39,6 +39,7 @@ This is version 1. One home page of ten sections, plus one detail page (`/integr
 - A new section, `07 / INTEGRATIONS`, between Deployment and Platform (section 6.8): the systems the engine works with, drawn as a connection schematic generated from one data array, so adding a name re-flows the drawing and updates the count. An `Integrations` nav link sits between `Deployment` and `Platform`. Labels are now 01 to 09.
 - A detail page at `/integrations` (section 6.11), opened from the section's `Read how it works` link, with the same nav, frame and footer. Nav and footer links work from either page.
 - The brief's `Request a demo` reads `Book a demo` and opens the Calendly, like every demo button (third round).
+- After review: `Read how it works` is a blue primary button; the schematic's text is larger (names 14px, group titles 14px in Plex Mono 600) and so are the detail page's tables; the engine block reads `UTOPIAN AUTONOMY INTELLIGENCE ENGINE`; its cells glow under the pointer (section 6.8); and the site has its own cursor, a blue dot on white and a white dot on blue, except in the hero and the footer (section 5.7).
 
 ### The three things a visitor must leave with
 
@@ -76,7 +77,7 @@ These apply to every file in the project.
 - No stock "AI" imagery: no sparkles, glowing brains, robot hands or particle meshes.
 
 **Engineering**
-- Animations use `transform` and `opacity` only, unless this file says otherwise.
+- Animations use `transform` and `opacity` only, unless this file says otherwise. (Exception: the integration engine's glowing cells animate `fill-opacity`, section 6.8.)
 - Everything respects `prefers-reduced-motion`.
 - Pointer effects are disabled on coarse pointers (touch).
 
@@ -180,7 +181,7 @@ public/                  generated: hero/ (film posters), drawings/ (incl. bluep
 
 A second page, `/integrations` (`app/integrations/page.tsx`), is the detail behind label 07: the same nav, frame and footer, with the schematic at full width and six short sections (section 6.11).
 
-The cursor grid effect exists in the hero and the footer only.
+The cursor grid effect exists in the hero and the footer only. The other pointer effect is the glowing cells on the integration schematic's engine block (section 6.8).
 
 ---
 
@@ -219,7 +220,7 @@ White is the default background. Blue appears only where stated. The highlight c
 ### 5.2 Typography
 
 - Sans: **Archivo** (variable). Headings weight 500, body weight 400.
-- Mono: **IBM Plex Mono**, weight 400 and 500. Used for section labels, step numbers, coordinates, diagram labels.
+- Mono: **IBM Plex Mono**, weight 400 and 500, and 600 for the integration group titles (founder: "a bit bolder"). Used for section labels, step numbers, coordinates, diagram labels.
 
 | Role | Size | Line height | Tracking | Font |
 |---|---|---|---|---|
@@ -292,6 +293,21 @@ Rectangular, chamfered (`--chamfer-s`), Plex Mono label, 44px minimum height.
 - Focus: the chamfer's clip-path would cut away an outline drawn outside the box, so the 2px focus ring is drawn 4px inside it: white on the primary button, `--blue-signal` on the on-dark button.
 
 ---
+
+### 5.7 Cursor
+
+Founder, fourth round: the cursor is part of the drawing. Native CSS cursors (inline SVG in `app/globals.css`, the "Cursor" block), so they move with the hardware pointer and cost nothing; no script follows the pointer. Only with `(hover: hover) and (pointer: fine)`; touch is untouched.
+
+| Cursor | Where | Light tone (white surfaces) | Dark tone (blue surfaces) |
+|---|---|---|---|
+| Dot | everywhere by default | 8px `--blue-signal` dot, 2px white halo (16x16, hotspot at the centre) | white dot, `--blue-night` halo |
+| Ring | links, buttons, `[role=button]`, `summary`, `label[for]` | 22px ring, 1.5px stroke, 4px centre dot, halo (28x28, centre) | white, `--blue-night` halo |
+| I-beam | running text: `p`, headings, `td`, `th`, `dd`, `dt`, `address`, captions, text-only `li` | 18px, 2px stem, 1px serifs, 1px halo (16x24, mid-stem) | white, `--blue-night` halo |
+
+- Tone follows the surface under the pointer: `data-tone` on sections (and the nav) and `data-surface="dark"` or `"light"` on surfaces that differ from their section: the primary button, the deployment tiles, the Machine vision inspection view, the Platform and integration engine blocks (dark), and the Engine section's white drawing sheets (light; its blueprint layer dark). Every scope sets its own `cursor` from `--cur-dot`, `--cur-ring` and `--cur-text`, because the property inherits as a computed value.
+- SVG drawings and images keep the dot (no I-beam on drawing text). Disabled controls return to the dot.
+- The hero, the footer, and the nav while it sits over the hero keep the system cursors (their cursor grid is the pointer effect there).
+- The block is unlayered, so it outranks Tailwind `cursor-*` utilities. Focus styles still key off `data-tone` only.
 
 ## 6. Section specifications and copy
 
@@ -480,6 +496,45 @@ Added by the founder in the second round: machine vision for quality assurance i
 | 02 | On our inference cloud | Or run on Utopian's own inference cloud, built for efficiency, with encryption, access control and audit logging as standard. `[CONFIRM]` | Three stacked horizontal bars with a node |
 | 03 | On WhatsApp | Our agents also work where your teams already talk. Send a drawing or a question on WhatsApp and the answer comes back in the same chat. | `deployment-03`, the founder's WhatsApp tile (originally: a speech rectangle, no WhatsApp logo; overridden by the founder). |
 
+### 6.8 Integrations
+
+Added by the founder in the fourth round (brief: `INTEGRATIONS_SECTION.md`). What it must signal: no migration, no heavy customisation, working from the first day.
+
+**Data.** One array, `integrationGroups` in `content/site.ts` (served as `site.integrations.groups`), is the single source for the schematic, both detail-page tables and the count (`INTEGRATION_COUNT`, 31). Adding or removing a name re-flows the drawing and updates the count with no other change (checked: one more name in group A adds one 24px row to every arrangement and the title block reads 32; in the wide drawing a name added to the shorter group of a pair grows its band by less, or not at all). Six groups, each with a tag, name, direction relative to the engine, side and systems:
+
+| Tag | Group | Direction | Side |
+|---|---|---|---|
+| A | Drawing formats | in | left |
+| B | PDM and PLM | in | left |
+| C | ERP and accounts | both | left |
+| D | Enterprise procurement | both | right |
+| E | Trade and classification | out | right |
+| F | Everyday tools | both | right |
+
+The systems themselves are listed in the data and on the page (section 6.11). `holds` and `gains` feed the detail page. Direction words (`reads`, `writes`, `reads and writes`) are in `site.integrations.directions`. System names are set in IBM Plex Mono; no vendor logos anywhere. Each name is a claim that it works today (section 12).
+
+**Section (`components/integrations/IntegrationsSection.tsx`)**
+- White. Label: `07 / INTEGRATIONS`. The heading keeps the shared distance below its label (`--section-pad-top`); only the bottom padding is reduced, to 96, 72 and 56px (the brief asked for both; the label rhythm is the founder's earlier rule).
+- Copy (`site.integrations`): heading `Works with the systems you already run.`; sub-line; three points, `01 Fits in`, `02 Adds to what you own`, `03 Quick to start` (mono numeral, title in body weight 500, one line of Small text; the numerals are `aria-hidden` because the list numbers them); `Read how it works`, the primary blue button (founder, after review), to `/integrations`.
+- Layouts:
+  - From 1440px: text in columns 1 to 4, the schematic in 5 to 12 with its top on the heading's cap line. At 1440x900 the content ends about 826px below the section rule, just inside the 828px under the nav; since the text grew (founder), the title block and closing line sit under the bottom frame line (780px below the rule) until the page scrolls about 44px more. At 1468x708 it takes about 190px of scroll to reach the closing line.
+  - 1024 to 1439px: heading and sub-line side by side (the sub-line's cap line on the heading's), then the three points in quarters 1 to 3 so the quarter lines divide them, the link closing the row in quarter 4; the schematic at full width beneath.
+  - 768 to 1023px: heading and sub-line side by side, the points as hairline rows with their text in the right half, then the schematic.
+  - Phones: everything stacked.
+- The closing line `Any other system, through a CSV or Excel export.` is set by the schematic, under the drawing.
+
+**Schematic (`components/integrations/IntegrationSchematic.tsx`, `components/integrations/schematic/`)**
+- A server component rendering three arrangements, swapped by CSS with `HydrateWhen` (only the visible one is hydrated): wide from 1024px, two columns from 768 to 1023px, one column on phones. `geometry.ts` holds the pure layout functions (`layoutWide(data, W)`, `layoutStacked(data, W, cols)`), `data.ts` fills the title block and accessible names from the copy, `parts.tsx` the shared shell, timeline, group block, title block and travelling dash, `schematic.module.css` the hover and focus colours.
+- Parts, as the brief: the engine block (`--blue-deep`, white mono capitals, `--chamfer-m`); group blocks (tag letter in an outlined square, group name in the label style on a `--line-strong` hairline, then 24px rows on `--line` hairlines). Type (founder, after review: "bigger", titles "a bit bolder"), the `T` scale in `geometry.ts`: system names 14px Plex Mono 400; group titles 14px Plex Mono 600 in capitals at 0.08em (13px on phones, where "TRADE AND CLASSIFICATION" at 14px is wider than the column); the engine title and port letters 14px 600; the dimension label and title block 13px 500. Baselines come from Plex Mono's cap height (`capBase()`), so capitals sit centred in their rows and tag squares. The engine title (`UTOPIAN AUTONOMY INTELLIGENCE ENGINE`) wraps by words to the block's inner width: UTOPIAN / AUTONOMY / INTELLIGENCE / ENGINE in the slim wide block, two lines in the stacked bands; a 5px terminal at each row's end facing the engine; a rail joining a group's terminals; one orthogonal trunk to the engine port; filled direction marks; the dimension line `YOUR SYSTEMS STAY IN PLACE` with arrowheads and extension ticks; the title block `INTEGRATION SCHEMATIC` / `SYSTEMS AND FORMATS: 31` / `SHEET 07` (count and sheet from the data). The whole drawing sits on a white ground, so the construction lines stop at its edge.
+- Wide: 703px tall at every width, laid out in real pixels from the measured width down to a minimum computed from the data (804px today; 856 at 1440, 875 at 1468); a narrower box scales the drawing down rather than squeezing it. Groups are paired in bands, A with D, B with E, C with F, aligned by their trunk point, so each pair's rails share a midpoint, all six trunks are straight and the ports line up across the engine, with their tag letters beside them. Rails sit on the quarter lines once the drawing is at least 1160px wide. The engine is a slim block, 154px at 856 wide (at least 150, so INTELLIGENCE fits inside its insets), at most 240px; the trunks take the rest. The closing line sits beside the title block, on the baseline of its last row.
+- Tablet: two columns, A to C and D to F, each on its own bus from a port on the foot of an engine band across the top; 710px tall. The title block fills the space under the shorter column. Phones: the engine band at the top and one bus down the left edge with A to F hanging off it, each with its direction mark where it joins; no dimension line; the title block stays; 1227px tall. The phone layout is drawn for a 296px column (360px phones); narrower phones scale it down slightly. Port letters appear only in the wide drawing (a stacked port serves several groups).
+- Long names wrap at a fixed number of characters (25 on phones, 28 on tablets, 34 wide, where only "Microsoft Dynamics 365 / Business Central" and "Thomson Reuters / ONESOURCE Global Trade" wrap; a no-break space in the data keeps "Dynamics 365" together), so every arrangement's height depends only on the data and the server markup never shifts the page. Without JavaScript the server layout (856, 656 or 296px wide) is centred in its box at its fixed height.
+- Direction marks sit at the trunk ends, as in the Platform diagram: `in` has its tip at the engine, `out` at the rail, `both` one at each end; an end without a tip gets a junction dot.
+- Entrance, once, about 1.8s from 15% in view: the engine fills, trunks draw outward from the ports, rails draw from their midpoints, each group's rows fade in top to bottom 30ms apart, the dimension line draws from the centre outward, then the title block and closing line land. On phones each group starts as the bus reaches it.
+- Hover and focus: each group block is focusable (tab order A to F) with an accessible name from `schematic.groupLabel`, for example `ERP and accounts, reads and writes, 7 systems`. Hovering or focusing it turns its whole circuit (leads, rail, terminals, trunk and port) `--blue-signal` and drops the other groups to 40% opacity, over `--t-fast`, and a 3 by 12px dash travels once along the trunk the way the data moves (for `both`, in and then back out; on the stacked layouts it continues along the bus to the engine port). Hovering a row narrows that to the one system's path: the other rows return to ink (`:has()`). The focus ring is a 2px `--blue-signal` rectangle drawn in the SVG, 6px outside the block. Touch has no hover. Reduced motion: everything shown at once, no dash.
+- The drawing's accessible name (`schematic.label`) is filled from the data: the system count and the number of groups.
+- Glowing cells (founder, after review: "give the glowing boxes effect when the cursor hovers above it"; `EngineCells.tsx`): inside the engine block, in both the wide block and the stacked bands, a grid of 14px cells on a 16px pitch, whole cells only, centred, at least one gap clear of every edge, clipped to the block with its chamfer moved one gap in. At rest nothing shows. Under a fine pointer the cell beneath it lights in `--blue-signal` at full strength and the four beside it at 0.35, a small cross like the hero's crosshair; each holds for 80ms, then fades over 640ms (ease-out cubic), so a moving pointer leaves a short trail of boxes. A cell is relit only if the new value is brighter. The pointer is read on the drawing's own `<svg>` (the title and ports sit above the cells), handled at most once a frame, and a fast sweep is sampled every half cell so the trail has no gaps. Cells come from a small pool of SVG rects created on demand (about 30 lit at normal speed). They sit above the fill and below the title and ports, catch no pointer events, and land with the block's fill in the entrance. Nothing renders on the server, on touch or with reduced motion. The fade animates `fill-opacity` rather than `opacity`: traced side by side, `opacity` on each cell made layerisation and commits far heavier (spikes past 50ms), while `fill-opacity` kept every stage to a few milliseconds and looks the same on an unstroked rect. Measured at 60fps (median frame 16.7ms) at 1230x590 at DPR 1.5, 1440x900 and 768x1024.
+
 ### 6.9 Platform at a glance (horizontal infographic)
 
 - White. Label: `08 / THE PLATFORM`.
@@ -562,6 +617,23 @@ DELIVERED          ■ On-premise
 
 ---
 
+### 6.11 Integrations page (`/integrations`)
+
+The detail behind section 6.8 (brief: `INTEGRATIONS_SECTION.md` section 4), opened from the section's link. Same nav, frame and footer as the home page. Files: `app/integrations/page.tsx` and `components/integrations/page/` (`PageTop`, `PageBody`, `SectionIndex`, `Tables`, `SheetLines`). Copy: `site.integrationsPage`, with the groups, direction words and closing line shared from `site.integrations`.
+
+- Metadata: title `Integrations | Utopian Autonomy`, description, canonical, and Open Graph and Twitter tags with the URL `/integrations` and the same share image as the home page (a page's `openGraph` replaces the layout's whole object, so the image is given again).
+- Top sheet: `main` starts under the nav; the nav's hairline and the frame's top line form the sheet's top edge, so it has no rule of its own. The mono label `INTEGRATIONS` sits on that line (`SectionLabel` without an index: no numeral, no sheet number), the `h1` (the page's only one) in the Statement style on columns 1 to 8 at `--section-pad-top`, the intro in `t-body` at the 60-character measure, then the schematic at full content width. The 25, 50 and 75% construction lines run down the sheet and stop at the white grounds of the title, the intro and the drawing. The top sheet is not animated: it holds the largest paint.
+- Body: a new sheet with a rule and plus marks; only the 25% line is drawn, from 1024px, between the index and the text.
+  - From 1024px a sticky index on columns 1 to 3 (24px under the nav) lists the six numerals and titles in mono. The current one is in ink, with a 12px ink tick on the frame's left line sliding to it (transform only). One IntersectionObserver whose root ends 40% down the viewport flips the current section as its top crosses that line, even on a fast jump; it sets `aria-current="location"` and re-renders only when the section changes. The index is named by `indexLabel`.
+  - Below 1024px the index is a compact list at the top of the body, not sticky: an `On this page` label, hairline rows at least 44px tall with a down arrow, two columns of three on tablets.
+  - Text on columns 5 to 11 from 1280px, and 5 to 12 from 1024 to 1279px, where seven columns made the tables cramped; paragraphs keep the 60-character measure at every width. Each section opens on a hairline with its numeral, from the 25% line to the content edge from 1024px (section 01 opens on the body rule, level with the index's first row), across the content width below. Section titles are `h2`.
+  - Points: a hanging 5px ink square, the lead sentence in weight 500 ink, the rest muted. Steps: hairline rows with mono numerals.
+  - Tables: real tables with a strong top rule and hairline rows, no fills, mono first column, in the schematic's type: group names 14px Plex Mono 600 in capitals, system names 14px Plex Mono 400, 17px tag squares. The gains table (section 02) follows `gains.order` (ERP and accounts first). The systems table (section 05) is generated from the groups: tag (its head visually hidden), group, what the engine does, systems in Plex Mono, tag squares as in the schematic. On phones each row becomes a block with the column heads repeated as small mono labels (hidden from screen readers); nothing scrolls sideways.
+  - The closing line under the systems table; section 06 ends with the primary `Book a demo` button (Calendly, new tab, overriding the brief's `Request a demo`).
+- Foot: the trademark note in Small, muted, under a 40px rule, then the footer. Keep the note: it is what allows the names to be listed without a partnership.
+- Reveals as on the home page, fast and once; readable without JavaScript.
+- Hosting: the static export writes `out/integrations.html` beside an `out/integrations/` folder of route data. Vercel serves `/integrations` as it is; `scripts/serve.mjs` (the local preview) prefers the `.html` over a folder that has no `index.html`.
+
 ### 6.12 Link previews (Open Graph and Twitter cards)
 
 Added by the founder: whenever the site's link is shared (WhatsApp, X, LinkedIn, Slack, iMessage), the preview shows the footer photograph with a line that makes people curious to click.
@@ -629,6 +701,8 @@ Every image path is referenced from `content/site.ts`, so real drawings replace 
 | Engine | pinned, two panes | pinned, two panes | stacked units, no pin |
 | Machine vision | text and view side by side | stacked | stacked, readout under the part |
 | Deployment | 3 columns | 3 columns | 72px square beside title, stacked |
+| Integrations | text beside the schematic from 1440px, text above it below | text above, schematic in two columns | stacked, schematic in one column |
+| Integrations page | sticky index beside the text | index as a list at the top | index as a list, tables as blocks |
 | Platform diagram | full width | vertical, stopping at the 75% line | vertical, full content width |
 | Cursor grid | on | on with fine pointer | off |
 
@@ -752,3 +826,7 @@ Do not block version 1 on these. Use the placeholders shown.
 15. The excavator bucket drawing (`drawing-05`, `drawing-06`) carries Russian text and stamps, and its title block names "PC400LC", a third-party excavator model; the supplied file name also said JCB. Clear it for public display or replace it before launch.
 16. Approve the link-preview line (section 6.12): `The industrial world is learning to think for itself.` Two alternates are kept beside it in `content/site.ts`.
 17. The WhatsApp tile (`deployment-03`) shows the WhatsApp glyph, a Meta trademark, recoloured; Meta's brand guidelines restrict altering it. The tile also appears to come from a stock site (a Pngtree WhatsApp file sat beside it in Downloads), whose licence may require attribution or a paid plan for commercial use. Confirm both before launch, or swap in an original speech-bubble icon.
+18. Integrations: every system and format in section 6.8 is a claim that it works today. Remove any that cannot be shown working in a demo, and add it back when it can (one edit in `content/site.ts`; the drawing and the count follow).
+19. Integrations: "useful from the first day" and "Running from the first day" are promises about set-up time. Keep them only if a new customer can reach a first result on day one without help from the Utopian team.
+20. Integrations: confirm each product name against the vendor's current naming, and keep the trademark note at the foot of `/integrations`.
+21. Integrations page copy: "Nothing is posted without approval" (drafts approved by a named person, every change logged) and "Your data stays where you decide" describe the running system; confirm both (item 2 applies to the inference cloud).

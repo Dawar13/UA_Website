@@ -49,7 +49,7 @@ export function GainsTable() {
       <tbody role="rowgroup" className="max-md:block">
         {rows.map((g) => (
           <tr key={g.tag} role="row" className="border-b border-line max-md:block max-md:pb-5 max-md:pt-4">
-            <th role="rowheader" scope="row" className={`t-label text-left leading-[1.5] text-ink ${CELL}`}>
+            <th role="rowheader" scope="row" className={`t-label text-left text-[0.875rem] font-semibold leading-[1.5] text-ink ${CELL}`}>
               {g.name}
             </th>
             <td role="cell" className={`t-small text-ink-muted max-md:mt-3 ${CELL}`}>
@@ -69,7 +69,7 @@ export function GainsTable() {
 
 /** The group's tag: its letter in a 15px outlined square, as on the schematic's group blocks */
 function Tag({ tag }: { tag: string }) {
-  return <span className="t-label inline-flex size-[15px] items-center justify-center border border-ink">{tag}</span>
+  return <span className="t-label inline-flex size-[17px] items-center justify-center border border-ink text-[0.875rem] font-semibold">{tag}</span>
 }
 
 /** Section 05: every group, generated from the data: tag, group, what the engine does, systems */
@@ -103,7 +103,7 @@ export function SystemsTable() {
             <td role="cell" className={CELL}>
               <Tag tag={g.tag} />
             </td>
-            <th role="rowheader" scope="row" className={`t-label text-left leading-[1.5] text-ink max-md:self-center ${CELL}`}>
+            <th role="rowheader" scope="row" className={`t-label text-left text-[0.875rem] font-semibold leading-[1.5] text-ink max-md:self-center ${CELL}`}>
               {g.name}
             </th>
             <td role="cell" className={`t-small text-ink-muted ${CELL} ${PHONE_PAIR}`}>
@@ -112,7 +112,7 @@ export function SystemsTable() {
             </td>
             <td role="cell" className={`${CELL} ${PHONE_PAIR}`}>
               <PhoneHead>{systems}</PhoneHead>
-              <span className="t-label block font-normal normal-case leading-[1.6] tracking-[0.02em] text-ink">{g.systems.join(', ')}</span>
+              <span className="t-label block text-[0.875rem] font-normal normal-case leading-[1.6] tracking-[0.02em] text-ink">{g.systems.join(', ')}</span>
             </td>
           </tr>
         ))}

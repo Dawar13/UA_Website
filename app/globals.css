@@ -343,3 +343,91 @@ html[data-reveal-failsafe] [data-reveal] {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ------------------------------------------------------------------------
+   Cursor (founder): a --blue-signal pointer on white, a white one on blue,
+   everywhere except the hero and the footer, which keep the system cursors.
+
+   Native CSS cursors from inline SVG, so the operating system draws them with
+   no lag and no script. Every image is at most 32px square (Windows keeps it a
+   hardware cursor) and carries a thin halo in the opposite tone, so it stays
+   visible on any ground: photographs, drawings, the blue buttons.
+     dot   default   8px dot, 2px halo (16px image), hotspot at its centre
+     ring  links     22px ring, 1.5px stroke, 4px centre dot, 1.5px halo
+                     (28px image), hotspot at its centre
+     text  running   I-beam, 18px tall, 2px stem, 1px serifs 6px wide, 1px
+           text      halo, all on whole pixels (16x24 image), hotspot mid-stem
+
+   Tone follows [data-tone] (sections, nav, footer) and [data-surface] (a dark
+   or light patch inside a section: the inspection view, the deployment tiles,
+   the diagrams' engine nodes, the primary button). [data-surface] only changes
+   the cursor; focus rings still follow [data-tone].
+
+   `cursor` inherits as the computed image, not as the variable, so every scope
+   sets its own `cursor` again. Unlayered, so it outranks Tailwind's `cursor-*`
+   utilities. Fine pointers only: touch screens are untouched.
+   ------------------------------------------------------------------------ */
+@media (hover: hover) and (pointer: fine) {
+  /* Light tone: on white */
+  :root,
+  [data-tone='light'],
+  [data-surface='light'] {
+    --cur-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23fff'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%231747e0'/%3E%3C/svg%3E") 8 8, default;
+    --cur-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='10.25' fill='none' stroke='%23fff' stroke-width='4.5'/%3E%3Ccircle cx='14' cy='14' r='3.5' fill='%23fff'/%3E%3Ccircle cx='14' cy='14' r='10.25' fill='none' stroke='%231747e0' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='2' fill='%231747e0'/%3E%3C/svg%3E") 14 14, pointer;
+    --cur-text: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='24' viewBox='0 0 16 24'%3E%3Cpath d='M5 3H11V4H9V20H11V21H5V20H7V4H5Z' fill='%23fff' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M5 3H11V4H9V20H11V21H5V20H7V4H5Z' fill='%231747e0'/%3E%3C/svg%3E") 8 12, text;
+  }
+
+  /* Dark tone: on blue. White, with a --blue-night halo. */
+  [data-tone='dark'],
+  [data-surface='dark'] {
+    --cur-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%2307193f'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23fff'/%3E%3C/svg%3E") 8 8, default;
+    --cur-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='10.25' fill='none' stroke='%2307193f' stroke-width='4.5'/%3E%3Ccircle cx='14' cy='14' r='3.5' fill='%2307193f'/%3E%3Ccircle cx='14' cy='14' r='10.25' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='2' fill='%23fff'/%3E%3C/svg%3E") 14 14, pointer;
+    --cur-text: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='24' viewBox='0 0 16 24'%3E%3Cpath d='M5 3H11V4H9V20H11V21H5V20H7V4H5Z' fill='%2307193f' stroke='%2307193f' stroke-width='2'/%3E%3Cpath d='M5 3H11V4H9V20H11V21H5V20H7V4H5Z' fill='%23fff'/%3E%3C/svg%3E") 8 12, text;
+  }
+
+  /* System cursors in the hero, the footer, and the nav while it is
+     transparent over the hero (solid, it is data-tone='light' and takes the
+     blue). `auto` keeps the native I-beam over glyphs only. Each selector
+     outranks the tone rules above, for the scope and any scope inside it. */
+  #hero,
+  #hero :is([data-tone], [data-surface]),
+  footer[data-tone],
+  footer[data-tone] :is([data-tone], [data-surface]),
+  header[data-tone='dark'],
+  header[data-tone='dark'] :is([data-tone], [data-surface]) {
+    --cur-dot: auto;
+    --cur-ring: pointer;
+    --cur-text: auto;
+  }
+
+  /* The dot, set again by every scope */
+  body,
+  [data-tone],
+  [data-surface] {
+    cursor: var(--cur-dot);
+  }
+
+  /* Running text. A list item counts only when it holds nothing but text
+     (structural items, a step cell or a link row, stay on the dot). */
+  :where(p, h1, h2, h3, h4, h5, h6, dt, dd, td, th, caption, figcaption, blockquote, address, label, textarea, input),
+  :where(li:not(:has(> :not(span, strong, em, b, i, small, abbr, code, sub, sup, br)))) {
+    cursor: var(--cur-text);
+  }
+
+  /* Drawings, images and films stay on the dot, even inside running text
+     (no I-beam on SVG text) */
+  :where(svg, img, picture, video, canvas) {
+    cursor: var(--cur-dot);
+  }
+
+  /* Links and controls, and everything inside them */
+  :is(a[href], button, [role='button'], [role='link'], [role='tab'], summary, select, label[for], input:is([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio'])),
+  :is(a[href], button, [role='button'], [role='link'], [role='tab'], summary, select, label[for]) * {
+    cursor: var(--cur-ring);
+  }
+
+  :is(a, button, input, select, textarea, [role='button'], [role='link'], [role='tab']):is(:disabled, [aria-disabled='true']),
+  :is(a, button, [role='button'], [role='link'], [role='tab']):is(:disabled, [aria-disabled='true']) * {
+    cursor: var(--cur-dot);
+  }
+}

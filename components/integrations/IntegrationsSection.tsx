@@ -1,4 +1,4 @@
-import { Arrow } from '@/components/Button'
+import { Button } from '@/components/Button'
 import { RevealGroup, RevealItem } from '@/components/Reveal'
 import { SheetSection } from '@/components/SheetSection'
 import { site } from '@/content/site'
@@ -87,18 +87,12 @@ export function IntegrationsSection() {
               ))}
             </ol>
 
-            {/* A quiet text link, not a second button: mono label in ink with the standard
-                arrow. From 1024 to 1439px it closes the row of points in the last quarter,
-                its label centred on the numerals' line (pt 5px + half of 44px = the
-                numerals' 20px + half of 14px, under the same 1px rule). */}
-            <RevealItem className="mt-4 lg:mt-0 lg:border-t lg:border-line lg:pl-6 lg:pt-[5px] min-[90rem]:mt-4 min-[90rem]:border-t-0 min-[90rem]:pl-0 min-[90rem]:pt-0">
-              <a
-                href={s.link.href}
-                className="group t-label inline-flex min-h-11 items-center gap-3 text-ink transition-colors duration-[var(--t-fast)] hover:text-blue-signal"
-              >
-                <span>{s.link.label}</span>
-                <Arrow className="transition-transform duration-[var(--t-fast)] ease-out group-hover:translate-x-1" />
-              </a>
+            {/* The primary button (founder: a blue button), to the detail page. From 1024 to
+                1439px it closes the row of points in the last quarter, its label centred on
+                the numerals' line (pt 5px + half of 44px = the numerals' 20px + half of 14px,
+                under the same 1px rule). */}
+            <RevealItem className="mt-6 lg:mt-0 lg:border-t lg:border-line lg:pl-6 lg:pt-[5px] min-[90rem]:mt-6 min-[90rem]:border-t-0 min-[90rem]:pl-0 min-[90rem]:pt-0">
+              <Button href={s.link.href} label={s.link.label} variant="primary" className="whitespace-nowrap" />
             </RevealItem>
           </div>
         </RevealGroup>

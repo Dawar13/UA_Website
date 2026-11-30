@@ -113,6 +113,7 @@ export function InspectionView({ className = '' }: { className?: string }) {
       ref={ref}
       role="img"
       aria-label={I.label}
+      data-surface="dark"
       className={`chamfer relative aspect-[360/324] w-full overflow-hidden bg-blue-night text-on-dark md:aspect-[600/440] ${className}`}
       style={{ ['--c' as string]: 'var(--chamfer-m)' }}
     >

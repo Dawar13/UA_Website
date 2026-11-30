@@ -59,6 +59,8 @@ export function VisualFrame({ blue = false, label, aspect, children }: FrameProp
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
+      // The cursor follows the sheet, not the section: blue over white drawings, white over the blueprint
+      data-surface={blue ? 'dark' : 'light'}
       className={`chamfer relative w-full overflow-hidden ${aspect ? '' : 'aspect-[4/3]'} ${blue ? 'bg-blue-deep' : 'bg-white'}`}
       style={{ ['--c' as string]: 'var(--chamfer-m)', aspectRatio: aspect }}
     >
@@ -457,6 +459,7 @@ export function StageVisual({ active }: { active: number }) {
         return (
           <m.div
             key={i}
+            data-surface={isBlue(layer.visual) ? 'dark' : 'light'}
             className={`absolute inset-0 ${isBlue(layer.visual) ? 'bg-blue-deep' : 'bg-white'}`}
             style={{ zIndex: isCurrent ? 3 : isPrevious ? 2 : 1 }}
             initial={false}

@@ -63,6 +63,7 @@ function Option({ option, index }: { option: DeploymentOption; index: number }) 
       <m.div
         aria-hidden
         data-reveal
+        data-surface="dark"
         className={`chamfer chamfer-s relative size-28 overflow-hidden bg-blue-signal md:chamfer-m md:aspect-square md:h-auto md:w-full ${TILE_MAX}`}
         initial={{ opacity: 0, y: 12 }}
         animate={play ? { opacity: 1, y: 0 } : undefined}

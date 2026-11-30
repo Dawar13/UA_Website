@@ -40,7 +40,7 @@ const WORDMARK_SIZE_PHONE = 'min(calc(100cqw / 5.78), 18svh)'
 const CAP_LINE = 'mt-[calc(var(--t-heading-size)*0.2375)]'
 
 /**
- * Legibility overlay over the footer photograph (CLAUDE.md 6.8), one layer of
+ * Legibility overlay over the footer photograph (CLAUDE.md 6.10), one layer of
  * --blue-night. From 768px it is a single gradient, lightest over the grab and
  * the lit works at the centre of the landscape crop and at full strength
  * wherever text sits (the statement over the blueprint linework at the

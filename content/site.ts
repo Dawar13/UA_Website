@@ -177,7 +177,8 @@ const integrationGroups: readonly IntegrationGroup[] = [
     systems: [
       'SAP S/4HANA',
       'SAP Business One',
-      'Microsoft Dynamics 365 Business Central',
+      // a no-break space keeps "Dynamics 365" together where the schematic wraps the name
+      'Microsoft Dynamics 365 Business Central',
       'Oracle NetSuite',
       'Epicor Kinetic',
       'Infor CloudSuite Industrial',
@@ -640,8 +641,12 @@ export const site = {
     /** Under the schematic, and on the detail page under the systems table */
     closing: 'Any other system, through a CSV or Excel export.',
     schematic: {
-      /** The engine block's title, one line each, set in mono capitals */
-      engine: ['Drawing', 'intelligence', 'engine'],
+      /**
+       * The engine block's title, set in mono capitals (founder, fourth round: the company's
+       * engine, not the drawing wedge alone). Where the block is too narrow for a line, the
+       * line is split at its spaces.
+       */
+      engine: ['Utopian Autonomy', 'intelligence engine'],
       /** Dimension line beneath the schematic */
       dimension: 'Your systems stay in place',
       /** Title block, bottom-right: {count} is INTEGRATION_COUNT, {sheet} the section's sheet number */
@@ -651,7 +656,7 @@ export const site = {
        * Each group block's own name (groupLabel) says what the engine does with it.
        */
       label:
-        'Integration schematic: {count} systems and formats in {groups} groups, connected to the Drawing Intelligence Engine. Your systems stay in place.',
+        'Integration schematic: {count} systems and formats in {groups} groups, connected to the Utopian Autonomy intelligence engine. Your systems stay in place.',
       /** Accessible name of each group block: {name}, {direction} (from `directions`), {count} */
       groupLabel: '{name}, {direction}, {count} systems',
     },

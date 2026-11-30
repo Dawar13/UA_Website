@@ -1,6 +1,7 @@
 'use client'
 
 import { m } from 'motion/react'
+import { EngineCells } from './EngineCells'
 import { S, STACK, layoutStacked, type SchematicData } from './geometry'
 import {
   EngineTitle,
@@ -57,14 +58,17 @@ export function SchematicStacked({ data, cols }: { data: SchematicData; cols: 1 
 
   return (
     <Shell s={s} svgProps={svgPropsFor(W, H, data.label)} closing={{ text: data.closing, className: 't-small mt-5 text-ink-muted' }}>
-      {/* Engine across the top, a port on its foot for each bus */}
-      <m.path d={chamferPath(0, 0, W, engineH, 20)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engine, t: 0.36 }} />
-      <EngineTitle lines={data.engine} x={S.inset} y={S.inset} />
-      <m.g variants={fade} custom={{ d: TL.ports, t: 0.16 }}>
-        {L.buses.map((bus) => (
-          <PortSquare key={bus.x} cx={bus.x} cy={portRow} />
-        ))}
-      </m.g>
+      {/* Engine across the top, a port on its foot for each bus. A dark surface, for the cursor. */}
+      <g data-surface="dark">
+        <m.path d={chamferPath(0, 0, W, engineH, 20)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engine, t: 0.36 }} />
+        <EngineCells x={0} y={0} w={W} h={engineH} chamfer={20} />
+        <EngineTitle lines={L.title} x={S.inset} y={S.inset} />
+        <m.g variants={fade} custom={{ d: TL.ports, t: 0.16 }}>
+          {L.buses.map((bus) => (
+            <PortSquare key={bus.x} cx={bus.x} cy={portRow} />
+          ))}
+        </m.g>
+      </g>
 
       {/* Buses, drawn down from the ports */}
       <g className="stroke-ink">

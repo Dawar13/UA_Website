@@ -15,7 +15,7 @@ const archivo = Archivo({
 
 const plexMono = IBM_Plex_Mono({
   subsets: ['latin'],
-  weight: ['400', '500'],
+  weight: ['400', '500', '600'],
   display: 'swap',
   variable: '--font-plex-mono',
 })
