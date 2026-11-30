@@ -39,7 +39,7 @@ This is version 1. One home page of ten sections, plus one detail page (`/integr
 - A new section, `07 / INTEGRATIONS`, between Deployment and Platform (section 6.8): the systems the engine works with, drawn as a connection schematic generated from one data array, so adding a name re-flows the drawing and updates the count. An `Integrations` nav link sits between `Deployment` and `Platform`. Labels are now 01 to 09.
 - A detail page at `/integrations` (section 6.11), opened from the section's `Read how it works` link, with the same nav, frame and footer. Nav and footer links work from either page.
 - The brief's `Request a demo` reads `Book a demo` and opens the Calendly, like every demo button (third round).
-- After review: `Read how it works` is a blue primary button; the schematic's text is larger (names 14px, group titles 14px in Plex Mono 600) and so are the detail page's tables; the engine block reads `UTOPIAN AUTONOMY INTELLIGENCE ENGINE`; its cells glow under the pointer (section 6.8); and the site has its own cursor, a blue dot on white and a white dot on blue, except in the hero and the footer (section 5.7).
+- After review: `Read how it works` is a blue primary button; the schematic's text is larger (names 14px, group titles 14px in Plex Mono 600) and so are the detail page's tables; the engine block reads `UTOPIAN AUTONOMY INTELLIGENCE ENGINE`; every blue surface glows under the pointer (founder: "over any blue surface", section 7); and the site has its own cursor, a blue dot on white and a white dot on blue, except in the hero and the footer (section 5.7).
 
 ### The three things a visitor must leave with
 
@@ -77,7 +77,7 @@ These apply to every file in the project.
 - No stock "AI" imagery: no sparkles, glowing brains, robot hands or particle meshes.
 
 **Engineering**
-- Animations use `transform` and `opacity` only, unless this file says otherwise. (Exception: the integration engine's glowing cells animate `fill-opacity`, section 6.8.)
+- Animations use `transform` and `opacity` only, unless this file says otherwise. (Exception: the glowing cells on blue surfaces animate `fill-opacity`, section 7.)
 - Everything respects `prefers-reduced-motion`.
 - Pointer effects are disabled on coarse pointers (touch).
 
@@ -141,6 +141,9 @@ components/
     IntegrationSchematic.tsx the connection schematic, generated from site.integrations.groups (SVG)
     schematic/           its layout (pure functions of the data) and the two orientations
     page/                the /integrations page's body: index, sections, tables
+  glow/
+    glowCore.ts          glowing cells on blue surfaces: grid, sampling, pool, fades (section 7)
+    GlowCells.tsx        SvgGlowCells (inside a drawing) and GlowLayer (over an HTML surface)
   Platform.tsx           section 08 shell
   PlatformDiagram.tsx    horizontal infographic (SVG)
   Footer.tsx
@@ -181,7 +184,7 @@ public/                  generated: hero/ (film posters), drawings/ (incl. bluep
 
 A second page, `/integrations` (`app/integrations/page.tsx`), is the detail behind label 07: the same nav, frame and footer, with the schematic at full width and six short sections (section 6.11).
 
-The cursor grid effect exists in the hero and the footer only. The other pointer effect is the glowing cells on the integration schematic's engine block (section 6.8).
+The cursor grid effect exists in the hero and the footer only. The other pointer effect is the glowing cells on every blue surface (section 7).
 
 ---
 
@@ -533,7 +536,7 @@ The systems themselves are listed in the data and on the page (section 6.11). `h
 - Entrance, once, about 1.8s from 15% in view: the engine fills, trunks draw outward from the ports, rails draw from their midpoints, each group's rows fade in top to bottom 30ms apart, the dimension line draws from the centre outward, then the title block and closing line land. On phones each group starts as the bus reaches it.
 - Hover and focus: each group block is focusable (tab order A to F) with an accessible name from `schematic.groupLabel`, for example `ERP and accounts, reads and writes, 7 systems`. Hovering or focusing it turns its whole circuit (leads, rail, terminals, trunk and port) `--blue-signal` and drops the other groups to 40% opacity, over `--t-fast`, and a 3 by 12px dash travels once along the trunk the way the data moves (for `both`, in and then back out; on the stacked layouts it continues along the bus to the engine port). Hovering a row narrows that to the one system's path: the other rows return to ink (`:has()`). The focus ring is a 2px `--blue-signal` rectangle drawn in the SVG, 6px outside the block. Touch has no hover. Reduced motion: everything shown at once, no dash.
 - The drawing's accessible name (`schematic.label`) is filled from the data: the system count and the number of groups.
-- Glowing cells (founder, after review: "give the glowing boxes effect when the cursor hovers above it"; `EngineCells.tsx`): inside the engine block, in both the wide block and the stacked bands, a grid of 14px cells on a 16px pitch, whole cells only, centred, at least one gap clear of every edge, clipped to the block with its chamfer moved one gap in. At rest nothing shows. Under a fine pointer the cell beneath it lights in `--blue-signal` at full strength and the four beside it at 0.35, a small cross like the hero's crosshair; each holds for 80ms, then fades over 640ms (ease-out cubic), so a moving pointer leaves a short trail of boxes. A cell is relit only if the new value is brighter. The pointer is read on the drawing's own `<svg>` (the title and ports sit above the cells), handled at most once a frame, and a fast sweep is sampled every half cell so the trail has no gaps. Cells come from a small pool of SVG rects created on demand (about 30 lit at normal speed). They sit above the fill and below the title and ports, catch no pointer events, and land with the block's fill in the entrance. Nothing renders on the server, on touch or with reduced motion. The fade animates `fill-opacity` rather than `opacity`: traced side by side, `opacity` on each cell made layerisation and commits far heavier (spikes past 50ms), while `fill-opacity` kept every stage to a few milliseconds and looks the same on an unstroked rect. Measured at 60fps (median frame 16.7ms) at 1230x590 at DPR 1.5, 1440x900 and 768x1024.
+- Glowing cells (section 7): the engine block, wide and stacked, is one of the blue surfaces. Its cells (`EngineCells.tsx`, a wrapper round `SvgGlowCells`) sit above the fill and below the title and ports, clipped to the block, and land with the fill in the entrance.
 
 ### 6.9 Platform at a glance (horizontal infographic)
 
@@ -642,7 +645,7 @@ Added by the founder: whenever the site's link is shared (WhatsApp, X, LinkedIn,
 - Tags (`app/layout.tsx`): `og:title`, `og:description`, `og:url`, `og:site_name`, `og:locale` (`en_GB`), `og:type`, `og:image` with its type, size and alt text, and the matching `twitter:*` tags with `summary_large_image`.
 - Absolute URLs: `metadataBase` is `SITE_URL` when that environment variable is set (the custom domain, once there is one), else the production URL Vercel exposes during its build (`VERCEL_PROJECT_PRODUCTION_URL`), else the local preview server.
 
-## 7. Cursor grid effect
+## 7. Cursor grid and glowing cells
 
 Used in the hero and the footer only. One component, `CursorGrid.tsx`, mounted inside each.
 
@@ -657,6 +660,30 @@ Used in the hero and the footer only. One component, `CursorGrid.tsx`, mounted i
 - Pointer position is read in a `pointermove` listener and written to CSS variables inside `requestAnimationFrame`. No React state updates per move.
 - Optional, behind a `showCoordinates` prop, off by default: a mono readout such as `X 0412  Y 0288` offset 14px from the pointer.
 - Disabled for coarse pointers and for reduced motion.
+
+### Glowing cells on blue surfaces
+
+Founder, fourth round: first "the glowing boxes effect" on the integration engine block, then "over any blue surface that it hovers above".
+
+**What the visitor sees.** Moving the pointer over a blue surface, the small square cell under it lights in `--blue-signal` and the four beside it at 0.35, a small cross like the crosshair above; each holds for 80ms, then fades over 640ms (ease-out cubic), so a moving pointer leaves a short trail of boxes. At rest nothing shows. Fills only: no blur, no shadow.
+
+**Surfaces** (each marked `data-tone="dark"` or `data-surface="dark"`):
+- the Engine section's background (`SheetSection` with a dark tone), beneath everything on it;
+- the Engine section's blueprint panel, over its linework (the pinned stage's blueprint layer and the stacked frame);
+- the Machine vision inspection view, beneath its drawing;
+- the three deployment tiles, over the artwork;
+- the Platform diagram's engine node, in both orientations;
+- the integration schematic's engine block, wide and stacked (section 6.8).
+
+Not on: the hero and the footer (their cursor grid is the pointer effect there), and the blue buttons (blue cells on a blue button would not show; a button's hover is its own).
+
+**Specification**
+- One engine (`components/glow/glowCore.ts`) behind two mounts: `SvgGlowCells`, inside a drawing right after its blue fill and before its text, reading the pointer on the owning `<svg>`; and `GlowLayer`, an absolutely positioned SVG layer filling an HTML surface, placed where the cells belong in its stack (first child to sit beneath the content, after an image to sit over it).
+- Cells are 14px on a 16px pitch, whole cells only, centred in the surface and one gap clear of its edges, clipped to its chamfer (moved one gap in) or by its own clip-path.
+- A surface lights only while the pointer is over it as a surface: the nearest element marked with a tone or surface is the surface itself. So the Engine section takes no cells under its white drawing sheets (marked light), and the blueprint inside it lights alone. Moving off a surface resets the trail, so no segment is drawn across a white sheet.
+- The pointer is handled at most once a frame and written straight to the DOM; a fast sweep is sampled every half cell so the trail has no gaps; a cell is relit only if the new value is brighter. Cells are SVG rects from a small pool, made as they light and reused when they fade (about 30 lit at normal speed). No React state per move.
+- The fade animates `fill-opacity`, not `opacity`: traced side by side, `opacity` on each cell made layerisation and commits far heavier (spikes past 50ms), while `fill-opacity` kept every stage to a few milliseconds and looks the same on an unstroked rect. Sweeps over the Engine section at 1468x708 (DPR 1.25) hold a median frame of 16.7ms with the effect on and off.
+- Only with a fine pointer and without reduced motion; nothing renders on the server or on touch, so the server markup is unchanged.
 
 ---
 
