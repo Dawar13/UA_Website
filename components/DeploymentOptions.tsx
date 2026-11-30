@@ -4,7 +4,6 @@ import { m, type Variants } from 'motion/react'
 import { useRef } from 'react'
 import type { ImageKey } from '@/content/site'
 import { Cascade, useCascade } from './Cascade'
-import { GlowLayer } from './glow/GlowCells'
 import { Picture } from './Picture'
 import { EASE_OUT } from './Reveal'
 
@@ -86,8 +85,6 @@ function Option({ option, index }: { option: DeploymentOption; index: number }) 
             imgClassName="h-full w-full object-cover select-none"
           />
         </m.div>
-        {/* Glowing cells under a fine pointer, over the artwork */}
-        <GlowLayer />
       </m.div>
       {/* Only orchestrates the stagger, so on phones it steps out of the grid */}
       <m.div

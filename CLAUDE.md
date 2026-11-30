@@ -671,11 +671,10 @@ Founder, fourth round: first "the glowing boxes effect" on the integration engin
 - the Engine section's background (`SheetSection` with a dark tone), beneath everything on it;
 - the Engine section's blueprint panel, over its linework (the pinned stage's blueprint layer and the stacked frame);
 - the Machine vision inspection view, beneath its drawing;
-- the three deployment tiles, over the artwork;
 - the Platform diagram's engine node, in both orientations;
 - the integration schematic's engine block, wide and stacked (section 6.8).
 
-Not on: the hero and the footer (their cursor grid is the pointer effect there), and the blue buttons (blue cells on a blue button would not show; a button's hover is its own).
+Not on: the hero and the footer (their cursor grid is the pointer effect there), the blue buttons (blue cells on a blue button would not show; a button's hover is its own), and the deployment tiles (founder: not wanted on those cards; they keep the white cursor only).
 
 **Specification**
 - One engine (`components/glow/glowCore.ts`) behind two mounts: `SvgGlowCells`, inside a drawing right after its blue fill and before its text, reading the pointer on the owning `<svg>`; and `GlowLayer`, an absolutely positioned SVG layer filling an HTML surface, placed where the cells belong in its stack (first child to sit beneath the content, after an image to sit over it).
