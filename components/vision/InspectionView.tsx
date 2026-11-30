@@ -3,6 +3,7 @@
 import { m, useInView, type Variants } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChamferStroke } from '@/components/Chamfer'
+import { GlowLayer } from '@/components/glow/GlowCells'
 import { EASE_IN_OUT, EASE_OUT } from '@/components/Reveal'
 import { site } from '@/content/site'
 import { useReducedMotion } from '@/lib/useReducedMotion'
@@ -117,6 +118,8 @@ export function InspectionView({ className = '' }: { className?: string }) {
       className={`chamfer relative aspect-[360/324] w-full overflow-hidden bg-blue-night text-on-dark md:aspect-[600/440] ${className}`}
       style={{ ['--c' as string]: 'var(--chamfer-m)' }}
     >
+      {/* Glowing cells under a fine pointer, beneath the drawing */}
+      <GlowLayer />
       <Scene L={LAYOUTS.compact} phase={phase} className="md:hidden" />
       <Scene L={LAYOUTS.wide} phase={phase} className="hidden md:block" />
       <ChamferStroke colour="var(--line-on-dark)" />

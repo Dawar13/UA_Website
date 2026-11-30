@@ -3,6 +3,7 @@
 import { m, useInView } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChamferStroke } from '@/components/Chamfer'
+import { GlowLayer } from '@/components/glow/GlowCells'
 import { Picture } from '@/components/Picture'
 import { EASE_IN_OUT, EASE_OUT, T_BASE, T_SLOW } from '@/components/Reveal'
 import { site, type DrawingKey, type EnginePanel, type EngineVisual as Visual } from '@/content/site'
@@ -65,6 +66,8 @@ export function VisualFrame({ blue = false, label, aspect, children }: FrameProp
       style={{ ['--c' as string]: 'var(--chamfer-m)', aspectRatio: aspect }}
     >
       {children}
+      {/* The blueprint glows under a fine pointer, over its linework */}
+      {blue ? <GlowLayer /> : null}
       <div className="pointer-events-none absolute inset-0 z-10">
         <ChamferStroke colour="var(--line-on-dark)" />
       </div>
@@ -470,6 +473,7 @@ export function StageVisual({ active }: { active: number }) {
               visual={layer.visual}
               state={{ built, play: layer.panels.includes(active), natural: 'full' }}
             />
+            {isBlue(layer.visual) ? <GlowLayer /> : null}
           </m.div>
         )
       })}

@@ -2,6 +2,7 @@
 
 import { m, useInView, type Variants } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { SvgGlowCells } from './glow/GlowCells'
 import { JS_PENDING, JsPendingStyle, failsafeFired } from './JsPending'
 import { EASE_IN_OUT, EASE_OUT } from './Reveal'
 
@@ -357,6 +358,10 @@ export function PlatformDiagram(p: PlatformDiagramProps) {
       {/* Engine: outline first, then it fills when the inputs arrive. Its fill, text and grid are a dark surface, for the cursor. */}
       <m.path d={chamferPath(eL, TOP, eR, STACK_BOTTOM, CH_ENGINE)} className="fill-white stroke-line-strong" variants={fade} custom={{ d: TL.engineOutline }} />
       <m.path d={chamferPath(eL, TOP, eR, STACK_BOTTOM, CH_ENGINE)} className="fill-blue-deep stroke-blue-deep" data-surface="dark" variants={fade} custom={{ d: TL.engineFill, t: 0.4 }} />
+      {/* Glowing cells under a fine pointer, landing with the fill */}
+      <m.g data-surface="dark" variants={fade} custom={{ d: TL.engineFill, t: 0.4 }}>
+        <SvgGlowCells x={eL} y={TOP} w={eR - eL} h={STACK_BOTTOM - TOP} chamfer={CH_ENGINE} />
+      </m.g>
       <m.g data-surface="dark" variants={fade} custom={{ d: TL.engineText, t: 0.4 }}>
         <text className="fill-white font-sans" style={{ fontSize: g.title, fontWeight: 500, letterSpacing: '-0.015em' }}>
           {p.engineTitle.map((line, i) => (
@@ -586,6 +591,10 @@ export function PlatformDiagramVertical(p: PlatformDiagramProps) {
       {/* Engine: outline first, then it fills when the inputs arrive. It spans the spine, which enters at the top and leaves at the bottom. Its fill, text and grid are a dark surface, for the cursor. */}
       <m.path d={chamferPath(0, eTop, nodeR, eBottom, CH_ENGINE)} className="fill-white stroke-line-strong" variants={fade} custom={{ d: TL.engineOutline }} />
       <m.path d={chamferPath(0, eTop, nodeR, eBottom, CH_ENGINE)} className="fill-blue-deep stroke-blue-deep" data-surface="dark" variants={fade} custom={{ d: TL.engineFill, t: 0.4 }} />
+      {/* Glowing cells under a fine pointer, landing with the fill */}
+      <m.g data-surface="dark" variants={fade} custom={{ d: TL.engineFill, t: 0.4 }}>
+        <SvgGlowCells x={0} y={eTop} w={nodeR} h={eBottom - eTop} chamfer={CH_ENGINE} />
+      </m.g>
       <m.g data-surface="dark" variants={fade} custom={{ d: TL.engineText, t: 0.4 }}>
         <text className="fill-white font-sans" style={{ fontSize: g.title, fontWeight: 500, letterSpacing: '-0.015em' }}>
           {p.engineTitle.map((line, i) => (

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { SectionLabelData } from '@/content/site'
+import { GlowLayer } from './glow/GlowCells'
 import { SectionLabel } from './SectionLabel'
 
 type Tone = 'white' | 'deep' | 'night'
@@ -74,6 +75,9 @@ export function SheetSection({
           ))}
         </div>
       </div>
+
+      {/* Blue sheets glow under a fine pointer, beneath everything on them (founder) */}
+      {dark ? <GlowLayer /> : null}
 
       <div className={`relative sheet-x ${padded ? 'section-y' : ''}`}>
         {ownLabel ? null : (
