@@ -41,6 +41,11 @@ This is version 1. One home page of ten sections, plus one detail page (`/integr
 - The brief's `Request a demo` reads `Book a demo` and opens the Calendly, like every demo button (third round).
 - After review: `Read how it works` is a blue primary button; the schematic's text is larger (names 14px, group titles 14px in Plex Mono 600) and so are the detail page's tables; the engine block reads `UTOPIAN AUTONOMY INTELLIGENCE ENGINE`; every blue surface glows under the pointer (founder: "over any blue surface", section 7); and the site has its own cursor, a blue dot on white and a white dot on blue, except in the hero and the footer (section 5.7).
 
+**Founder changes, copy round** (same rule; plain short sentences, sections, layout and length kept):
+- Hero: the promise is the headline. The `h1` is `Find any part, drawing or price in seconds.`; the tagline `Intelligence for the industrial world.` moves to a small mono line above it (section 6.1).
+- What we do, How it works steps 03 and 04, Architecture layers 02 to 04, Engine panels 04 and 05 (with a `For suppliers` label on 05), the Integrations sub-line and points, and the closing line of the footer are rewritten (sections 6.2 to 6.5, 6.8 and 6.10).
+- The United States office is removed from the footer (section 6.10).
+
 ### The three things a visitor must leave with
 
 1. **What we do.** Stated in one sentence, then shown step by step.
@@ -227,7 +232,7 @@ White is the default background. Blue appears only where stated. The highlight c
 
 | Role | Size | Line height | Tracking | Font |
 |---|---|---|---|---|
-| Hero name | `clamp(2rem, 4.2vw, 4rem)` | 1.0 | -0.02em | Archivo 500, uppercase |
+| Hero headline | `clamp(2rem, 3.6vw, 3.5rem)` (phones: `min(2rem, column / 9.2)`) | 1.05 | -0.02em | Archivo 500, sentence case |
 | Statement (section 2) | `clamp(1.75rem, 3.6vw, 3.25rem)` | 1.15 | -0.02em | Archivo 500 |
 | Heading | `clamp(1.625rem, 2.75vw, 2.5rem)` | 1.2 | -0.015em | Archivo 500 |
 | Body | `1.0625rem` | 1.6 | 0 | Archivo 400 |
@@ -332,14 +337,14 @@ Founder, fourth round: the cursor is part of the drawing. Native CSS cursors (in
 
 **Nameplate**
 - A `--blue-night` plate, chamfered top-right (`--chamfer-l`), padding 28px 40px 28px 32px.
-- Line 1: `UTOPIAN AUTONOMY` (hero name style, white).
-- Line 2: tagline (body size, `--on-dark-muted`).
+- Line 1: the tagline as a small mono line (Label style, `--on-dark-muted`, balanced on phones).
+- Line 2: the headline, the page's only `h1` (Hero headline style, white), held to 10.4em so it breaks after "drawing" on two lines and the plate ends with the text; three balanced lines on a 360px phone (founder, copy round: "make the promise the headline").
 - A 1px white rule at 30% opacity between the two lines, 40px wide.
 - On load: fades in over 250ms with 8px upward travel, starting 120ms after first paint. This is deliberately quick.
 
 **Copy**
-- Name: `Utopian Autonomy`
-- Tagline: `Intelligence for the industrial world.`
+- Headline (`hero.headline`): `Find any part, drawing or price in seconds.`
+- Tagline (`hero.tagline`, the line above it): `Intelligence for the industrial world.` The company name is the nav's wordmark; the plate no longer repeats it.
 - Alternates to keep in `content/site.ts` as comments: `Engineering intelligence for manufacturers.` / `The intelligence layer for manufacturing.`
 
 **Films (`HeroFilm.tsx`)** (founder, third round: replaces the photograph slideshow)
@@ -360,7 +365,7 @@ Founder, fourth round: the cursor is part of the drawing. Native CSS cursors (in
 
 **Copy**
 
-> Utopian Autonomy reads your engineering drawings and manufacturing records, and turns them into faster quotations, better buying decisions and a lower cost of production.
+> Utopian Autonomy reads your engineering drawings and manufacturing records, finds any part in seconds, ends the retyping, and turns them into better buying decisions, faster quotations and a lower cost of production.
 
 - Reveal: the statement appears line by line (each line masks up 100% of its height), 80ms stagger.
 
@@ -373,7 +378,7 @@ Added by the founder. Shows how the system is built, as an exploded axonometric 
 - Founder, second round: the section is one composed drawing sheet. With JavaScript, at 1024px and up (when at least 35rem tall) and at 768px and up in portrait, the whole sheet pins inside the frame: label, heading, intro, exploded drawing, readout, the active layer's text and the rail, from the nav line to the bottom frame line, through `LAYERS_STAGE_VH` of scroll per layer (a named constant in `components/layers/stage.ts`). Every element has a fixed area, so changing layers moves nothing: the text is top-aligned and all four layer texts share one grid cell.
 - The heading's box sits `--section-pad-top` below the section rule, like every section, and the layer text shares that line. The drawing is centred in its area and sized from it (container units). The readout's last row sits 20px above the bottom frame line. Layer titles in the pinned pane use `t-title`.
 - A rail of layer numbers `01` to `04`, like the engine's, sits in the right margin outside the frame and stays clickable.
-- Four planes, bottom to top: **Data** (the flange assembly drawing, `drawing-01`, mapped onto the plane), **Semantic understanding** (marks and a dot matrix of extracted values sitting directly above the features they came from, tied down by vertical dashed leaders), **Agents** (four agent nodes, `PRC`, `EST`, `ENG`, `PRD`, with links between them and to the marks below), **Value** (many fine lines bundling into four outcome terminals).
+- Four planes, bottom to top: **Data** (the flange assembly drawing, `drawing-01`, mapped onto the plane), **Read and connect** (founder, copy round; first called Semantic understanding: marks and a dot matrix of extracted values sitting directly above the features they came from, tied down by vertical dashed leaders), **Agents** (four agent nodes, `PRC`, `EST`, `ENG`, `PRD`, with links between them and to the marks below), **Value** (many fine lines bundling into four outcome terminals).
 - Each plane is a parallelogram outline in ink hairlines, dashed when inactive, solid for the active layer. Labels sit at the right on a horizontal leader ending in a 5px filled square.
 - Scroll behaviour: at the start the planes sit close together; scroll progress separates them vertically (scrubbed, `transform` only) and selects the active layer. The active layer's contents draw in (stroke-dashoffset and opacity) when it becomes active, once per entry. Text changes like the engine panels: out up 12px, in rising 12px, `--t-base`.
 - A dense mono readout beside the drawing lists what the semantic layer read from the sheet (values taken from the drawing itself, in `content/site.ts`), in the style of the second reference.
@@ -404,8 +409,8 @@ Added by the founder. Shows how the system is built, as an exploded axonometric 
 |---|---|---|
 | 01 | Connect | Drawings, bills of material, quotations and purchase records come in as they are: CAD exports, PDFs, scans and spreadsheets. Nothing has to be cleaned first. |
 | 02 | Read | The engine reads every drawing the way an experienced engineer would: geometry, dimensions, tolerances, material, finish, notes and revision history. |
-| 03 | Structure | What was locked inside files becomes structured, searchable part data, with each part linked to its cost, supplier and quality history. |
-| 04 | Decide | Procurement, estimation, engineering and production ask their questions and get answers with the evidence attached. |
+| 03 | Link | Every part is linked to where it is used, what is similar, who supplied it and what it cost. |
+| 04 | Find and automate | Ask in plain words and get the answer in seconds, with the evidence. Routine data entry is done for you. |
 | 05 | Compound | Every quotation, award and review is recorded and reused. The system becomes more useful with each decision made on it. |
 
 ### 6.5 Drawing Intelligence Engine (pinned scroll)
@@ -431,15 +436,15 @@ This is the centre of the site and the hardest part to get right.
 | 01 | It starts with one drawing. | A drawing decides most of what a part will cost and how hard it will be to make. Geometry, tolerances, material, finish and notes are all there, in a file nobody can search. We begin by reading it properly. | One drawing, filling the frame. |
 | 02 | Then every drawing you have. | Decades of drawings across sites, formats and templates, including scans and hand-marked prints. The engine processes the full archive, so a part designed fifteen years ago is as easy to find as one released last week. | A 2 by 2 grid of four drawings. |
 | 03 | However messy, the signal comes out. | Skewed scans, stamps, faded prints and handwritten revisions. The engine locates and extracts what matters: dimensions, tolerances, material, surface treatment, title block and revision. | One messy drawing with the annotation animation. |
-| 04 | Buy with evidence. | Find every similar part you have bought before, what you paid and from whom. Set a benchmark before the enquiry goes out, compare supplier quotations on equal terms, and consolidate parts that differ only in name. | Placeholder: two similar drawings side by side. |
-| 05 | Estimate and quote from your own history. | A new enquiry is matched against past jobs with similar geometry, material and process. Estimators start from real costs and real routings, and the quotation goes out while the customer is still deciding. | Placeholder: one drawing with a cost breakdown strip beneath. |
+| 04 | Buy with evidence. | Search millions of parts in seconds. Find every similar part you have bought before, what you paid and from whom. Set a benchmark before the enquiry goes out, compare supplier quotations on equal terms, and consolidate parts that differ only in name. | Placeholder: two similar drawings side by side. |
+| 05 | Estimate and quote from your own history. (`For suppliers`) | A new enquiry is matched against past jobs with similar geometry, material and process. Estimators start from real costs and real routings, and the quotation goes out while the customer is still deciding. | Placeholder: one drawing with a cost breakdown strip beneath. |
 | 06 | Stop paying for the same mistake twice. | Reuse a proven design before drawing a new one. See which features caused rejection, rework or cost overruns on similar parts, before the drawing is released. | Placeholder: one drawing. |
 | 07 | Carry what the shop floor learns back to the drawing. | Defects, deviations and process changes are linked to the parts and features they came from. The next process plan starts from what the last one learned. | Placeholder: one drawing. |
 | 08 | For every industry that builds from drawings. | Machinery and capital equipment, automotive and electric vehicles, aerospace and defence, electronics, energy and heavy engineering. If the work begins with a drawing, the engine applies. | Blueprint image (white lines on blue). |
 
 **Visuals now use the founder's drawings** (keys in `content/site.ts`): 01 `drawing-01` flange assembly; 02 grid of `drawing-01`, `drawing-02`, `drawing-05` (the bucket assembly's first sheet) and `drawing-04`, with `drawing-01` top-left for the shared transition; 03 annotation on `drawing-02` (the scan-like transmission layout); 04 pair `drawing-01` and `drawing-04` (two flanges); 05 `drawing-04` (it carries a bill of materials) with the cost strip, proportions only and no figures; 06 `drawing-06` (the bucket assembly's second sheet: sections through the hinge pins and an isometric view, a proven design); 07 a detail crop of `drawing-01`'s section view; 08 `blueprint`, generated from `drawing-02` as white linework on `--blue-deep`.
 
-Each panel also carries a mono tag above its title: panels 01 to 03 `THE ENGINE`, 04 `PROCUREMENT`, 05 `ESTIMATION AND QUOTATION`, 06 `COST AND REWORK`, 07 `PROCESS`, 08 `INDUSTRIES`.
+Each panel also carries a mono tag above its title: panels 01 to 03 `THE ENGINE`, 04 `PROCUREMENT`, 05 `ESTIMATION AND QUOTATION`, 06 `COST AND REWORK`, 07 `PROCESS`, 08 `INDUSTRIES`. Panel 05 also carries a small outlined label, `FOR SUPPLIERS` (`audience` in `content/site.ts`; founder, copy round), so it is clear the rest of the page speaks to manufacturers who design products; it follows the tag and drops whole onto its own line where the line is too short.
 
 **Special transition, panel 01 to 02.** The single drawing does not fade out. It shrinks into the top-left cell of the 2 by 2 grid (shared layout animation, 600ms, `--ease-in-out`), and the other three drawings fade in after it lands, staggered 80ms. Reversing the scroll reverses the move.
 
@@ -518,7 +523,7 @@ The systems themselves are listed in the data and on the page (section 6.11). `h
 
 **Section (`components/integrations/IntegrationsSection.tsx`)**
 - White. Label: `07 / INTEGRATIONS`. The heading keeps the shared distance below its label (`--section-pad-top`); only the bottom padding is reduced, to 96, 72 and 56px (the brief asked for both; the label rhythm is the founder's earlier rule).
-- Copy (`site.integrations`): heading `Works with the systems you already run.`; sub-line; three points, `01 Fits in`, `02 Adds to what you own`, `03 Quick to start` (mono numeral, title in body weight 500, one line of Small text; the numerals are `aria-hidden` because the list numbers them); `Read how it works`, the primary blue button (founder, after review), to `/integrations`.
+- Copy (`site.integrations`, simpler English from the founder's copy round): heading `Works with the systems you already run.`; sub-line `Nothing to replace and nothing to move. We read from your PLM, ERP and folders, and write the results back.`; three points, `01 No new screens`, `02 Better data in your systems`, `03 Start in days` (mono numeral, title in body weight 500, one line of Small text; the numerals are `aria-hidden` because the list numbers them); `Read how it works`, the primary blue button (founder, after review), to `/integrations`.
 - Layouts:
   - From 1440px: text in columns 1 to 4, the schematic in 5 to 12 with its top on the heading's cap line. At 1440x900 the content ends about 826px below the section rule, just inside the 828px under the nav; since the text grew (founder), the title block and closing line sit under the bottom frame line (780px below the rule) until the page scrolls about 44px more. At 1468x708 it takes about 190px of scroll to reach the closing line.
   - 1024 to 1439px: heading and sub-line side by side (the sub-line's cap line on the heading's), then the three points in quarters 1 to 3 so the quarter lines divide them, the link closing the row in quarter 4; the schematic at full width beneath.
@@ -608,10 +613,10 @@ DELIVERED          ■ On-premise
 - Founder, later: the photograph looked soft, so from 768px it is zoomed out slightly. It spans the right 80% of the footer instead of the full width, so it is enlarged 20% less and more of the crane shows, and its left edge dissolves into the night blue through a mask (`linear-gradient(to right, transparent, #000 22%)`) under the text, where the overlay is at full strength anyway. The overlay's radial centre moves to `63% 40%` to stay on the grab, and a second layer along the foot (`linear-gradient(to top, rgb(7 25 63 / 0.6) 0%, rgb(7 25 63 / 0.45) 22%, rgb(7 25 63 / 0) 42%)`) deepens the photograph behind the small print. Both are part of the one footer legibility overlay. Measured against the real pixels at ten sizes from 360x708 to 1920x1080, every text role passes (small print 7.4 to 7.8:1 and body 4.8:1 at 1468x708). Phones keep the full-bleed photograph and flat overlay.
 - Top-left: label `09 / START`.
 - Closing statement in Statement style: `Start with one drawing.`
-- Body beneath: `Send us one drawing you find difficult. We will show you what the engine reads in it.`
+- Body beneath (founder, copy round): `Send us one difficult drawing, or start a two-week pilot on one part family. We will show you what the engine finds.`
 - Button (on-dark style): `Book a demo`, the same Calendly booking link as the nav's, in a new tab. The email stays in the contact lines.
 - Contact details (founder, in `content/site.ts` under `footer`), marked up as `<address>`: email `info@utopianautonomy.com` (`mailto:`); phone `+91 96784 59743` (`tel:+919678459743`); `WhatsApp` to `https://wa.me/919678459743` (new tab, `rel="noopener noreferrer"`).
-- Offices: `India`: `Office 14-L, 6th Floor` / `Navjivan Commercial Premises` / `Mumbai Central, Mumbai 400008` (shortened by the lead from the founder's full address, which adds the building society's legal name, "Co-op. Society Limited"); `United States`: `Cerebral Valley` / `San Francisco, CA 94102`.
+- Offices: `India`: `Office 14-L, 6th Floor` / `Navjivan Commercial Premises` / `Mumbai Central, Mumbai 400008` (shortened by the lead from the founder's full address, which adds the building society's legal name, "Co-op. Society Limited"). The United States office was removed by the founder (copy round).
 - The framed visual slot on the right is removed (so the footer no longer uses the chamfer except on its button). The mono caption `Fig. 01 / Blueprint to metal` sits on column 1, just above the band rule, like a view label, from 768px wide and 800px tall only (on phones and short laptops it costs a row the sheet needs).
 - Phones (founder's mobile round): the wordmark is set on two lines, UTOPIAN over AUTONOMY, weight 700, pure white, at one shared size `min(100cqw / 5.78, 18svh)` so AUTONOMY spans the content box edge to edge (about 51px at 360, 60px at 412). This overrides weight 500 for the footer wordmark on phones only; tablet and desktop keep one line at 500. At the end of the page the whole footer, label included, fits under the nav at 360x708 and 375x667; the phone gaps have their own values and shrink below 800px tall like the desktop ones, and the phone bottom inset is 24px.
 - The statement keeps its cap trim and drops by `0.2375 × --t-heading-size`, so its cap line sits where every other section's heading does.
@@ -738,7 +743,7 @@ Check at 1920, 1440, 1280, 1024, 768 and 390px wide.
 
 ## 10. Accessibility and performance
 
-- Semantic landmarks: `header`, `main`, `section` with `aria-labelledby`, `footer`. One `h1` (the hero name). Section headings are `h2`.
+- Semantic landmarks: `header`, `main`, `section` with `aria-labelledby`, `footer`. One `h1` (the hero headline). Section headings are `h2`.
 - Text contrast at least 4.5:1 everywhere, including the nameplate over every hero image.
 - All interactive elements reachable by keyboard with a visible 2px `--blue-signal` focus outline (white on dark).
 - The hero films are decorative (`aria-hidden`); the first clip's poster has a short descriptive `alt`.
@@ -770,7 +775,7 @@ Where the build departs from the wording above, this list is the source of truth
 
 **Hero.**
 - The films are sequenced by watching the playhead once a frame (requestAnimationFrame), not by timers, so a slow network only delays a dissolve, never cuts a clip short. Focal points (they only matter on phones, where the film is cropped at the sides): the rocket clip sits at `30% 50%`, so the nozzle stays at the left of the crop with the flame's shock diamonds running across it; the race clip is centred (`50% 50%`), because its cuts and pans move the action around the frame; the factory clip sits at `40% 60%` on the chimneys.
-- Below 768px the nameplate runs from frame line to frame line (16px), like a title block drawn on the border, 32px above the bottom (there is no bottom frame line on phones). Padding is 28px top and bottom and one gutter at the sides, so its text sits on the same 32px content edge as the page below. The name is one line, sized to the column, `min(2.25rem, (100vw - 2 × content-x) / 10.4)` (about 28.5px at 360, 33.5px at 412; below the 2rem minimum under 390px). The tagline is one line, balanced as a guard. The films play on touch too (reduced motion and data saver stop them); the cursor grid is off.
+- Below 768px the nameplate runs from frame line to frame line (16px), like a title block drawn on the border, 32px above the bottom (there is no bottom frame line on phones). Padding is 28px top and bottom and one gutter at the sides, so its text sits on the same 32px content edge as the page below. The headline is sized from the column, `min(2rem, (100vw - 2 × content-x) / 9.2)` (32px from 360 up), three balanced lines at 360 and two from about 400; the tagline above it is balanced too, so it never leaves a single word on its second line. The films play on touch too (reduced motion and data saver stop them); the cursor grid is off.
 
 **Cursor grid.** The radial mask sits on a 480px window that follows the pointer, with the grid offset back inside it, so every move is a transform and the mask never repaints.
 
@@ -825,7 +830,7 @@ Where the build departs from the wording above, this list is the source of truth
 
 **Footer.**
 - The wordmark is sized `min(11rem, 10cqw)` of the content box with a slight optical pull, replacing `clamp(3rem, 11vw, 11rem)`, which overflowed. It fits one line from 390 to 1920px.
-- From 768px the small print is a title block on an 18px line pitch, so its rows line up: contacts (email, phone, WhatsApp in white) with the © line under them; India and United States (white mono label over muted address lines); and the eight section links (Integrations between Deployment and Platform; eight fill the same four rows as seven did, so the end-of-page fit is unchanged). From 1280px one row, three columns per cell, links two across; 1024 to 1279px contacts, India and United States in four columns each with the links in one row beneath; tablet contacts and India, then United States and the links two across. On phones the contact lines sit under the button (email, then phone and WhatsApp), and India, United States and © follow the wordmark on a 16.8px pitch; the section links are left to the menu so the whole footer fits a 708px phone.
+- From 768px the small print is a title block on an 18px line pitch, so its rows line up: contacts (email, phone, WhatsApp in white) with the © line under them; the India office (white mono label over muted address lines); and the eight section links. From 1280px one row: contacts and India in the first two quarters, the links four across over the last two. 1024 to 1279px: contacts, India and the links (two across) in four columns each, one row. Tablet: contacts and India, then the links four across beneath. On phones the contact lines sit under the button (email, then phone and WhatsApp), and India and © follow the wordmark on a 16.8px pitch; the section links are left to the menu so the whole footer fits a 708px phone.
 
 **What we do.** The statement itself is the section's `h2`; each line rises over 1.2 seconds.
 
@@ -853,6 +858,7 @@ Do not block version 1 on these. Use the placeholders shown.
 16. Approve the link-preview line (section 6.12): `The industrial world is learning to think for itself.` Two alternates are kept beside it in `content/site.ts`.
 17. The WhatsApp tile (`deployment-03`) shows the WhatsApp glyph, a Meta trademark, recoloured; Meta's brand guidelines restrict altering it. The tile also appears to come from a stock site (a Pngtree WhatsApp file sat beside it in Downloads), whose licence may require attribution or a paid plan for commercial use. Confirm both before launch, or swap in an original speech-bubble icon.
 18. Integrations: every system and format in section 6.8 is a claim that it works today. Remove any that cannot be shown working in a demo, and add it back when it can (one edit in `content/site.ts`; the drawing and the count follow).
-19. Integrations: "useful from the first day" and "Running from the first day" are promises about set-up time. Keep them only if a new customer can reach a first result on day one without help from the Utopian team.
+19. Integrations: the home section now promises `Start in days` ("Ask your first question the same week"), while the `/integrations` page still says "Running from the first day" and "The engine can read the first drawing before the second system is connected". Choose one promise and align the page (not changed in the copy round, which named only the home section). Keep it only if a new customer can reach a first result in that time without help from the Utopian team.
 20. Integrations: confirm each product name against the vendor's current naming, and keep the trademark note at the foot of `/integrations`.
 21. Integrations page copy: "Nothing is posted without approval" (drafts approved by a named person, every change logged) and "Your data stays where you decide" describe the running system; confirm both (item 2 applies to the inference cloud).
+22. Copy round claims to confirm: `Search millions of parts in seconds` (Engine panel 04) and `Find any part, drawing or price in seconds` (the headline) state speed and scale; the footer offers `a two-week pilot on one part family`. Each must be true of the running system and the offer before launch.

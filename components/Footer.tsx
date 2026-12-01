@@ -87,11 +87,11 @@ const GAPS = {
   '--fg-print': gap(40, 0.15, 20),
 } as CSSProperties
 
-/** Title-block placement of the two offices (India, United States); see the title block comment */
-const OFFICE_CELL = [
-  'md:col-span-4 md:col-start-5 md:row-start-1 xl:col-span-3 xl:col-start-4',
-  'md:col-span-4 md:col-start-1 md:row-start-2 lg:col-start-9 lg:row-start-1 xl:col-span-3 xl:col-start-7',
-]
+/**
+ * Title-block placement of the office (India; the United States address was
+ * removed by the founder), beside the contacts; see the title block comment
+ */
+const OFFICE_CELL = ['md:col-span-4 md:col-start-5 md:row-start-1 xl:col-span-3 xl:col-start-4']
 
 /**
  * 09 / Start: the closing sheet. The Blueprint to metal photograph fills the
@@ -212,14 +212,13 @@ export function Footer() {
             </div>
 
             {/* Title block, set in the sheet's columns on an 18px line pitch (16.8px on phones). Cells: the
-                contact lines over the legal line, the India office, the United States
-                office (a white mono label over quiet address lines), and the section links.
-                From 1280px one row of four cells, three columns each (links two across).
-                1024 to 1279px: contacts, India and United States in four columns each,
-                the links in one row beneath. Tablet: contacts and India, then United
-                States and the links two across. Phones: the offices, then the legal
-                line; the contact lines sit under the button and the section links are
-                left to the menu, so the closing sheet fits on one screen. */}
+                contact lines over the legal line, the India office (a white mono label over
+                quiet address lines), and the section links. From 1280px one row: contacts and
+                India in the first two quarters, the links four across over the last two.
+                1024 to 1279px: contacts, India and the links (two across) in four columns
+                each. Tablet: contacts and India, then the links four across beneath. Phones:
+                the office, then the legal line; the contact lines sit under the button and
+                the section links are left to the menu, so the closing sheet fits on one screen. */}
             <div className="t-label sheet-grid mt-(--fg-print-sm) gap-y-3 leading-[1.4] text-on-dark-muted md:mt-(--fg-print) md:gap-y-6 md:leading-[1.5] lg:gap-y-5">
               <div className="col-span-full max-md:order-1 md:col-span-4 md:col-start-1 md:row-start-1 xl:col-span-3">
                 <address className="hidden not-italic md:block">
@@ -239,9 +238,9 @@ export function Footer() {
               ))}
               <nav
                 aria-label={f.linksLabel}
-                className="hidden md:col-span-4 md:col-start-5 md:row-start-2 md:block lg:col-span-full lg:col-start-1 xl:col-span-3 xl:col-start-10 xl:row-start-1"
+                className="hidden md:col-span-full md:col-start-1 md:row-start-2 md:block lg:col-span-4 lg:col-start-9 lg:row-start-1 xl:col-span-6 xl:col-start-7"
               >
-                <ul className="grid grid-cols-2 gap-x-[var(--gutter)] lg:flex lg:justify-between lg:gap-x-5 xl:grid xl:gap-x-[var(--gutter)]">
+                <ul className="grid grid-cols-2 gap-x-[var(--gutter)] md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
                   {f.links.map((l) => (
                     <li key={l.href} className="whitespace-nowrap">
                       {/* `/#id` from the detail page, an in-page jump on the home page */}

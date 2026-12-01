@@ -50,6 +50,8 @@ export type EngineVisual =
 export type EnginePanel = {
   number: string
   tag: string
+  /** A small outlined label beside the tag, naming who the panel speaks to when it is not the page's usual reader */
+  audience?: string
   title: string
   body: string
   visual: EngineVisual
@@ -87,13 +89,15 @@ const enginePanels: readonly EnginePanel[] = [
     number: '04',
     tag: 'Procurement',
     title: 'Buy with evidence.',
-    body: 'Find every similar part you have bought before, what you paid and from whom. Set a benchmark before the enquiry goes out, compare supplier quotations on equal terms, and consolidate parts that differ only in name.',
+    body: 'Search millions of parts in seconds. Find every similar part you have bought before, what you paid and from whom. Set a benchmark before the enquiry goes out, compare supplier quotations on equal terms, and consolidate parts that differ only in name.',
     visual: { kind: 'pair', drawings: ['drawing-01', 'drawing-04'] },
     alt: 'Two flange drawings side by side for comparison',
   },
   {
     number: '05',
     tag: 'Estimation and quotation',
+    // Founder: the rest of the page speaks to manufacturers who design products; this panel is for their suppliers
+    audience: 'For suppliers',
     title: 'Estimate and quote from your own history.',
     body: 'A new enquiry is matched against past jobs with similar geometry, material and process. Estimators start from real costs and real routings, and the quotation goes out while the customer is still deciding.',
     visual: { kind: 'cost', drawing: 'drawing-04' },
@@ -307,7 +311,9 @@ export const site = {
   },
 
   hero: {
-    name: 'Utopian Autonomy',
+    /** The page's h1 (founder: make the promise the headline) */
+    headline: 'Find any part, drawing or price in seconds.',
+    /** The small line above the headline */
     tagline: 'Intelligence for the industrial world.',
     // Alternates under consideration (CLAUDE.md section 12, item 6):
     // 'Engineering intelligence for manufacturers.'
@@ -339,7 +345,7 @@ export const site = {
     id: 'what-we-do',
     label: { index: '01', text: 'What we do' } as SectionLabelData,
     statement:
-      'Utopian Autonomy reads your engineering drawings and manufacturing records, and turns them into faster quotations, better buying decisions and a lower cost of production.',
+      'Utopian Autonomy reads your engineering drawings and manufacturing records, finds any part in seconds, ends the retyping, and turns them into better buying decisions, faster quotations and a lower cost of production.',
   },
 
   // New section requested by the founder: exploded, scroll-driven view of the
@@ -376,10 +382,10 @@ export const site = {
       {
         key: 'semantic',
         number: '02',
-        tag: 'Layer 02 / Semantic understanding',
-        planeLabel: 'Semantic understanding',
+        tag: 'Layer 02 / Read and connect',
+        planeLabel: 'Read and connect',
         title: 'Read for meaning, not for characters.',
-        body: 'The engine reads each document the way an experienced engineer would. A diameter is understood as a diameter, a tolerance as a limit on a feature, a call-out as a material and a finish. Every value is bound to the feature it describes, and every feature to its part, revision, supplier and cost.',
+        body: 'The engine reads each document the way an experienced engineer would. A diameter is understood as a diameter, a tolerance as a limit on a feature, a call-out as a material and a finish. Every part is linked to where it is used, similar parts, its revisions, suppliers, prices paid and quality history.',
         specs: [
           { k: 'Reads', v: 'Geometry, dimensions, tolerances, material, finish, notes, revision history' },
           { k: 'Links', v: 'Part, revision, supplier, cost, quality history' },
@@ -392,7 +398,7 @@ export const site = {
         tag: 'Layer 03 / Agents',
         planeLabel: 'Agents',
         title: 'Agents that coordinate across functions.',
-        body: 'Specialised agents for procurement, estimation, engineering and production work from the same structured record. One finds every similar part bought before and what was paid. Another prices a new enquiry from past jobs and routings. Another checks a design against its rework history. Each passes its findings to the next, and every answer carries its evidence.',
+        body: 'Specialised agents for procurement, estimation, engineering and production work from the same structured record. One finds every similar part bought before and what was paid. Another prices a new enquiry from past jobs and routings. Another fills part masters, BOM lines and quotation sheets, for a person to approve. Each passes its findings to the next, and every answer carries its evidence.',
         specs: [
           { k: 'Agents', v: 'Procurement, estimation, engineering, production' },
           { k: 'Record', v: 'One part history shared by every function' },
@@ -405,7 +411,7 @@ export const site = {
         tag: 'Layer 04 / Value',
         planeLabel: 'Value',
         title: 'Decisions that show up in the margin.',
-        body: 'Quotations leave while the customer is still deciding. Parts are bought against a benchmark, not a guess. Known causes of rejection and rework are designed out before release. The same team quotes more, buys better and builds for less, and every decision is recorded so the next one starts further ahead.',
+        body: 'Parts are bought against a benchmark, not a guess. A proven part is reused before a new one is drawn. Quotations leave while the customer is still deciding. The same team quotes more, buys better and builds for less, and every decision is recorded so the next one starts further ahead.',
         specs: [
           { k: 'Outcomes', v: 'Faster quotations, better buying decisions, lower cost of production' },
           { k: 'Return', v: 'Protected margin and more revenue from the same team' },
@@ -468,15 +474,15 @@ export const site = {
       },
       {
         number: '03',
-        title: 'Structure',
+        title: 'Link',
         icon: 'structure' as const,
-        body: 'What was locked inside files becomes structured, searchable part data, with each part linked to its cost, supplier and quality history.',
+        body: 'Every part is linked to where it is used, what is similar, who supplied it and what it cost.',
       },
       {
         number: '04',
-        title: 'Decide',
+        title: 'Find and automate',
         icon: 'decide' as const,
-        body: 'Procurement, estimation, engineering and production ask their questions and get answers with the evidence attached.',
+        body: 'Ask in plain words and get the answer in seconds, with the evidence. Routine data entry is done for you.',
       },
       {
         number: '05',
@@ -615,22 +621,22 @@ export const site = {
     label: { index: '07', text: 'Integrations' } as SectionLabelData,
     heading: 'Works with the systems you already run.',
     subline:
-      'No migration and no rebuild. The engine reads from your existing systems, hands its results back to them, and is useful from the first day.',
+      'Nothing to replace and nothing to move. We read from your PLM, ERP and folders, and write the results back.',
     points: [
       {
         number: '01',
-        title: 'Fits in',
-        body: 'Your teams keep their screens. Answers arrive in the ERP, in Excel, by email or on WhatsApp.',
+        title: 'No new screens',
+        body: 'Your team keeps working in the ERP, Excel, email or WhatsApp. Answers show up there.',
       },
       {
         number: '02',
-        title: 'Adds to what you own',
-        body: 'Your ERP, PLM and procurement systems hold better data once the engine has read your drawings.',
+        title: 'Better data in your systems',
+        body: 'Details read from drawings are written back, so part records are complete and correct.',
       },
       {
         number: '03',
-        title: 'Quick to start',
-        body: 'Point it at your drawings, connect your ERP, ask the first question.',
+        title: 'Start in days',
+        body: 'Share a folder of drawings and a purchase export. Ask your first question the same week.',
       },
     ],
     /** To the detail page */
@@ -850,7 +856,7 @@ export const site = {
     id: 'contact',
     label: { index: '09', text: 'Start' } as SectionLabelData,
     statement: 'Start with one drawing.',
-    body: 'Send us one drawing you find difficult. We will show you what the engine reads in it.',
+    body: 'Send us one difficult drawing, or start a two-week pilot on one part family. We will show you what the engine finds.',
     /** The same booking link as the nav's button: the founder's Calendly, in a new tab */
     cta: { label: 'Book a demo', href: BOOKING_URL },
     /** Contact lines: mailto, tel and WhatsApp links (WhatsApp opens in a new tab) */
@@ -860,7 +866,6 @@ export const site = {
     /** Offices, set like cells of a title block: a mono label, then the address lines */
     offices: [
       { label: 'India', lines: ['Office 14-L, 6th Floor', 'Navjivan Commercial Premises', 'Mumbai Central, Mumbai 400008'] },
-      { label: 'United States', lines: ['Cerebral Valley', 'San Francisco, CA 94102'] },
     ],
     visual: {
       key: 'footer-01' as ImageKey,

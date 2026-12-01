@@ -19,14 +19,19 @@ const ENTER_DELAY = 0.12
 export function PanelHead({ panel, showNumber = false }: { panel: EnginePanel; showNumber?: boolean }) {
   return (
     <>
-      <p className="t-label text-on-dark-muted">
-        {showNumber ? (
-          <>
-            <span className="t-numeral text-on-dark">{panel.number}</span>
-            <span className="mx-2">/</span>
-          </>
-        ) : null}
-        {panel.tag}
+      {/* Who the panel speaks to, when it is not the page's usual reader, follows the tag as a small
+          outlined label; it wraps as one piece, onto the content edge, where the line is too short */}
+      <p className="t-label flex flex-wrap items-baseline gap-x-3 gap-y-2 text-on-dark-muted">
+        <span>
+          {showNumber ? (
+            <>
+              <span className="t-numeral text-on-dark">{panel.number}</span>
+              <span className="mx-2">/</span>
+            </>
+          ) : null}
+          {panel.tag}
+        </span>
+        {panel.audience ? <span className="whitespace-nowrap border border-white/40 px-1.5 py-px text-on-dark">{panel.audience}</span> : null}
       </p>
       <h3 className="t-heading mt-5 text-on-dark">{panel.title}</h3>
     </>
