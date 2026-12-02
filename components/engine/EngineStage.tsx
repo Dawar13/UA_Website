@@ -1,11 +1,12 @@
 'use client'
 
 import { m, useMotionValueEvent, useScroll } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { EASE_IN_OUT, EASE_OUT, T_BASE } from '@/components/Reveal'
 import { site } from '@/content/site'
 import { StageText } from './EngineText'
 import { StageVisual } from './EngineVisual'
+import { StageProgressContext } from './stageProgress'
 
 // Pinned scroll controller (CLAUDE.md 6.5). The stage is PANELS x 90vh tall
 // with a sticky, full-height inner container. Scroll progress through the
@@ -40,6 +41,8 @@ export function EngineStage() {
   const { scrollYProgress } = useScroll({ target: stage, offset: ['start start', 'end end'] })
   const [active, setActive] = useState(0)
   const activeRef = useRef(0)
+  // Shared with visuals that follow the scroll within their panel (panel 07)
+  const stageProgress = useMemo(() => ({ progress: scrollYProgress, panels: PANELS, dwell: END_DWELL }), [scrollYProgress])
 
   const select = (p: number) => {
     const i = indexFor(p)
@@ -75,6 +78,7 @@ export function EngineStage() {
   }, [])
 
   return (
+    <StageProgressContext.Provider value={stageProgress}>
     <div
       ref={stage}
       data-engine-stage
@@ -118,6 +122,7 @@ export function EngineStage() {
         </div>
       </div>
     </div>
+    </StageProgressContext.Provider>
   )
 }
 

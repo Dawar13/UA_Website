@@ -20,22 +20,22 @@ import { FRAME_H, type Rect } from '../geometry'
 export const PERSPECTIVE = 1.0
 
 /** Where the sheets come to rest: centre (frame units), scale, and the two tilts in degrees */
-export const POSE = { cx: 0.22, cy: 0.37, scale: 0.39, ry: -38, rx: 6 }
+// Founder: no tilt; the sheet only shrinks and the stack appears behind it
+export const POSE = { cx: 0.23, cy: 0.37, scale: 0.42, ry: 0, rx: 0 }
 
 /** Sheets in the stack behind the front one */
 export const BEHIND = 4
 
 /**
- * Each sheet behind the front one steps back by this much: up and to the left
- * in the sheet's own plane, and back in depth, which draws it towards the
- * frame's centre, so the edges of the stack show above and to the right of
- * the front sheet. Frame widths, before the pose's scale.
+ * Each sheet behind the front one steps up and to the right by this much, so
+ * the edges of the stack show above and to the right of the front sheet, like
+ * a folder of drawings. Frame widths, before the pose's scale.
  */
-export const STEP = { x: -0.085, y: -0.06, z: -0.11 } as const
+export const STEP = { x: 0.03, y: -0.035, z: 0 } as const
 
 /** The icons: centre x and width in frame widths; `anchor` is where the connector meets them, as a share of their height */
-export const DATABASE = { image: 'icon-database' as ImageKey, cx: 0.562, w: 0.112, anchor: 0.5 }
-export const MONITOR = { image: 'icon-monitor' as ImageKey, cx: 0.83, w: 0.19, anchor: 0.42 }
+export const DATABASE = { image: 'icon-database' as ImageKey, cx: 0.63, w: 0.11, anchor: 0.5 }
+export const MONITOR = { image: 'icon-monitor' as ImageKey, cx: 0.865, w: 0.17, anchor: 0.42 }
 
 /** Clear gap between a connector's end marker and what it joins, in frame widths */
 export const PORT_GAP = 0.018

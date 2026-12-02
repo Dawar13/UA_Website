@@ -1,35 +1,40 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useScroll } from 'motion/react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Picture } from '@/components/Picture'
-import { T_BASE } from '@/components/Reveal'
 import { site, type DrawingKey } from '@/content/site'
 import { useReducedMotion } from '@/lib/useReducedMotion'
 import { BEHIND, DATABASE, MONITOR, PERSPECTIVE, POSE, archiveLayout, sheetTransform, stepOffset } from './archive/geometry'
 import { FRAME_H, SHEET, aspectOf, contain, detailRect, flip, rectStyle } from './geometry'
+import { StageProgressContext, panelProgress } from './stageProgress'
 
 /**
  * Engine panel 07 (founder): "Carry what the shop floor learns back to the drawing."
  *
  * Starts as the panel always looked: the detail of the flange section filling
- * the frame, flat. Then, in about 1.2 seconds:
- *  - the detail draws back into its whole sheet, which shrinks and tilts in
- *    perspective (its left edge into the screen, its right edge out);
+ * the frame, flat. Then, as the visitor scrolls through the panel (founder:
+ * "a scroll animation", no tilt):
+ *  - the detail draws back into its whole sheet, which shrinks, flat;
  *  - four more sheets step out from behind it, a stack of the archive (plain
  *    sheets with a drawing border: once stacked only a strip of each shows,
  *    inside its paper margin, so drawings there would cost a decode and a
  *    raster each for nothing seen);
  *  - the parts database lands to the right and a hairline draws from the stack
- *    to it, then the shop floor's dashboard lands beyond it, wired the same way;
- *  - a pulse runs back from the dashboard through the database to the drawings.
+ *    to it, then the analytics dashboard lands beyond it, wired the same way;
+ *  - a pulse runs back from the analytics through the database to the drawings.
  *
- * One timeline of Web Animations (transform and opacity, plus the connectors'
- * stroke drawing), so the sheets move on the compositor and nothing re-renders
- * while it plays. It replays each time the panel is entered and resets once
- * the panel has dissolved away. Reduced motion shows the composed end at once;
- * without JavaScript the flat detail stays.
+ * One timeline of paused Web Animations (transform and opacity, plus the
+ * connectors' stroke drawing), seeked by scroll: in the pinned stage by the
+ * stage's progress within this panel, in the stacked list (phones) by the
+ * frame's own way into view. Nothing re-renders while scrolling, and scrolling
+ * back runs it backwards. Reduced motion shows the composed end; without
+ * JavaScript the flat detail stays.
  */
 export type ArchiveVisualProps = { drawing: DrawingKey; focus: [number, number]; zoom: number; play: boolean }
+
+/** This panel's place in the stage, for its share of the scroll */
+const PANEL_INDEX = site.engine.panels.findIndex((p) => p.visual.kind === 'archive')
 
 const { labels } = site.engine.archive
 const LAYOUT = archiveLayout(BEHIND)
@@ -44,11 +49,11 @@ const SHEET_TINT = 0.09
 /** The sheets are laid out at frame size and scaled by the pose: this border is a 1px hairline once posed */
 const SHEET_LINE = `${+(1 / POSE.scale).toFixed(3)}px`
 
-/* Timeline, in ms from the moment the panel becomes active */
+/* Timeline, in ms of a notional clock that the scroll drives */
 const EASE_IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)'
 const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)'
-/** The incoming layer dissolves over 400ms; the move starts once it is mostly in */
-const TILT = { at: 160, dur: 380 }
+/** The incoming layer dissolves first; the sheet then shrinks */
+const SHRINK = { at: 160, dur: 380 }
 const SHEETS = { at: 420, stagger: 50, dur: 280 }
 const DB = { at: 500, dur: 300 }
 const LINK_1 = { at: 580, dur: 220 }
@@ -59,20 +64,22 @@ const MARK = 140
 const PULSE = { at: 920, leg: 140 }
 const PULSE_LEN = 12
 const LAND_Y = 10
-/** Reset once the layer has dissolved away, so nothing changes under the incoming panel */
-const RESET_MS = T_BASE * 1000 + 50
+/** The clock's full length */
+const TOTAL = PULSE.at + 2 * PULSE.leg
+/** The composition completes this far through the panel's scroll, then holds */
+const COMPLETE_AT = 0.8
 
 type Size = { w: number; h: number }
 
 const point = (x: number, y: number) => ({ left: `${x * 100}%`, top: `${(y / FRAME_H) * 100}%` })
 
-export function ArchiveVisual({ drawing, focus, zoom, play }: ArchiveVisualProps) {
+export function ArchiveVisual({ drawing, focus, zoom }: ArchiveVisualProps) {
   const reduced = useReducedMotion()
   const root = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size | null>(null)
-  const anims = useRef<Animation[]>([])
-  const running = useRef(false)
-  const resetTimer = useRef(0)
+  const stage = useContext(StageProgressContext)
+  // Outside the pinned stage (the stacked list): from the frame's top entering the viewport to its centre reaching the middle
+  const { scrollYProgress: own } = useScroll({ target: root, offset: ['start end', 'center center'] })
 
   const aspect = aspectOf(drawing)
   const detail = detailRect(aspect, focus, zoom)
@@ -114,41 +121,27 @@ export function ArchiveVisual({ drawing, focus, zoom, play }: ArchiveVisualProps
   useEffect(() => {
     const el = root.current
     if (!el || !size) return
-    const cancel = () => {
-      anims.current.forEach((a) => a.cancel())
-      anims.current = []
-      running.current = false
+    const anims = timeline(el, { pull, instant: false })
+    anims.forEach((a) => a.pause())
+    const seek = (u: number) => {
+      const t = Math.min(1, Math.max(0, u)) * TOTAL
+      anims.forEach((a) => (a.currentTime = t))
     }
     if (reduced) {
-      cancel()
-      anims.current = timeline(el, { pull, instant: true })
-      running.current = true
-      return
+      seek(1)
+      return () => anims.forEach((a) => a.cancel())
     }
-    if (play) {
-      window.clearTimeout(resetTimer.current)
-      // Re-entered before the reset: it is already composed, so it stays
-      if (!running.current) {
-        anims.current = timeline(el, { pull, instant: false })
-        running.current = true
-      }
-      return
-    }
-    if (running.current) {
-      window.clearTimeout(resetTimer.current)
-      resetTimer.current = window.setTimeout(cancel, RESET_MS)
+    const source = stage ? stage.progress : own
+    const toU = (p: number) => (stage ? panelProgress(stage, p, PANEL_INDEX) : p) / COMPLETE_AT
+    seek(toU(source.get()))
+    const off = source.on('change', (p) => seek(toU(p)))
+    return () => {
+      off()
+      anims.forEach((a) => a.cancel())
     }
     // pull is derived from props that never change for a panel
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play, reduced, size])
-
-  useEffect(
-    () => () => {
-      window.clearTimeout(resetTimer.current)
-      anims.current.forEach((a) => a.cancel())
-    },
-    [],
-  )
+  }, [reduced, size, stage, own])
 
   return (
     // Not pointer-events: none, so the white sheets (data-surface="light") take the blue cursor
@@ -272,13 +265,13 @@ function timeline(el: HTMLElement, { pull, instant }: Run): Animation[] {
     )
   }
 
-  // The detail draws back into its whole sheet while the sheet shrinks and tilts
-  add('front', [{ transform: sheetTransform(false) }, { transform: sheetTransform(true) }], TILT.at, TILT.dur)
+  // The detail draws back into its whole sheet while the sheet shrinks
+  add('front', [{ transform: sheetTransform(false) }, { transform: sheetTransform(true) }], SHRINK.at, SHRINK.dur)
   add(
     'detail',
     [{ transform: 'translate(0%, 0%) scale(1)' }, { transform: `translate(${pull.x}, ${pull.y}) scale(${pull.scale})` }],
-    TILT.at,
-    TILT.dur,
+    SHRINK.at,
+    SHRINK.dur,
   )
 
   // The stack steps out from behind it, nearest sheet first
@@ -316,7 +309,7 @@ function timeline(el: HTMLElement, { pull, instant }: Run): Animation[] {
   add('link-2', draw, LINK_2.at, LINK_2.dur)
   add('mark-2-1', show, LINK_2.at + LINK_2.dur - 40, MARK, EASE_OUT)
 
-  // A pulse runs back from the shop floor, through the database, to the drawings
+  // A pulse runs back from the analytics, through the database, to the drawings
   if (!instant) {
     ;[2, 1].forEach((n, i) => {
       const target = q(`pulse-${n}`)

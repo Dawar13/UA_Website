@@ -145,7 +145,7 @@ const enginePanels: readonly EnginePanel[] = [
     title: 'Carry what the shop floor learns back to the drawing.',
     body: 'Defects, deviations and process changes are linked to the parts and features they came from. The next process plan starts from what the last one learned.',
     visual: { kind: 'archive', drawing: 'drawing-01', focus: [0.72, 0.39], zoom: 2.35 },
-    alt: 'The close view of the flange section draws back into its drawing, which tilts onto a stack of drawings. The stack is wired to a parts database and the database to a shop floor dashboard, and data flows from the shop floor back to the drawings.',
+    alt: 'The close view of the flange section draws back into its drawing, which shrinks onto a stack of drawings. The stack is wired to a parts database and the database to an analytics dashboard, and data flows from the analytics back to the drawings.',
   },
   {
     number: '08',
@@ -592,7 +592,7 @@ export const site = {
      * icons, shown where the frame is wide enough for them (components/engine/ArchiveVisual.tsx).
      */
     archive: {
-      labels: { stack: 'Drawings', database: 'Parts data', monitor: 'Shop floor' },
+      labels: { stack: 'Drawings', database: 'Parts data', monitor: 'Analytics' },
     },
     railLabel: 'Panels',
   },

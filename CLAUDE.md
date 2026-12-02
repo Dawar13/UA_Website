@@ -47,7 +47,7 @@ This is version 1. One home page of ten sections, plus one detail page (`/integr
 - The United States office is removed from the footer (section 6.10).
 
 **Founder changes, motion round** (same rule):
-- Engine: panel 02's grid builds faster; panel 03's annotation is a fast highlighter sweep, not a cursor clicking; panel 04's connector matches three features across the two flanges; panel 07 is a new animation that tilts the drawing onto a stack and wires it to the parts database and the shop floor's dashboard (section 6.5).
+- Engine: panel 02's grid builds faster; panel 03's annotation is a fast highlighter sweep, not a cursor clicking; panel 04's connector matches three features across the two flanges; panel 07 is a new scroll-driven animation that shrinks the drawing onto a stack and wires it to the parts database and an analytics dashboard (section 6.5).
 - Sections 07 (Integrations) and 08 (Platform) draw in very fast, and the Platform diagram's text is a step bolder, like the Integrations schematic (sections 6.8 and 6.9).
 - On white, the cursor is the normal arrow and hand in signal blue (section 5.7).
 
@@ -146,8 +146,9 @@ components/
     AnnotationOverlay.tsx  animated cursor and highlights
     EngineText.tsx       right pane
     PairMatch.tsx        panel 04's feature-matching connector
-    ArchiveVisual.tsx    panel 07's tilt, stack, database and dashboard animation
-    archive/geometry.ts  its pose, perspective and placements
+    ArchiveVisual.tsx    panel 07's scroll-driven stack, database and analytics animation
+    archive/geometry.ts  its pose and placements
+    stageProgress.ts     the pinned stage's scroll progress, shared with panel visuals
   Deployment.tsx
   integrations/
     IntegrationsSection.tsx  07 Integrations: text and the schematic
@@ -448,21 +449,21 @@ This is the centre of the site and the hardest part to get right.
 | 04 | Buy with evidence. | Search millions of parts in seconds. Find every similar part you have bought before, what you paid and from whom. Set a benchmark before the enquiry goes out, compare supplier quotations on equal terms, and consolidate parts that differ only in name. | Placeholder: two similar drawings side by side. |
 | 05 | Estimate and quote from your own history. (`For suppliers`) | A new enquiry is matched against past jobs with similar geometry, material and process. Estimators start from real costs and real routings, and the quotation goes out while the customer is still deciding. | Placeholder: one drawing with a cost breakdown strip beneath. |
 | 06 | Stop paying for the same mistake twice. | Reuse a proven design before drawing a new one. See which features caused rejection, rework or cost overruns on similar parts, before the drawing is released. | Placeholder: one drawing. |
-| 07 | Carry what the shop floor learns back to the drawing. | Defects, deviations and process changes are linked to the parts and features they came from. The next process plan starts from what the last one learned. | The section detail tilts back onto a stack of drawings, wired to the parts database and the shop floor's dashboard. |
+| 07 | Carry what the shop floor learns back to the drawing. | Defects, deviations and process changes are linked to the parts and features they came from. The next process plan starts from what the last one learned. | The section detail shrinks onto a stack of drawings, wired to the parts database and an analytics dashboard, following the scroll. |
 | 08 | For every industry that builds from drawings. | Machinery and capital equipment, automotive and electric vehicles, aerospace and defence, electronics, energy and heavy engineering. If the work begins with a drawing, the engine applies. | Blueprint image (white lines on blue). |
 
 **Visuals now use the founder's drawings** (keys in `content/site.ts`): 01 `drawing-01` flange assembly; 02 grid of `drawing-01`, `drawing-02`, `drawing-05` (the bucket assembly's first sheet) and `drawing-04`, with `drawing-01` top-left for the shared transition; 03 annotation on `drawing-02` (the scan-like transmission layout); 04 pair `drawing-01` and `drawing-04` (two flanges); 05 `drawing-04` (it carries a bill of materials) with the cost strip, proportions only and no figures; 06 `drawing-06` (the bucket assembly's second sheet: sections through the hinge pins and an isometric view, a proven design); 07 a detail crop of `drawing-01`'s section view; 08 `blueprint`, generated from `drawing-02` as white linework on `--blue-deep`.
 
 **Panel 04: matching connector (`PairMatch.tsx`).** Founder, motion round: "more cool and detailed" than the plain bracket. Three features are measured off the real image files and marked on both flanges: the outer diameter, the bolt circle and the bore. A `--blue-signal` hairline traces each circle from a 5px blue square marker; orthogonal leaders run from the markers into a central node of three cells labelled `PCD`, `BORE` and `OD` (`site.engine.match`; no figures); then a short 3px dash runs each leader into the node from both drawings at once, and as it arrives that cell's ports fill and the cell is outlined in blue. Node at 40ms, circles from 60ms (340ms each, 45ms apart), leaders from 220ms (300ms), dashes from 500ms (260ms), the last cell matched at about 0.95s. Side by side the node sits under the gap between the sheets; on phones it sits in a band between the stacked sheets (frame 296 by 447 at 360). Reduced motion and no JavaScript: the finished state.
 
-**Panel 07: from the shop floor to the drawing (`ArchiveVisual.tsx`).** Founder, motion round: the drawing "bends as if a part is into the screen and a part is out", a stack of drawings appears behind it "like a folder", and it is "connected to the database". On a `--blue-deep` frame, one Web Animations timeline (transform and opacity, the connectors' stroke drawing), measured from the panel becoming active:
-- 0 to 160ms: the flat detail crop, exactly as before, while the layer dissolves in.
-- 160 to 540ms: the sheet pulls back to the whole flange sheet, shrinks to 0.39 and tilts (`rotateY(-38deg) rotateX(6deg)`, perspective 100cqw), its left edge into the screen and its right out, settling on the left.
-- From 420ms, 50ms apart (280ms each): four plain sheets with a drawing border step out behind it, each further back tinted a little more blue. Drawings on them would show only a strip inside the margin and made the tilt drop frames.
-- 500 to 800ms: the parts database icon lands, and a hairline with 5px white square ends draws to it from the stack (580 to 800ms). 640 to 940ms: the shop floor's dashboard (the monitor icon) lands beyond it, wired the same way (720 to 920ms).
-- 920 to 1200ms: a 12 by 3px white pulse runs from the dashboard to the database, then on to the drawings: what the shop floor learns goes back to the drawing.
-- Small mono captions, `DRAWINGS`, `PARTS DATA`, `SHOP FLOOR` (`site.engine.archive.labels`), sit under the row where the frame is at least 440px wide.
-- It replays on each entry and resets 450ms after the panel is left, once the next layer covers it; reduced motion shows the composition at once, no JavaScript the flat crop. The drawing and the icons are fetched and decoded when the section is within 150% of the viewport. No glowing cells over it (it moves under the pointer).
+**Panel 07: from the shop floor to the drawing (`ArchiveVisual.tsx`).** Founder, motion round: a stack of drawings appears behind the drawing "like a folder" and it is "connected to the database"; then (founder, later) no tilt, the sheet "just shrinks", the dashboard is analytics rather than "shop floor", and the whole panel is a scroll animation, not a standalone one. On a `--blue-deep` frame, one timeline of paused Web Animations (transform and opacity, the connectors' stroke drawing) seeked by scroll: in the pinned stage by the stage's progress within panel 07 (`StageProgressContext` and `panelProgress` in `stageProgress.ts`, provided by `EngineStage`), complete at 80% of the panel and held; in the stacked list (phones) by the frame's way into view, complete as its centre reaches the middle of the screen. Scrolling back runs it backwards. In order along the scroll:
+- the flat detail crop, exactly as before;
+- the detail pulls back to the whole flange sheet, which shrinks flat to 0.42 of the frame, on the left (no tilt);
+- four plain sheets with a drawing border step out behind it, up and to the right like a folder of drawings, each further back tinted a little more blue (drawings on them would show only a strip inside the margin);
+- the parts database icon lands, a hairline with 5px white square ends draws to it from the stack, then the analytics dashboard (the monitor icon) lands beyond it, wired the same way;
+- a 12 by 3px white pulse runs from the analytics to the database, then on to the drawings: what is learned goes back to the drawing.
+- Small mono captions, `DRAWINGS`, `PARTS DATA`, `ANALYTICS` (`site.engine.archive.labels`), sit under the row where the frame is at least 440px wide.
+- Reduced motion shows the composition at once; no JavaScript the flat crop. The drawing and the icons are fetched and decoded when the section is within 150% of the viewport. No glowing cells over it.
 
 Each panel also carries a mono tag above its title: panels 01 to 03 `THE ENGINE`, 04 `PROCUREMENT`, 05 `ESTIMATION AND QUOTATION`, 06 `COST AND REWORK`, 07 `PROCESS`, 08 `INDUSTRIES`. Panel 05 also carries a small outlined label, `FOR SUPPLIERS` (`audience` in `content/site.ts`; founder, copy round), so it is clear the rest of the page speaks to manufacturers who design products; it follows the tag and drops whole onto its own line where the line is too short.
 
