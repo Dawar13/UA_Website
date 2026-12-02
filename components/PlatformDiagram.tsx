@@ -1,9 +1,10 @@
 'use client'
 
-import { m, useInView, type Variants } from 'motion/react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { m, type Variants } from 'motion/react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { entranceProps, useEntrance } from '@/lib/useEntrance'
 import { SvgGlowCells } from './glow/GlowCells'
-import { JS_PENDING, JsPendingStyle, failsafeFired } from './JsPending'
+import { JS_PENDING, JsPendingStyle } from './JsPending'
 import { EASE_IN_OUT, EASE_OUT } from './Reveal'
 
 export type PlatformDiagramProps = {
@@ -26,6 +27,12 @@ export type PlatformDiagramProps = {
 // ---------------------------------------------------------------------------
 
 const FS = 12 // node labels, IBM Plex Mono
+// Weights (founder: "slightly more bold, like section 7", the integration
+// schematic's hierarchy): band titles and the delivery label 600, node labels,
+// stations, the return note and the engine's numerals 500, its verbs 600.
+// Plex Mono keeps one advance at every weight, so nothing re-flows.
+const W_TITLE = 600
+const W_LABEL = 500
 const ADV = FS * 0.6 // Plex Mono advance width
 const TRACK = FS * 0.08 // label tracking, as t-label
 const LEAD = 14 // two-line node labels
@@ -65,8 +72,8 @@ function wrap(label: string, width: number): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// Timeline, in seconds at the original pace (about 2.3s in all; played at
-// PACE, so about 1.2s), shared by both orientations:
+// Timeline, in seconds at the original pace (about 2.35s in all; played at
+// PACE, so about 0.65s), shared by both orientations:
 // inputs reveal, connectors draw towards the engine, the engine fills,
 // connectors continue to the outcomes, outcomes reveal, then the return line
 // draws back to the inputs.
@@ -89,7 +96,7 @@ const TL = {
   outcomeStep: 0.04, // five outcomes have all started before the return line
   returnLine: 1.8,
   returnLabel: 1.95,
-  delivered: 2.0,
+  delivered: 1.85, // the delivery strip lands with the return line
 }
 
 type C = { d: number; t?: number }
@@ -97,10 +104,11 @@ type C = { d: number; t?: number }
 /**
  * Playback pace. Every delay and duration in the timeline above (and in each
  * element's `custom`) is written at the original 2.3s pace and multiplied by
- * this, so the whole drawing speeds up evenly. At 0.5 it completes in about
- * 1.2s, quick enough that a fast scroll never leaves it half drawn (founder).
+ * this, so the whole drawing speeds up evenly. At 0.28 it completes in about
+ * 0.65s (founder: "very fast"; 0.5 and 1.2s before), so a fast scroll never
+ * leaves it half drawn.
  */
-const PACE = 0.5
+const PACE = 0.28
 
 const fade: Variants = {
   hidden: { opacity: 0 },
@@ -142,50 +150,39 @@ const growX: Variants = {
 }
 
 /**
- * pending: the browser's first render. The server's drawing (static, and hidden
- *          by JS_PENDING) is kept exactly as it is but not hydrated, because it
- *          is replaced as soon as hydration settles; hydrating it as well would
- *          build every animated element twice.
- * static:  server render, reduced motion, or the safety net already fired:
- *          everything in its final state
- * armed:   waiting off screen, everything hidden
- * play:    the timeline runs once
+ * Play state (lib/useEntrance, shared with the integration schematic). In
+ * `pending`, the browser's first render, the server's drawing (static, and
+ * hidden by JS_PENDING) is kept exactly as it is but not hydrated, because it
+ * is replaced as soon as hydration settles; hydrating it as well would build
+ * every animated element twice.
  */
-type Mode = 'pending' | 'static' | 'armed' | 'play'
-
 const KEEP_SERVER_MARKUP = { __html: '' }
 
 /** Measured width, play state and refs shared by both orientations. */
-function useDiagram(defaultW: number, minW: number, amount: number) {
+function useDiagram(defaultW: number, minW: number) {
   const outer = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [W, setW] = useState(defaultW)
-  const [mode, setMode] = useState<Mode>(() => (typeof window === 'undefined' ? 'static' : 'pending'))
-  const [ready, setReady] = useState(false)
-  const inView = useInView(outer, { once: true, amount })
+  const { mode, ready, controls, relayout } = useEntrance(outer, box)
 
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
-    const measure = () => setW(Math.max(minW, Math.round(el.getBoundingClientRect().width)))
+    let last = 0
+    const measure = () => {
+      const w = Math.max(minW, Math.round(el.getBoundingClientRect().width))
+      if (w === last) return
+      if (last) relayout()
+      last = w
+      setW(w)
+    }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [minW])
+  }, [minW, relayout])
 
-  useEffect(() => {
-    // Stay static for reduced motion, or if the CSS safety net already showed the diagram
-    const shown = box.current ? failsafeFired(box.current) : false
-    setMode(!shown && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'armed' : 'static')
-    setReady(true)
-  }, [])
-
-  useEffect(() => {
-    if (inView && mode === 'armed') setMode('play')
-  }, [inView, mode])
-
-  return { outer, box, W, mode, ready }
+  return { outer, box, W, mode, ready, controls }
 }
 
 /** The wrapper, the JS_PENDING handling and the pending/live swap, shared by both orientations. */
@@ -198,7 +195,8 @@ function DiagramShell({
   svgProps: Record<string, unknown>
   children: ReactNode
 }) {
-  const { outer, box, mode, ready } = d
+  const { outer, box, mode, ready, controls } = d
+  const e = entranceProps(mode, controls)
   return (
     <div ref={outer} className="relative">
       <div ref={box} className={`relative ${ready ? '' : JS_PENDING}`}>
@@ -207,12 +205,7 @@ function DiagramShell({
           // React leaves the children of an element rendered with dangerouslySetInnerHTML untouched
           <svg {...svgProps} dangerouslySetInnerHTML={KEEP_SERVER_MARKUP} suppressHydrationWarning />
         ) : (
-          <m.svg
-            key={mode === 'static' ? 'static' : 'live'}
-            {...svgProps}
-            initial={mode === 'static' ? false : 'hidden'}
-            animate={mode === 'armed' ? 'hidden' : 'show'}
-          >
+          <m.svg key={e.key} {...svgProps} initial={e.initial} animate={e.animate}>
             {children}
           </m.svg>
         )}
@@ -272,7 +265,7 @@ function layout(W: number, nIn: number, nOut: number) {
 }
 
 export function PlatformDiagram(p: PlatformDiagramProps) {
-  const d = useDiagram(DEFAULT_W, MIN_W, 0.15)
+  const d = useDiagram(DEFAULT_W, MIN_W)
   const { W } = d
   const maskId = `ret${useId().replace(/[^a-zA-Z0-9]/g, '')}`
 
@@ -318,7 +311,7 @@ export function PlatformDiagram(p: PlatformDiagramProps) {
       </defs>
 
       {/* Band labels */}
-      <m.g variants={fade} custom={{ d: TL.bands }} className="fill-ink-muted font-mono" style={{ fontSize: FS, fontWeight: 500, letterSpacing: TRACK }}>
+      <m.g variants={fade} custom={{ d: TL.bands }} className="fill-ink-muted font-mono" style={{ fontSize: FS, fontWeight: W_TITLE, letterSpacing: TRACK }}>
         <text x={0} y={12}>
           {p.bands.inputs.toUpperCase()}
         </text>
@@ -343,8 +336,8 @@ export function PlatformDiagram(p: PlatformDiagramProps) {
 
       {/* Input stubs, bus (drawn from both ends to the trunk) and trunk */}
       <g className="stroke-ink">
-        {g.inputs.map((top) => (
-          <m.path key={top} d={`M${inR} ${top + NH / 2 + 0.5}H${q1 + 1}`} variants={draw} custom={{ d: TL.stubsIn, t: 0.22 }} />
+        {g.inputs.map((top, k) => (
+          <m.path key={k} d={`M${inR} ${top + NH / 2 + 0.5}H${q1 + 1}`} variants={draw} custom={{ d: TL.stubsIn, t: 0.22 }} />
         ))}
         <m.path d={`M${q1 + 0.5} ${g.inputs[0] + NH / 2}V${TRUNK + 1}`} variants={draw} custom={{ d: TL.busIn, t: 0.2 }} />
         <m.path d={`M${q1 + 0.5} ${lastIn + 1}V${TRUNK}`} variants={draw} custom={{ d: TL.busIn, t: 0.2 }} />
@@ -383,8 +376,8 @@ export function PlatformDiagram(p: PlatformDiagramProps) {
         <m.path d={`M${eR} ${TRUNK + 0.5}H${q3 + 1}`} variants={draw} custom={{ d: TL.trunkOut, t: 0.15 }} />
         <m.path d={`M${q3 + 0.5} ${TRUNK + 1}V${g.outs[0] + NH / 2}`} variants={draw} custom={{ d: TL.busOut, t: 0.14 }} />
         <m.path d={`M${q3 + 0.5} ${TRUNK}V${lastOut + 1}`} variants={draw} custom={{ d: TL.busOut, t: 0.14 }} />
-        {g.outs.map((top) => (
-          <m.path key={top} d={`M${q3} ${top + NH / 2 + 0.5}H${outL - AL}`} variants={draw} custom={{ d: TL.stubsOut, t: 0.14 }} />
+        {g.outs.map((top, k) => (
+          <m.path key={k} d={`M${q3} ${top + NH / 2 + 0.5}H${outL - AL}`} variants={draw} custom={{ d: TL.stubsOut, t: 0.14 }} />
         ))}
       </g>
       <m.g variants={fade} custom={{ d: TL.busOut - 0.02, t: 0.1 }} className="fill-ink">
@@ -412,7 +405,7 @@ export function PlatformDiagram(p: PlatformDiagramProps) {
       <m.path d={arrowUp(q1, lastIn + 1)} className="fill-ink-muted" variants={fade} custom={{ d: TL.returnLine + 0.5, t: 0.12 }} />
       <m.g variants={fade} custom={{ d: TL.returnLabel }}>
         <rect x={gapL} y={RETURN_Y - 9} width={gapR - gapL} height={19} className="fill-white" />
-        <text x={q2} y={RETURN_Y + 4.5} textAnchor="middle" className="fill-ink-muted font-mono" style={{ fontSize: FS }}>
+        <text x={q2} y={RETURN_Y + 4.5} textAnchor="middle" className="fill-ink-muted font-mono" style={{ fontSize: FS, fontWeight: W_LABEL }}>
           {p.returnLabel}
         </text>
       </m.g>
@@ -420,7 +413,7 @@ export function PlatformDiagram(p: PlatformDiagramProps) {
       {/* Delivery strip, separated by a hairline; one station on each quarter line */}
       <DeliveryRule y={RULE_Y} W={W} />
       <m.g variants={fade} custom={{ d: TL.delivered + 0.15 }} className="font-mono" style={{ fontSize: FS }}>
-        <text x={0} y={deliveredMid + 4.5} className="fill-ink-muted" style={{ fontWeight: 500, letterSpacing: TRACK }}>
+        <text x={0} y={deliveredMid + 4.5} className="fill-ink-muted" style={{ fontWeight: W_TITLE, letterSpacing: TRACK }}>
           {p.delivered.label.toUpperCase()}
         </text>
         {p.delivered.items.map((item, i) => (
@@ -506,7 +499,7 @@ function layoutV(W: number, nIn: number, nOut: number, nItems: number) {
 }
 
 export function PlatformDiagramVertical(p: PlatformDiagramProps) {
-  const d = useDiagram(V_DEFAULT_W, V_MIN_W, 0.12)
+  const d = useDiagram(V_DEFAULT_W, V_MIN_W)
   const { W } = d
   const maskId = `vret${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const g = layoutV(W, p.inputs.length, p.outcomes.length, p.delivered.items.length)
@@ -555,7 +548,7 @@ export function PlatformDiagramVertical(p: PlatformDiagramProps) {
       </defs>
 
       {/* Band labels, each just above its band and clear of the spine */}
-      <m.g variants={fade} custom={{ d: TL.bands }} className="fill-ink-muted font-mono" style={{ fontSize: FS, fontWeight: 500, letterSpacing: TRACK }}>
+      <m.g variants={fade} custom={{ d: TL.bands }} className="fill-ink-muted font-mono" style={{ fontSize: FS, fontWeight: W_TITLE, letterSpacing: TRACK }}>
         <text x={nodeL} y={V.top - V.label}>
           {p.bands.inputs.toUpperCase()}
         </text>
@@ -580,8 +573,8 @@ export function PlatformDiagramVertical(p: PlatformDiagramProps) {
 
       {/* Input stubs into the spine, the spine down to the junction row, and the trunk into the engine */}
       <g className="stroke-ink">
-        {g.inputs.map((top) => (
-          <m.path key={top} d={`M${nodeL} ${top + NH / 2 + 0.5}H${xS}`} variants={draw} custom={{ d: TL.stubsIn, t: 0.18 }} />
+        {g.inputs.map((top, k) => (
+          <m.path key={k} d={`M${nodeL} ${top + NH / 2 + 0.5}H${xS}`} variants={draw} custom={{ d: TL.stubsIn, t: 0.18 }} />
         ))}
         <m.path d={`M${xS + 0.5} ${g.inputs[0] + NH / 2}V${j1 + 1}`} variants={draw} custom={{ d: TL.busIn, t: 0.2 }} />
         <m.path d={`M${xS + 0.5} ${j1}V${eTop - AL}`} variants={draw} custom={{ d: TL.trunkIn, t: 0.17 }} />
@@ -615,8 +608,8 @@ export function PlatformDiagramVertical(p: PlatformDiagramProps) {
       <g className="stroke-ink">
         <m.path d={`M${xS + 0.5} ${eBottom}V${firstOut + 1}`} variants={draw} custom={{ d: TL.trunkOut, t: 0.15 }} />
         <m.path d={`M${xS + 0.5} ${firstOut}V${lastOut + 1}`} variants={draw} custom={{ d: TL.busOut, t: 0.14 }} />
-        {g.outs.map((top) => (
-          <m.path key={top} d={`M${xS} ${top + NH / 2 + 0.5}H${nodeL - AL}`} variants={draw} custom={{ d: TL.stubsOut, t: 0.1 }} />
+        {g.outs.map((top, k) => (
+          <m.path key={k} d={`M${xS} ${top + NH / 2 + 0.5}H${nodeL - AL}`} variants={draw} custom={{ d: TL.stubsOut, t: 0.1 }} />
         ))}
       </g>
       <m.g variants={fade} custom={{ d: TL.stubsOut + 0.1, t: 0.1 }} className="fill-ink">
@@ -646,7 +639,7 @@ export function PlatformDiagramVertical(p: PlatformDiagramProps) {
           transform={`translate(${xR + 5} ${labelMid}) rotate(-90)`}
           textAnchor="middle"
           className="fill-ink-muted font-mono"
-          style={{ fontSize: FS }}
+          style={{ fontSize: FS, fontWeight: W_LABEL }}
         >
           {p.returnLabel}
         </text>
@@ -655,7 +648,7 @@ export function PlatformDiagramVertical(p: PlatformDiagramProps) {
       {/* Delivery strip, separated by a hairline: the label, and the three stations stacked on the half line */}
       <DeliveryRule y={g.ruleY} W={W} />
       <m.g variants={fade} custom={{ d: TL.delivered + 0.15 }} className="font-mono" style={{ fontSize: FS }}>
-        <text x={0} y={g.rowMid + 4.5} className="fill-ink-muted" style={{ fontWeight: 500, letterSpacing: TRACK }}>
+        <text x={0} y={g.rowMid + 4.5} className="fill-ink-muted" style={{ fontWeight: W_TITLE, letterSpacing: TRACK }}>
           {p.delivered.label.toUpperCase()}
         </text>
         {p.delivered.items.map((item, i) => (
@@ -673,7 +666,7 @@ export function PlatformDiagramVertical(p: PlatformDiagramProps) {
 function NodeLabel({ x, centre, lines }: { x: number; centre: number; lines: string[] }) {
   const first = centre + 4.5 - ((lines.length - 1) * LEAD) / 2
   return (
-    <text className="fill-ink font-mono" style={{ fontSize: FS }}>
+    <text className="fill-ink font-mono" style={{ fontSize: FS, fontWeight: W_LABEL }}>
       {lines.map((line, i) => (
         <tspan key={line} x={x} y={first + i * LEAD}>
           {line}
@@ -699,10 +692,10 @@ function EngineVerbs({
     const [x, y] = cells[i]
     return (
       <m.g key={verb} data-surface="dark" variants={fade} custom={{ d: TL.engineText + 0.1 + i * 0.05 }} className="font-mono" style={{ fontSize: FS }}>
-        <text x={x + inset} y={y + rowH / 2 + 4.5} className="fill-on-dark-muted">
+        <text x={x + inset} y={y + rowH / 2 + 4.5} className="fill-on-dark-muted" style={{ fontWeight: W_LABEL }}>
           {String(i + 1).padStart(2, '0')}
         </text>
-        <text x={x + inset + 2 * ADV + 14} y={y + rowH / 2 + 4.5} className="fill-white" style={{ fontWeight: 500, letterSpacing: TRACK }}>
+        <text x={x + inset + 2 * ADV + 14} y={y + rowH / 2 + 4.5} className="fill-white" style={{ fontWeight: W_TITLE, letterSpacing: TRACK }}>
           {verb.toUpperCase()}
         </text>
       </m.g>
@@ -729,7 +722,7 @@ function Station({ x, mid, label }: { x: number; mid: number; label: string }) {
   return (
     <g>
       <rect x={x - 2} y={mid - 2} width={5} height={5} className="fill-blue-signal" />
-      <text x={x + 14} y={mid + 4.5} className="fill-ink">
+      <text x={x + 14} y={mid + 4.5} className="fill-ink" style={{ fontWeight: W_LABEL }}>
         {label}
       </text>
     </g>

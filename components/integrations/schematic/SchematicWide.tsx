@@ -31,7 +31,7 @@ import {
  * closing line beside it.
  */
 export function SchematicWide({ data }: { data: SchematicData }) {
-  const s = useSchematic(WIDE.defaultW, 0.15)
+  const s = useSchematic(WIDE.defaultW)
   const L = layoutWide(data, s.W)
   const { W, H, eL, eR, eT, eB, groupsBottom, dimY, tb } = L
   const { active, handlers } = useActiveGroup()
@@ -63,10 +63,10 @@ export function SchematicWide({ data }: { data: SchematicData }) {
     <Shell s={s} svgProps={svgPropsFor(W, H, data.label)} closing={closing}>
       {/* Engine: fills, then its title and ports. A dark surface, for the cursor. */}
       <g data-surface="dark">
-      <m.path d={chamferPath(eL, eT, eR, eB, 20)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engine, t: 0.36 }} />
+      <m.path d={chamferPath(eL, eT, eR, eB, 20)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engine, t: TL.engineT }} />
       <EngineCells x={eL} y={eT} w={eR - eL} h={eB - eT} chamfer={20} />
       <EngineTitle lines={L.title} x={eL + S.inset} y={eT + S.inset} />
-      <m.g variants={fade} custom={{ d: TL.ports, t: 0.16 }}>
+      <m.g variants={fade} custom={{ d: TL.ports, t: 0.1 }}>
         {L.ports.map((p) => (
           <g key={p.tag}>
             <PortSquare cx={p.x} cy={p.y} active={active === p.tag} />
@@ -100,12 +100,12 @@ export function SchematicWide({ data }: { data: SchematicData }) {
 
       {/* Dimension line, full width, from the outer edges of the two columns */}
       <g className="stroke-ink-muted">
-        <m.path d={`M0.5 ${extTop}V${extBottom}`} variants={draw} custom={{ d: TL.ext, t: 0.12 }} />
-        <m.path d={`M${W - 0.5} ${extTop}V${extBottom}`} variants={draw} custom={{ d: TL.ext, t: 0.12 }} />
+        <m.path d={`M0.5 ${extTop}V${extBottom}`} variants={draw} custom={{ d: TL.ext, t: 0.06 }} />
+        <m.path d={`M${W - 0.5} ${extTop}V${extBottom}`} variants={draw} custom={{ d: TL.ext, t: 0.06 }} />
         <m.path d={`M${gapL} ${dimY + 0.5}H1`} variants={drawEased} custom={{ d: TL.dim, t: TL.dimT }} />
         <m.path d={`M${gapR} ${dimY + 0.5}H${W - 1}`} variants={drawEased} custom={{ d: TL.dim, t: TL.dimT }} />
       </g>
-      <m.g variants={fade} custom={{ d: TL.dim + TL.dimT - 0.06, t: 0.12 }} className="fill-ink-muted">
+      <m.g variants={fade} custom={{ d: TL.dim + TL.dimT - 0.04, t: 0.08 }} className="fill-ink-muted">
         <path d={arrowLeft(1, dimY)} />
         <path d={arrowRight(W - 1, dimY)} />
       </m.g>

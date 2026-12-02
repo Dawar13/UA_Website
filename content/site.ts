@@ -20,6 +20,9 @@ export type ImageKey =
   | 'deployment-01'
   | 'deployment-02'
   | 'deployment-03'
+  /** Engine panel 07: the founder's database and shop floor dashboard icons, white on transparent */
+  | 'icon-database'
+  | 'icon-monitor'
 
 export type DrawingKey =
   | 'drawing-01'
@@ -37,6 +40,25 @@ export type Region = [number, number, number, number]
 
 export type HighlightColour = 'amber' | 'cyan' | 'rose' | 'lime'
 
+/** Panel 04: the features matched on both flange drawings (outer diameter, bolt circle, bore) */
+export type MatchKey = 'od' | 'pcd' | 'bore'
+
+/**
+ * One drawing in panel 04's comparison. Its front view's centre, normalised to
+ * the image [x, y], and for each feature the circle's radius as a fraction of
+ * the image width, plus the x (normalised) of the marker on that circle when
+ * the pair sits side by side (`row`) and when it is stacked on phones (`stack`).
+ * Markers sit on the lower half of the circle, except on the lower sheet of the
+ * stack, where they sit on the upper half (each leader runs to the node by the
+ * shortest way). Side by side, the left sheet's markers fall right to left in
+ * lane order and the right sheet's left to right, so no leader crosses another;
+ * stacked, both sheets share each feature's x, so the leaders run straight.
+ */
+export type MatchSheet = {
+  centre: [number, number]
+  features: Record<MatchKey, { r: number; row: number; stack: number }>
+}
+
 export type EngineVisual =
   | { kind: 'single'; drawing: DrawingKey }
   | { kind: 'grid'; drawings: [DrawingKey, DrawingKey, DrawingKey, DrawingKey] }
@@ -45,6 +67,12 @@ export type EngineVisual =
   | { kind: 'cost'; drawing: DrawingKey }
   /** One drawing shown as a detail: focus point (0 to 1) and zoom factor */
   | { kind: 'detail'; drawing: DrawingKey; focus: [number, number]; zoom: number }
+  /**
+   * Panel 07 (founder, copy round 2): the detail crop starts flat, tilts back in perspective, a stack
+   * of drawings forms behind it and the stack is wired to the parts database and the shop floor's
+   * dashboard (the founder's two white icons). On a blue frame, so the icons read.
+   */
+  | { kind: 'archive'; drawing: DrawingKey; focus: [number, number]; zoom: number }
   | { kind: 'blueprint'; drawing: 'blueprint' }
 
 export type EnginePanel = {
@@ -83,7 +111,7 @@ const enginePanels: readonly EnginePanel[] = [
     title: 'However messy, the signal comes out.',
     body: 'Skewed scans, stamps, faded prints and handwritten revisions. The engine locates and extracts what matters: dimensions, tolerances, material, surface treatment, title block and revision.',
     visual: { kind: 'annotate', drawing: 'drawing-02' },
-    alt: 'A scanned transmission layout with six features marked in turn: two dimensions, a fit note, a part call-out, the revision block and the title block',
+    alt: 'A scanned transmission layout with six features highlighted in turn: two dimensions, a fit note, a part call-out, the revision block and the title block',
   },
   {
     number: '04',
@@ -91,7 +119,7 @@ const enginePanels: readonly EnginePanel[] = [
     title: 'Buy with evidence.',
     body: 'Search millions of parts in seconds. Find every similar part you have bought before, what you paid and from whom. Set a benchmark before the enquiry goes out, compare supplier quotations on equal terms, and consolidate parts that differ only in name.',
     visual: { kind: 'pair', drawings: ['drawing-01', 'drawing-04'] },
-    alt: 'Two flange drawings side by side for comparison',
+    alt: 'Two flange drawings compared: the outer diameter, bolt circle and bore are marked on both and matched pair by pair',
   },
   {
     number: '05',
@@ -116,8 +144,8 @@ const enginePanels: readonly EnginePanel[] = [
     tag: 'Process',
     title: 'Carry what the shop floor learns back to the drawing.',
     body: 'Defects, deviations and process changes are linked to the parts and features they came from. The next process plan starts from what the last one learned.',
-    visual: { kind: 'detail', drawing: 'drawing-01', focus: [0.72, 0.39], zoom: 2.35 },
-    alt: 'Close view of the section through the flange assembly',
+    visual: { kind: 'archive', drawing: 'drawing-01', focus: [0.72, 0.39], zoom: 2.35 },
+    alt: 'The close view of the flange section draws back into its drawing, which tilts onto a stack of drawings. The stack is wired to a parts database and the database to a shop floor dashboard, and data flows from the shop floor back to the drawings.',
   },
   {
     number: '08',
@@ -501,7 +529,7 @@ export const site = {
     panels: enginePanels,
     /**
      * Panel 03 annotation on drawing-02. Six normalised [x, y, width, height]
-     * regions, in the order the cursor visits them, each placed on a real
+     * regions, in the order the highlighter sweeps them, each placed on a real
      * feature of the sheet (checked by compositing onto the 736px file).
      * Colours cycle amber, cyan, rose, lime.
      */
@@ -516,6 +544,37 @@ export const site = {
         { region: [0.751, 0.905, 0.227, 0.047] as Region, colour: 'cyan' as HighlightColour }, // title block: drawn, checked, scale, size, drawing and revision number
       ],
     },
+    /**
+     * Panel 04 comparison: three features traced on both flange drawings and
+     * led to a central node, where each pair is matched. `order` is the node's
+     * row order (side by side). Circles measured on the image files (rays cast
+     * from the centre, then composited back onto the 2500px and 768px files).
+     */
+    match: {
+      // set in SVG text, so written as shown
+      tags: { od: 'OD', pcd: 'PCD', bore: 'BORE' } as Record<MatchKey, string>,
+      order: ['pcd', 'bore', 'od'] as MatchKey[],
+      sheets: {
+        // flange assembly: the front view's outer edge, the four-hole bolt circle (marker on the lower-right hole) and the bore
+        'drawing-01': {
+          centre: [0.2776, 0.4065],
+          features: {
+            od: { r: 0.2144, row: 0.1, stack: 0.1 },
+            pcd: { r: 0.1284, row: 0.3684, stack: 0.372 },
+            bore: { r: 0.0452, row: 0.245, stack: 0.245 },
+          },
+        },
+        // flange coupling: the outer edge, the bolt circle through the four nuts (side by side, marker on the left nut) and the shaft bore
+        'drawing-04': {
+          centre: [0.2507, 0.407],
+          features: {
+            od: { r: 0.181, row: 0.4, stack: 0.1 },
+            pcd: { r: 0.1263, row: 0.1244, stack: 0.372 },
+            bore: { r: 0.0417, row: 0.26, stack: 0.245 },
+          },
+        },
+      } as Partial<Record<DrawingKey, MatchSheet>>,
+    },
     /** Panel 05 cost breakdown strip: proportions only, no figures */
     costStrip: {
       label: 'Cost build-up / matched against past jobs',
@@ -526,6 +585,14 @@ export const site = {
         { label: 'Inspection', share: 0.08 },
         { label: 'Overhead', share: 0.14 },
       ],
+    },
+    /**
+     * Panel 07 (founder): the detail tilts onto a stack of drawings, wired to the parts
+     * database and the shop floor's dashboard. Mono captions under the stack and the two
+     * icons, shown where the frame is wide enough for them (components/engine/ArchiveVisual.tsx).
+     */
+    archive: {
+      labels: { stack: 'Drawings', database: 'Parts data', monitor: 'Shop floor' },
     },
     railLabel: 'Panels',
   },

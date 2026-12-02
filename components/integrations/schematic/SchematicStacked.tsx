@@ -19,9 +19,9 @@ import {
   type Link,
 } from './parts'
 
-/** The buses draw down from the ports, at an even pace */
-const BUS_D = TL.ports + 0.06
-const BUS_T = 0.36
+/** The buses draw down from the ports, at an even pace; each group's trunk starts as the bus reaches it */
+const BUS_D = TL.ports + 0.04
+const BUS_T = 0.2
 
 /**
  * The schematic below 1024px: the engine across the top and a bus down the
@@ -30,7 +30,7 @@ const BUS_T = 0.36
  * carrying its direction mark; terminals face the bus.
  */
 export function SchematicStacked({ data, cols }: { data: SchematicData; cols: 1 | 2 }) {
-  const s = useSchematic(STACK.defaultW[cols], 0.12)
+  const s = useSchematic(STACK.defaultW[cols])
   const L = layoutStacked(data, s.W, cols)
   const { W, H, engineH, tb } = L
   const { active, handlers } = useActiveGroup()
@@ -60,10 +60,10 @@ export function SchematicStacked({ data, cols }: { data: SchematicData; cols: 1 
     <Shell s={s} svgProps={svgPropsFor(W, H, data.label)} closing={{ text: data.closing, className: 't-small mt-5 text-ink-muted' }}>
       {/* Engine across the top, a port on its foot for each bus. A dark surface, for the cursor. */}
       <g data-surface="dark">
-        <m.path d={chamferPath(0, 0, W, engineH, 20)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engine, t: 0.36 }} />
+        <m.path d={chamferPath(0, 0, W, engineH, 20)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engine, t: TL.engineT }} />
         <EngineCells x={0} y={0} w={W} h={engineH} chamfer={20} />
         <EngineTitle lines={L.title} x={S.inset} y={S.inset} />
-        <m.g variants={fade} custom={{ d: TL.ports, t: 0.16 }}>
+        <m.g variants={fade} custom={{ d: TL.ports, t: 0.1 }}>
           {L.buses.map((bus) => (
             <PortSquare key={bus.x} cx={bus.x} cy={portRow} />
           ))}
@@ -72,8 +72,8 @@ export function SchematicStacked({ data, cols }: { data: SchematicData; cols: 1 
 
       {/* Buses, drawn down from the ports */}
       <g className="stroke-ink">
-        {L.buses.map((bus) => (
-          <m.path key={bus.x} d={`M${bus.x + 0.5} ${engineH + 3}V${bus.bottom + 1}`} variants={draw} custom={{ d: BUS_D, t: BUS_T }} />
+        {L.buses.map((bus, i) => (
+          <m.path key={i} d={`M${bus.x + 0.5} ${engineH + 3}V${bus.bottom + 1}`} variants={draw} custom={{ d: BUS_D, t: BUS_T }} />
         ))}
       </g>
 

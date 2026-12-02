@@ -1,9 +1,8 @@
 'use client'
 
-import { m, useInView, type Variants } from 'motion/react'
+import { m, type Variants } from 'motion/react'
 import {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -12,48 +11,53 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
-import { JS_PENDING, JsPendingStyle, failsafeFired } from '@/components/JsPending'
+import { JS_PENDING, JsPendingStyle } from '@/components/JsPending'
 import { EASE_IN_OUT, EASE_OUT } from '@/components/Reveal'
+import { entranceProps, useEntrance } from '@/lib/useEntrance'
 import { AL, AW, CAP, S, T, TB, TRACK, headBase, headMidOf, rowBase, tbBase, type BlockG, type TitleBlockG } from './geometry'
 import css from './schematic.module.css'
 
 // ---------------------------------------------------------------------------
-// Entrance, once, in about 1.8s (seconds, real time): the engine fills, the
-// trunks draw outward from the ports, the rails draw, each group's rows fade
-// in top to bottom 30ms apart, then the dimension line draws from the centre
-// outward and the title block lands.
+// Entrance, once, in about 0.8s (seconds, real time; founder: "very fast",
+// 1.8s before): the engine fills, the trunks draw outward from the ports, the
+// rails draw, each group's rows fade in top to bottom (the cascade held to
+// rowSpan, so a long group lands with the short ones), then the dimension line
+// draws from the centre outward and the title block lands.
 // ---------------------------------------------------------------------------
 
 export const TL = {
   engine: 0,
-  engineText: 0.18,
-  ports: 0.24,
-  trunk: 0.34,
-  trunkT: 0.24,
-  heads: 0.46,
-  rail: 0.56,
-  railT: 0.2,
-  rows: 0.72,
-  rowStep: 0.03,
-  rowT: 0.28,
-  ext: 1.12,
-  dim: 1.18,
-  dimT: 0.4,
-  label: 1.3,
-  tb: 1.42,
-  tbT: 0.36,
+  engineT: 0.2,
+  engineText: 0.08,
+  ports: 0.08,
+  trunk: 0.14,
+  trunkT: 0.14,
+  heads: 0.2,
+  rail: 0.26,
+  railT: 0.1,
+  rows: 0.3,
+  /** Row to row, at most; a group's whole cascade is held to rowSpan */
+  rowStep: 0.02,
+  rowSpan: 0.1,
+  rowT: 0.18,
+  ext: 0.46,
+  dim: 0.5,
+  dimT: 0.2,
+  label: 0.54,
+  tb: 0.6,
+  tbT: 0.2,
 } as const
 
 type C = { d: number; t?: number }
 
 export const fade: Variants = {
   hidden: { opacity: 0 },
-  show: ({ d, t = 0.3 }: C) => ({ opacity: 1, transition: { delay: d, duration: t, ease: EASE_OUT } }),
+  show: ({ d, t = 0.18 }: C) => ({ opacity: 1, transition: { delay: d, duration: t, ease: EASE_OUT } }),
 }
 
 export const draw: Variants = {
   hidden: { pathLength: 0, opacity: 0 },
-  show: ({ d, t = 0.2 }: C) => ({
+  show: ({ d, t = 0.12 }: C) => ({
     pathLength: 1,
     opacity: 1,
     transition: { pathLength: { delay: d, duration: t, ease: 'linear' }, opacity: { delay: d, duration: 0.01 } },
@@ -62,7 +66,7 @@ export const draw: Variants = {
 
 export const drawEased: Variants = {
   hidden: draw.hidden,
-  show: ({ d, t = 0.4 }: C) => ({
+  show: ({ d, t = 0.2 }: C) => ({
     pathLength: 1,
     opacity: 1,
     transition: { pathLength: { delay: d, duration: t, ease: EASE_IN_OUT }, opacity: { delay: d, duration: 0.01 } },
@@ -70,52 +74,36 @@ export const drawEased: Variants = {
 }
 
 // ---------------------------------------------------------------------------
-// Shell: measured width, play state, the pending/live swap (as PlatformDiagram)
+// Shell: measured width, play state (lib/useEntrance, shared with
+// PlatformDiagram), the pending/live swap
 // ---------------------------------------------------------------------------
-
-/**
- * pending: the browser's first render; the server's drawing is kept as it is,
- *          hidden by JS_PENDING, and replaced once hydration settles
- * static:  server render, reduced motion, or the safety net already fired
- * armed:   waiting off screen, everything hidden
- * play:    the entrance runs once
- */
-export type Mode = 'pending' | 'static' | 'armed' | 'play'
 
 const KEEP_SERVER_MARKUP = { __html: '' }
 
-export function useSchematic(defaultW: number, amount: number) {
+export function useSchematic(defaultW: number) {
   const outer = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [W, setW] = useState(defaultW)
-  const [mode, setMode] = useState<Mode>(() => (typeof window === 'undefined' ? 'static' : 'pending'))
-  const [ready, setReady] = useState(false)
-  const [reduced, setReduced] = useState(false)
-  const inView = useInView(outer, { once: true, amount })
+  const { mode, ready, reduced, controls, relayout } = useEntrance(outer, box)
 
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
-    const measure = () => setW(Math.round(el.getBoundingClientRect().width))
+    let last = 0
+    const measure = () => {
+      const w = Math.round(el.getBoundingClientRect().width)
+      if (w === last) return
+      if (last) relayout()
+      last = w
+      setW(w)
+    }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [relayout])
 
-  useEffect(() => {
-    const shown = box.current ? failsafeFired(box.current) : false
-    const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    setReduced(rm)
-    setMode(!shown && !rm ? 'armed' : 'static')
-    setReady(true)
-  }, [])
-
-  useEffect(() => {
-    if (inView && mode === 'armed') setMode('play')
-  }, [inView, mode])
-
-  return { outer, box, W, mode, ready, reduced }
+  return { outer, box, W, mode, ready, reduced, controls }
 }
 
 export type SchematicState = ReturnType<typeof useSchematic>
@@ -132,8 +120,8 @@ export function Shell({
   closing: { text: string; className: string; style?: CSSProperties }
   children: ReactNode
 }) {
-  const { outer, box, mode, ready } = s
-  const still = mode === 'static' || mode === 'pending'
+  const { outer, box, mode, ready, controls } = s
+  const e = entranceProps(mode, controls)
   return (
     <div ref={outer} className="relative bg-white">
       <div ref={box} className={`relative ${ready ? '' : JS_PENDING}`}>
@@ -141,22 +129,18 @@ export function Shell({
         {mode === 'pending' ? (
           <svg {...svgProps} dangerouslySetInnerHTML={KEEP_SERVER_MARKUP} suppressHydrationWarning />
         ) : (
-          <m.svg
-            key={mode === 'static' ? 'static' : 'live'}
-            {...svgProps}
-            initial={mode === 'static' ? false : 'hidden'}
-            animate={mode === 'armed' ? 'hidden' : 'show'}
-          >
+          <m.svg key={e.key} {...svgProps} initial={e.initial} animate={e.animate}>
             {children}
           </m.svg>
         )}
         <m.p
-          key={still ? 'closing-static' : 'closing-live'}
+          key={`closing-${e.key}`}
           className={closing.className}
           style={closing.style}
-          initial={still ? false : { opacity: 0 }}
-          animate={{ opacity: mode === 'armed' ? 0 : 1 }}
-          transition={{ delay: mode === 'play' ? TL.tb : 0, duration: TL.tbT, ease: EASE_OUT }}
+          variants={fade}
+          custom={{ d: TL.tb, t: TL.tbT }}
+          initial={e.initial}
+          animate={e.animate}
         >
           {closing.text}
         </m.p>
@@ -296,6 +280,8 @@ export function GroupView({
   const tagCx = x0 + (S.tag - 1) / 2
   const headMid = headMidOf(top)
   const headY = top + headBase(b.headFs)
+  // Top to bottom, the whole cascade within rowSpan however long the group
+  const rowStep = Math.min(TL.rowStep, TL.rowSpan / Math.max(1, rows.length - 1))
   return (
     <g
       tabIndex={0}
@@ -322,7 +308,7 @@ export function GroupView({
       {rows.map((r, k) => {
         const lead = b.facing === 'end' ? `M${x1} ${r.c + 0.5}H${rail}` : `M${rail + 1} ${r.c + 0.5}H${x0}`
         return (
-          <m.g key={r.name} className={css.row} variants={fade} custom={{ d: TL.rows + offset + k * TL.rowStep, t: TL.rowT }}>
+          <m.g key={r.name} className={css.row} variants={fade} custom={{ d: TL.rows + offset + k * rowStep, t: TL.rowT }}>
             <rect className={css.hit} x={bx0} y={r.y} width={bx1 - bx0} height={r.h} />
             <text className="fill-ink font-mono" style={nameStyle}>
               {r.lines.map((line, i) => (
@@ -346,7 +332,7 @@ export function GroupView({
 
       {/* Trunk, drawn outward from the engine side */}
       <m.path d={`M${link.a} ${link.y + 0.5}H${link.b}`} className={css.wire} variants={draw} custom={{ d: TL.trunk + offset, t: TL.trunkT }} />
-      <m.g variants={fade} custom={{ d: TL.trunk + offset + TL.trunkT - 0.04, t: 0.12 }} className={css.solid}>
+      <m.g variants={fade} custom={{ d: TL.trunk + offset + TL.trunkT - 0.03, t: 0.08 }} className={css.solid}>
         {inMark ? (
           <path d={tipTowards(link.a, link.b, link.y)} />
         ) : link.busX !== undefined ? (
@@ -406,7 +392,7 @@ function Dash({ link, dir }: { link: Link; dir: 'in' | 'out' | 'both' }) {
 export function EngineTitle({ lines, x, y }: { lines: readonly string[]; x: number; y: number }) {
   const first = y + Math.round(CAP * T.title)
   return (
-    <m.g variants={fade} custom={{ d: TL.engineText }}>
+    <m.g variants={fade} custom={{ d: TL.engineText, t: TL.engineT }}>
       <text className="fill-white font-mono" style={titleStyle}>
         {lines.map((line, i) => (
           <tspan key={i} x={x} y={first + i * S.titleLead}>

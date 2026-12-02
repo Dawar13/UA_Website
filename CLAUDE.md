@@ -46,6 +46,11 @@ This is version 1. One home page of ten sections, plus one detail page (`/integr
 - What we do, How it works steps 03 and 04, Architecture layers 02 to 04, Engine panels 04 and 05 (with a `For suppliers` label on 05), the Integrations sub-line and points, and the closing line of the footer are rewritten (sections 6.2 to 6.5, 6.8 and 6.10).
 - The United States office is removed from the footer (section 6.10).
 
+**Founder changes, motion round** (same rule):
+- Engine: panel 02's grid builds faster; panel 03's annotation is a fast highlighter sweep, not a cursor clicking; panel 04's connector matches three features across the two flanges; panel 07 is a new animation that tilts the drawing onto a stack and wires it to the parts database and the shop floor's dashboard (section 6.5).
+- Sections 07 (Integrations) and 08 (Platform) draw in very fast, and the Platform diagram's text is a step bolder, like the Integrations schematic (sections 6.8 and 6.9).
+- On white, the cursor is the normal arrow and hand in signal blue (section 5.7).
+
 ### The three things a visitor must leave with
 
 1. **What we do.** Stated in one sentence, then shown step by step.
@@ -140,6 +145,9 @@ components/
     EngineVisual.tsx     left pane, swaps visuals per panel
     AnnotationOverlay.tsx  animated cursor and highlights
     EngineText.tsx       right pane
+    PairMatch.tsx        panel 04's feature-matching connector
+    ArchiveVisual.tsx    panel 07's tilt, stack, database and dashboard animation
+    archive/geometry.ts  its pose, perspective and placements
   Deployment.tsx
   integrations/
     IntegrationsSection.tsx  07 Integrations: text and the schematic
@@ -159,6 +167,7 @@ lib/
   useMediaQuery.ts
   usePointerFine.ts
   useReducedMotion.ts
+  useEntrance.ts         when the Integrations and Platform diagrams start their entrance
   images.ts              srcset helper over the generated manifest
 scripts/
   build-images.mjs       sharp pipeline: assets-src/ to public/ (runs before next build)
@@ -308,8 +317,8 @@ Founder, fourth round: the cursor is part of the drawing. Native CSS cursors (in
 
 | Cursor | Where | Light tone (white surfaces) | Dark tone (blue surfaces) |
 |---|---|---|---|
-| Dot | everywhere by default | 8px `--blue-signal` dot, 2px white halo (16x16, hotspot at the centre) | white dot, `--blue-night` halo |
-| Ring | links, buttons, `[role=button]`, `summary`, `label[for]` | 22px ring, 1.5px stroke, 4px centre dot, halo (28x28, centre) | white, `--blue-night` halo |
+| Default | everywhere by default | the normal arrow in `--blue-signal`, 1.5px white halo (20x26, hotspot at the tip; founder, copy round 2: "the cursor normal, just blue") | 8px white dot, `--blue-night` halo (16x16, centre) |
+| Link | links, buttons, `[role=button]`, `summary`, `label[for]` | the normal pointing hand in `--blue-signal`, white halo (26x28, hotspot at the fingertip) | 22px white ring, 1.5px stroke, 4px centre dot, `--blue-night` halo (28x28, centre) |
 | I-beam | running text: `p`, headings, `td`, `th`, `dd`, `dt`, `address`, captions, text-only `li` | 18px, 2px stem, 1px serifs, 1px halo (16x24, mid-stem) | white, `--blue-night` halo |
 
 - Tone follows the surface under the pointer: `data-tone` on sections (and the nav) and `data-surface="dark"` or `"light"` on surfaces that differ from their section: the primary button, the deployment tiles, the Machine vision inspection view, the Platform and integration engine blocks (dark), and the Engine section's white drawing sheets (light; its blueprint layer dark). Every scope sets its own `cursor` from `--cur-dot`, `--cur-ring` and `--cur-text`, because the property inherits as a computed value.
@@ -439,23 +448,34 @@ This is the centre of the site and the hardest part to get right.
 | 04 | Buy with evidence. | Search millions of parts in seconds. Find every similar part you have bought before, what you paid and from whom. Set a benchmark before the enquiry goes out, compare supplier quotations on equal terms, and consolidate parts that differ only in name. | Placeholder: two similar drawings side by side. |
 | 05 | Estimate and quote from your own history. (`For suppliers`) | A new enquiry is matched against past jobs with similar geometry, material and process. Estimators start from real costs and real routings, and the quotation goes out while the customer is still deciding. | Placeholder: one drawing with a cost breakdown strip beneath. |
 | 06 | Stop paying for the same mistake twice. | Reuse a proven design before drawing a new one. See which features caused rejection, rework or cost overruns on similar parts, before the drawing is released. | Placeholder: one drawing. |
-| 07 | Carry what the shop floor learns back to the drawing. | Defects, deviations and process changes are linked to the parts and features they came from. The next process plan starts from what the last one learned. | Placeholder: one drawing. |
+| 07 | Carry what the shop floor learns back to the drawing. | Defects, deviations and process changes are linked to the parts and features they came from. The next process plan starts from what the last one learned. | The section detail tilts back onto a stack of drawings, wired to the parts database and the shop floor's dashboard. |
 | 08 | For every industry that builds from drawings. | Machinery and capital equipment, automotive and electric vehicles, aerospace and defence, electronics, energy and heavy engineering. If the work begins with a drawing, the engine applies. | Blueprint image (white lines on blue). |
 
 **Visuals now use the founder's drawings** (keys in `content/site.ts`): 01 `drawing-01` flange assembly; 02 grid of `drawing-01`, `drawing-02`, `drawing-05` (the bucket assembly's first sheet) and `drawing-04`, with `drawing-01` top-left for the shared transition; 03 annotation on `drawing-02` (the scan-like transmission layout); 04 pair `drawing-01` and `drawing-04` (two flanges); 05 `drawing-04` (it carries a bill of materials) with the cost strip, proportions only and no figures; 06 `drawing-06` (the bucket assembly's second sheet: sections through the hinge pins and an isometric view, a proven design); 07 a detail crop of `drawing-01`'s section view; 08 `blueprint`, generated from `drawing-02` as white linework on `--blue-deep`.
 
+**Panel 04: matching connector (`PairMatch.tsx`).** Founder, motion round: "more cool and detailed" than the plain bracket. Three features are measured off the real image files and marked on both flanges: the outer diameter, the bolt circle and the bore. A `--blue-signal` hairline traces each circle from a 5px blue square marker; orthogonal leaders run from the markers into a central node of three cells labelled `PCD`, `BORE` and `OD` (`site.engine.match`; no figures); then a short 3px dash runs each leader into the node from both drawings at once, and as it arrives that cell's ports fill and the cell is outlined in blue. Node at 40ms, circles from 60ms (340ms each, 45ms apart), leaders from 220ms (300ms), dashes from 500ms (260ms), the last cell matched at about 0.95s. Side by side the node sits under the gap between the sheets; on phones it sits in a band between the stacked sheets (frame 296 by 447 at 360). Reduced motion and no JavaScript: the finished state.
+
+**Panel 07: from the shop floor to the drawing (`ArchiveVisual.tsx`).** Founder, motion round: the drawing "bends as if a part is into the screen and a part is out", a stack of drawings appears behind it "like a folder", and it is "connected to the database". On a `--blue-deep` frame, one Web Animations timeline (transform and opacity, the connectors' stroke drawing), measured from the panel becoming active:
+- 0 to 160ms: the flat detail crop, exactly as before, while the layer dissolves in.
+- 160 to 540ms: the sheet pulls back to the whole flange sheet, shrinks to 0.39 and tilts (`rotateY(-38deg) rotateX(6deg)`, perspective 100cqw), its left edge into the screen and its right out, settling on the left.
+- From 420ms, 50ms apart (280ms each): four plain sheets with a drawing border step out behind it, each further back tinted a little more blue. Drawings on them would show only a strip inside the margin and made the tilt drop frames.
+- 500 to 800ms: the parts database icon lands, and a hairline with 5px white square ends draws to it from the stack (580 to 800ms). 640 to 940ms: the shop floor's dashboard (the monitor icon) lands beyond it, wired the same way (720 to 920ms).
+- 920 to 1200ms: a 12 by 3px white pulse runs from the dashboard to the database, then on to the drawings: what the shop floor learns goes back to the drawing.
+- Small mono captions, `DRAWINGS`, `PARTS DATA`, `SHOP FLOOR` (`site.engine.archive.labels`), sit under the row where the frame is at least 440px wide.
+- It replays on each entry and resets 450ms after the panel is left, once the next layer covers it; reduced motion shows the composition at once, no JavaScript the flat crop. The drawing and the icons are fetched and decoded when the section is within 150% of the viewport. No glowing cells over it (it moves under the pointer).
+
 Each panel also carries a mono tag above its title: panels 01 to 03 `THE ENGINE`, 04 `PROCUREMENT`, 05 `ESTIMATION AND QUOTATION`, 06 `COST AND REWORK`, 07 `PROCESS`, 08 `INDUSTRIES`. Panel 05 also carries a small outlined label, `FOR SUPPLIERS` (`audience` in `content/site.ts`; founder, copy round), so it is clear the rest of the page speaks to manufacturers who design products; it follows the tag and drops whole onto its own line where the line is too short.
 
-**Special transition, panel 01 to 02.** The single drawing does not fade out. It shrinks into the top-left cell of the 2 by 2 grid (shared layout animation, 600ms, `--ease-in-out`), and the other three drawings fade in after it lands, staggered 80ms. Reversing the scroll reverses the move.
+**Special transition, panel 01 to 02.** The single drawing does not fade out. It shrinks into the top-left cell of the 2 by 2 grid (shared layout animation, 340ms, `--ease-in-out`), and the other three drawings fade in over 180ms after it lands, staggered 40ms, so the grid is complete at about 0.6s (founder, motion round: "the animation has to speed up"; first 600ms and 80ms). Reversing the scroll reverses the move in about 0.46s. In the phone list the single drawing holds 250ms before it shrinks.
 
-**Special behaviour, panel 03: annotation animation (`AnnotationOverlay.tsx`).**
+**Special behaviour, panel 03: highlighter (`AnnotationOverlay.tsx`).** Founder, motion round: "make it feel like actual highlighting, not just a cursor clicking it"; the travelling cursor is gone.
 - Plays when panel 03 becomes active. Replays each time the panel is re-entered.
-- A small cursor (SVG arrow, white with a 1px `--blue-night` outline) travels across the drawing to each region in turn. Travel 500ms, `--ease-in-out`, along a slightly curved path.
-- On arrival the region's rectangle draws its outline (stroke animation, 300ms) and then fills at 18% opacity in the region's colour. Short pause of 250ms, then the cursor moves on. Highlights stay visible once drawn.
+- Each region is swept by a translucent marker band in its colour, at 33 to 39% strength, multiplied onto the sheet (`mix-blend-mode: multiply`) so the black linework stays black beneath. The band is 2 to 3.5px taller than its region, with slanted chisel ends, a small bulge where the pen lands, a ragged tail where it lifts and faintly bowed edges: all geometry, no blur, shadow or gradient.
+- Each band wipes on by a scale from its landing end: the first at 140ms, then one every 105ms, each over 160 to 220ms by its length, so the pass is done at about 0.87s. The upright `6 1/4` dimension is swept bottom to top, along its text.
 - Six regions, cycling through `--hl-amber`, `--hl-cyan`, `--hl-rose`, `--hl-lime`.
-- **No text, labels or tooltips appear on the image.** Only the cursor and the coloured rectangles.
+- **No text, labels or tooltips appear on the image.** Only the highlights.
 - Regions are stored in `content/site.ts` as normalised `[x, y, width, height]` values between 0 and 1, so they can be re-authored when the real drawing replaces the placeholder.
-- Reduced motion: show all six highlights immediately, no cursor.
+- Reduced motion and no JavaScript: all six highlights at once.
 
 **Mobile.** No pinning. Panels stack vertically, each one a unit (founder's mobile round): a hairline opens the panel, then number and tag, title, visual, body, so the hairline never sits between a panel's text and its own visual and the title stays on screen while the visual plays. 24px inside a panel, about 81px between panels (48 + hairline + 32), nothing after the last. Panel 04 stacks its two sheets in a taller frame with the bracket on the right; panel 05's frame is square on phones so the sheet keeps its width above the strip, and the legend stays at 10px. The 2 by 2 grid and the annotation animation still run when they enter the viewport. The intro's heading-to-body gap is 32/40px and the first panel starts 32px below it.
 
@@ -538,7 +558,7 @@ The systems themselves are listed in the data and on the page (section 6.11). `h
 - Tablet: two columns, A to C and D to F, each on its own bus from a port on the foot of an engine band across the top; 710px tall. The title block fills the space under the shorter column. Phones: the engine band at the top and one bus down the left edge with A to F hanging off it, each with its direction mark where it joins; no dimension line; the title block stays; 1227px tall. The phone layout is drawn for a 296px column (360px phones); narrower phones scale it down slightly. Port letters appear only in the wide drawing (a stacked port serves several groups).
 - Long names wrap at a fixed number of characters (25 on phones, 28 on tablets, 34 wide, where only "Microsoft Dynamics 365 / Business Central" and "Thomson Reuters / ONESOURCE Global Trade" wrap; a no-break space in the data keeps "Dynamics 365" together), so every arrangement's height depends only on the data and the server markup never shifts the page. Without JavaScript the server layout (856, 656 or 296px wide) is centred in its box at its fixed height.
 - Direction marks sit at the trunk ends, as in the Platform diagram: `in` has its tip at the engine, `out` at the rail, `both` one at each end; an end without a tip gets a junction dot.
-- Entrance, once, about 1.8s from 15% in view: the engine fills, trunks draw outward from the ports, rails draw from their midpoints, each group's rows fade in top to bottom 30ms apart, the dimension line draws from the centre outward, then the title block and closing line land. On phones each group starts as the bus reaches it.
+- Entrance, once, about 0.8s (founder, motion round: "very fast"; first 1.8s), starting 24px before the drawing enters the viewport (`lib/useEntrance.ts`, shared with the Platform diagram); rows step 20ms with each group's cascade held to 0.1s: the engine fills, trunks draw outward from the ports, rails draw from their midpoints, each group's rows fade in top to bottom 30ms apart, the dimension line draws from the centre outward, then the title block and closing line land. On phones each group starts as the bus reaches it.
 - Hover and focus: each group block is focusable (tab order A to F) with an accessible name from `schematic.groupLabel`, for example `ERP and accounts, reads and writes, 7 systems`. Hovering or focusing it turns its whole circuit (leads, rail, terminals, trunk and port) `--blue-signal` and drops the other groups to 40% opacity, over `--t-fast`, and a 3 by 12px dash travels once along the trunk the way the data moves (for `both`, in and then back out; on the stacked layouts it continues along the bus to the engine port). Hovering a row narrows that to the one system's path: the other rows return to ink (`:has()`). The focus ring is a 2px `--blue-signal` rectangle drawn in the SVG, 6px outside the block. Touch has no hover. Reduced motion: everything shown at once, no dash.
 - The drawing's accessible name (`schematic.label`) is filled from the data: the system count and the number of groups.
 - Glowing cells (section 7): the engine block, wide and stacked, is one of the blue surfaces. Its cells (`EngineCells.tsx`, a wrapper round `SvgGlowCells`) sit above the fill and below the title and ports, clipped to the block, and land with the fill in the entrance.
@@ -573,9 +593,9 @@ The systems themselves are listed in the data and on the page (section 6.11). `h
 - Connectors: 1px orthogonal lines only (horizontal and vertical segments, no curves, no diagonals except chamfers), small filled arrowheads.
 - The return line runs along the bottom from outcomes back to the engine, dashed, with the label in mono.
 - The delivery strip sits beneath, separated by a hairline.
-- Animation on entering the viewport: input nodes reveal, connectors draw left to right (stroke-dashoffset), the engine node fills, connectors continue to outcomes, outcome nodes reveal, then the return line draws right to left. About 1.2 seconds in total, once: the timeline is written at its original 2.3s pace and played at `PACE = 0.5` (founder: a fast scroll must never leave it half drawn). It starts once 15% of the diagram is in view (12% for the vertical version).
+- Animation on entering the viewport: input nodes reveal, connectors draw left to right (stroke-dashoffset), the engine node fills, connectors continue to outcomes, outcome nodes reveal, then the return line draws right to left. About 0.65 seconds in total, once (founder, motion round: "very fast"): the timeline is written at its original 2.3s pace and played at `PACE = 0.28` (0.5 before). It starts 24px before the drawing enters the viewport, in both orientations. A reload or browser-restored scroll with the drawing already in view shows it complete at once. Type (founder: "slightly more bold, like section 7"): band titles, `DELIVERED` and the engine's verbs in Plex Mono 600; node labels, stations, the return note and the verb numerals 500.
 - This diagram must not resemble a product-box-over-value-chain layout. It is inputs, engine, outcomes, loop.
-- Below 1024px (founder's mobile round) the diagram is the same drawing turned to read top to bottom, with no horizontal scroll at any width (the `Scroll →` hint is retired). The inputs stub into a spine on the left; the spine drops into the engine and then feeds the five outcomes; the dashed return line runs round the bottom and up a lane on the right, its label set along the lane reading upwards, and back into the spine just above the engine. The delivery strip sits beneath with the stations stacked. Phones use the full content width; from 600px of content width (tablets) the drawing stops at the 75% construction line, which carries the return lane. The entrance runs the same sequence top to bottom at the same pace (about 1.2s, once).
+- Below 1024px (founder's mobile round) the diagram is the same drawing turned to read top to bottom, with no horizontal scroll at any width (the `Scroll →` hint is retired). The inputs stub into a spine on the left; the spine drops into the engine and then feeds the five outcomes; the dashed return line runs round the bottom and up a lane on the right, its label set along the lane reading upwards, and back into the spine just above the engine. The delivery strip sits beneath with the stations stacked. Phones use the full content width; from 600px of content width (tablets) the drawing stops at the 75% construction line, which carries the return lane. The entrance runs the same sequence top to bottom at the same pace (about 0.65s, once).
 
 ```
    INPUTS
@@ -701,6 +721,7 @@ Not on: the hero and the footer (their cursor grid is the pointer effect there),
   - The photographs used before are kept, unused, in `assets-src/` (`Hero_new_*.jpg`) and `assets-src/previous/`.
 - Drawings: `drawing-01` flange assembly (2500px), `drawing-02` two-speed transmission design layout, `drawing-03` turned part in stainless steel, `drawing-04` flange coupling with bill of materials, `drawing-05` and `drawing-06` the two sheets of an excavator bucket assembly. Served as WebP, never upscaled. `blueprint` is generated from `drawing-02`. The bucket drawing was supplied as one file with both sheets stacked (`assets-src/Engineering drawing_5_bucket.jpg`, 735x1045, supplied as `Engineering_drwaing_JCB_claw.jpg`); `build-images.mjs` crops it with `sharp.extract`: `drawing-05` `{ left 0, top 0, width 735, height 520 }`, `drawing-06` `{ left 0, top 524, width 735, height 521 }`, both about A3 proportion. `drawing-03` is no longer shown in the engine; the Machine vision view redraws its part from it.
 - Footer: `footer-01`, Blueprint to metal, used as a background. Built like the hero: widths the source can fill from 1600, 2400 and 3200, and a source smaller than all of them (the 736px portrait) upscaled in one lanczos step to both 1600 and 2400, so a dense or wide screen takes the 2400 and the browser only scales down; sharpening tuned to the stretch; AVIF quality 74 and JPEG quality 88, both 4:4:4. A 1468px laptop at 125% now loads the 2400. The same source also gives the link-preview image (section 6.12).
+- Engine panel 07 icons (founder, motion round): `icon-database` and `icon-monitor` from `assets-src/Icon_database.png` and `Icon_monitor.png` (2750px, a white icon on a blue-to-black gradient). `build-images.mjs` (`buildIcons`) keeps only the white: alpha from each pixel's darkest channel, ramped from 140 to 200 (the gradient never passes 136 there, even in its light corners), colour pure white, cropped to the icon with a 2% margin, lossless WebP at 256 and 512px into `public/icons/`.
 - Deployment tiles: `deployment-01` to `deployment-03` from `assets-src/Deploy_on-prem.png`, `Deploy_cloud.png` and `Deploy_whatsapp.png` (2000px square, supplied as `On prem.png`, `inference cloud.png`, `WA.png`), square centre crops at 320, 640 and 960px in AVIF and JPEG, never upscaled, served from `public/deployment/` (cleared on each run).
 - The generated-placeholder instructions below are kept for reference only; no placeholder SVGs are used.
 
@@ -800,9 +821,8 @@ Where the build departs from the wording above, this list is the source of truth
 
 **Engine (6.5).**
 - Panels:
-  - The annotation keeps the specified step times (500ms travel, 300ms outline, 250ms pause, six times), so the run is about 6.3 seconds.
-  - Panel 04 joins the two drawings with a hairline bracket and a small blue node.
-  - Panel 07's crop focuses on the section view (values in `content/site.ts`).
+  - Panels 03 and 04 finish a pass that has started even if the panel is left, instead of freezing half drawn under the 0.4s cross-dissolve; panel 04 resets 1.1s after it is left, and a return within that time shows the finished state.
+  - Panel 07's crop focuses on the section view (values in `content/site.ts`); its animation then pulls back to the whole sheet.
 - Layout:
   - The numeral rail sits in the right margin outside the sheet border, like the zone marks.
   - Portrait tablets stack the visual and text inside the pinned stage.

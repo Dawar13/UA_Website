@@ -8,6 +8,7 @@ import { Picture } from '@/components/Picture'
 import { EASE_IN_OUT, EASE_OUT, T_BASE, T_SLOW } from '@/components/Reveal'
 import { site, type DrawingKey, type EnginePanel, type EngineVisual as Visual } from '@/content/site'
 import { AnnotationOverlay } from './AnnotationOverlay'
+import { ArchiveVisual } from './ArchiveVisual'
 import { CostStrip } from './CostStrip'
 import {
   SHEET,
@@ -16,10 +17,14 @@ import {
   detailRect,
   flip,
   gridCells,
-  pairCells,
+  pairRow,
+  pairStack,
   rectStyle,
+  rectStyleIn,
+  type PairLayout,
   type Rect,
 } from './geometry'
+import { PairMatch } from './PairMatch'
 
 // Left pane of the engine: a fixed 4:3 frame, chamfered top-right, with a
 // white sheet inside on which the drawings sit. The pinned stage stacks one
@@ -28,9 +33,19 @@ import {
 
 const panels = site.engine.panels
 
-/** The 01 to 02 move: CLAUDE.md 6.5 */
-const SHRINK_S = 0.6
-const GRID_STAGGER = 0.08
+/**
+ * The 01 to 02 move (CLAUDE.md 6.5), quick so a fast scroll never lands on a
+ * half-built grid: the drawing shrinks into its cell, then the other three
+ * fade in behind it, the whole build done in about 0.6s. Reversing undoes it
+ * in about 0.45s.
+ */
+const SHRINK_S = 0.34
+const GRID_STAGGER = 0.04
+const GRID_FADE = 0.18
+const UNBUILD_FADE = 0.12
+const UNBUILD_STAGGER = 0.03
+/** The stacked list shows the single drawing this long before it shrinks into the grid, in ms */
+const GRID_HOLD_MS = 250
 const DETAIL_SETTLE_FROM = 0.965
 
 /** Rendered widths of the frame, for srcset selection */
@@ -39,7 +54,9 @@ const SIZES_HALF = '(min-width: 1024px) 28vw, (min-width: 768px) 30vw, 46vw'
 /** The detail is laid out at its full enlarged size: about 2.2 frame widths */
 const SIZES_DETAIL = '(min-width: 1024px) 115vw, (min-width: 768px) 135vw, 190vw'
 
-const isBlue = (v: Visual) => v.kind === 'blueprint'
+const isBlue = (v: Visual) => v.kind === 'blueprint' || v.kind === 'archive'
+/** Blue visuals that take the glowing cells (the archive animation does not: it moves under the pointer) */
+const glows = (v: Visual) => v.kind === 'blueprint'
 
 /* ------------------------------------------------------------------------ */
 /* Frame                                                                      */
@@ -47,6 +64,8 @@ const isBlue = (v: Visual) => v.kind === 'blueprint'
 
 type FrameProps = {
   blue?: boolean
+  /** Glowing cells over the contents (the blueprint) */
+  glow?: boolean
   label?: string
   /** Width over height, for the taller phone frames (pair, cost); 4:3 when omitted */
   aspect?: number
@@ -54,7 +73,7 @@ type FrameProps = {
 }
 
 /** 4:3 frame, chamfer-m, 1px line-on-dark outline drawn above the contents */
-export function VisualFrame({ blue = false, label, aspect, children }: FrameProps) {
+export function VisualFrame({ blue = false, glow = false, label, aspect, children }: FrameProps) {
   return (
     <div
       role={label ? 'img' : undefined}
@@ -67,7 +86,7 @@ export function VisualFrame({ blue = false, label, aspect, children }: FrameProp
     >
       {children}
       {/* The blueprint glows under a fine pointer, over its linework */}
-      {blue ? <GlowLayer /> : null}
+      {glow ? <GlowLayer /> : null}
       <div className="pointer-events-none absolute inset-0 z-10">
         <ChamferStroke colour="var(--line-on-dark)" />
       </div>
@@ -128,8 +147,8 @@ function GridVisual({
           animate={{ opacity: built ? 1 : 0 }}
           transition={
             built
-              ? { duration: T_BASE, ease: EASE_OUT, delay: SHRINK_S + j * GRID_STAGGER }
-              : { duration: 0.2, ease: EASE_OUT, delay: (drawings.length - 2 - j) * 0.06 }
+              ? { duration: GRID_FADE, ease: EASE_OUT, delay: SHRINK_S + j * GRID_STAGGER }
+              : { duration: UNBUILD_FADE, ease: EASE_OUT, delay: (drawings.length - 2 - j) * UNBUILD_STAGGER }
           }
         >
           <Picture image={d} alt="" sizes={SIZES_HALF} draggable={false} className="block h-full w-full" imgClassName="h-full w-full" />
@@ -140,7 +159,7 @@ function GridVisual({
         style={{ ...rectStyle(home), transformOrigin: '50% 50%' }}
         initial={false}
         animate={built ? asGrid : asSingle}
-        transition={{ duration: SHRINK_S, ease: EASE_IN_OUT, delay: built ? 0 : 0.2 }}
+        transition={{ duration: SHRINK_S, ease: EASE_IN_OUT, delay: built ? 0 : UNBUILD_FADE }}
       >
         <Picture
           image={drawings[0]}
@@ -167,168 +186,61 @@ function AnnotateVisual({ play }: { play: boolean }) {
   )
 }
 
-/** Depth of the bracket under the pair, and its gap from the sheets, in frame units */
-const BRACKET_DROP = 0.045
-const BRACKET_GAP = 0.014
-
-/**
- * Panel 04: two similar parts side by side, tied by a bracket that drops from
- * each sheet and meets at a node between them: a match, not two thumbnails.
- */
-function PairVisual({ drawings, play }: { drawings: readonly [DrawingKey, DrawingKey]; play: boolean }) {
-  const cells = pairCells()
-  const fitted = drawings.map((d, i) => contain(cells[i], aspectOf(d)))
-  const h = Math.max(...fitted.map((r) => r.h))
-  const groupH = h + BRACKET_GAP + BRACKET_DROP
-  const top = SHEET.y + (SHEET.h - groupH) / 2
-  const rects = fitted.map((r) => ({ ...r, y: top + (h - r.h) / 2 }))
-  const line = top + h + BRACKET_GAP + BRACKET_DROP
-  const ax = rects[0].x + rects[0].w / 2
-  const bx = rects[1].x + rects[1].w / 2
-  const mid = (ax + bx) / 2
-  const draw = (delay: number, duration = T_BASE) =>
-    play ? { duration, ease: EASE_IN_OUT, delay } : { duration: 0, delay: T_BASE }
-
+/** Panel 04's two drawings at the rectangles of a pair layout, with the comparison connector over them */
+function PairSheets({
+  layout,
+  drawings,
+  play,
+  sizes,
+}: {
+  layout: PairLayout
+  drawings: readonly [DrawingKey, DrawingKey]
+  play: boolean
+  sizes: string
+}) {
   return (
     <>
       {drawings.map((d, i) => (
-        <Sheet key={d} image={d} rect={rects[i]} sizes={SIZES_HALF} />
-      ))}
-      <div aria-hidden>
-        {[ax, bx].map((x) => (
-          <m.div
-            key={x}
-            data-reveal
-            className="bg-line-strong"
-            style={{
-              ...rectStyle({ x, y: top + h + BRACKET_GAP, w: 0, h: BRACKET_DROP }),
-              width: 1,
-              transformOrigin: '50% 0%',
-            }}
-            initial={false}
-            animate={{ scaleY: play ? 1 : 0 }}
-            transition={draw(0.3, 0.3)}
+        <div key={d} style={rectStyleIn(layout.rects[i], layout.H)}>
+          <Picture
+            image={d}
+            alt=""
+            sizes={sizes}
+            draggable={false}
+            className="block h-full w-full"
+            imgClassName="h-full w-full select-none"
           />
-        ))}
-        {/* each half grows from its sheet towards the node */}
-        {[
-          { x: ax, origin: '0% 50%' },
-          { x: mid, origin: '100% 50%' },
-        ].map(({ x, origin }) => (
-          <m.div
-            key={origin}
-            data-reveal
-            className="bg-line-strong"
-            style={{ ...rectStyle({ x, y: line, w: mid - ax, h: 0 }), height: 1, transformOrigin: origin }}
-            initial={false}
-            animate={{ scaleX: play ? 1 : 0 }}
-            transition={draw(0.6)}
-          />
-        ))}
-        <m.div
-          data-reveal
-          className="bg-blue-signal"
-          style={{ ...rectStyle({ x: mid, y: line, w: 0, h: 0 }), width: 5, height: 5, marginLeft: -2, marginTop: -2 }}
-          initial={false}
-          animate={{ opacity: play ? 1 : 0 }}
-          transition={draw(0.95, 0.18)}
-        />
-      </div>
-    </>
-  )
-}
-
-/**
- * Phones: panel 04's pair one above the other, each sheet nearly the frame's
- * width instead of half of it. The bracket turns to the right: a stub leaves
- * each sheet at its middle, and the two halves of the upright meet at the node.
- * Laid out in width units (the frame is 1 wide, PAIR_STACK.h tall).
- */
-const STACK_INSET = SHEET.x
-const STACK_GAP = 0.04
-const STACK_BRACKET_GAP = 0.02
-const STACK_STUB = 0.05
-
-function pairStack(drawings: readonly [DrawingKey, DrawingKey]) {
-  const w = 1 - 2 * STACK_INSET - STACK_BRACKET_GAP - STACK_STUB
-  const heights = drawings.map((d) => w / aspectOf(d))
-  const cell = Math.max(...heights)
-  const h = 2 * STACK_INSET + 2 * cell + STACK_GAP
-  const rects = heights.map((dh, i) => ({
-    x: STACK_INSET,
-    y: STACK_INSET + i * (cell + STACK_GAP) + (cell - dh) / 2,
-    w,
-    h: dh,
-  }))
-  return { h, rects, rail: STACK_INSET + w + STACK_BRACKET_GAP + STACK_STUB }
-}
-
-function PairStackVisual({ drawings, play }: { drawings: readonly [DrawingKey, DrawingKey]; play: boolean }) {
-  const { h: H, rects, rail } = pairStack(drawings)
-  const pct = (r: Rect) => ({
-    position: 'absolute' as const,
-    left: `${r.x * 100}%`,
-    top: `${(r.y / H) * 100}%`,
-    width: `${r.w * 100}%`,
-    height: `${(r.h / H) * 100}%`,
-  })
-  const ay = rects[0].y + rects[0].h / 2
-  const by = rects[1].y + rects[1].h / 2
-  const mid = (ay + by) / 2
-  const stubX = rects[0].x + rects[0].w + STACK_BRACKET_GAP
-  const draw = (delay: number, duration = T_BASE) =>
-    play ? { duration, ease: EASE_IN_OUT, delay } : { duration: 0, delay: T_BASE }
-
-  return (
-    <>
-      {drawings.map((d, i) => (
-        <div key={d} style={pct(rects[i])}>
-          <Picture image={d} alt="" sizes="92vw" draggable={false} className="block h-full w-full" imgClassName="h-full w-full" />
         </div>
       ))}
-      <div aria-hidden>
-        {[ay, by].map((y) => (
-          <m.div
-            key={y}
-            data-reveal
-            className="bg-line-strong"
-            style={{ ...pct({ x: stubX, y, w: STACK_STUB, h: 0 }), height: 1, transformOrigin: '0% 50%' }}
-            initial={false}
-            animate={{ scaleX: play ? 1 : 0 }}
-            transition={draw(0.3, 0.3)}
-          />
-        ))}
-        {/* each half of the upright grows from its sheet towards the node */}
-        {[
-          { y: ay, origin: '50% 0%' },
-          { y: mid, origin: '50% 100%' },
-        ].map(({ y, origin }) => (
-          <m.div
-            key={origin}
-            data-reveal
-            className="bg-line-strong"
-            style={{ ...pct({ x: rail, y, w: 0, h: mid - ay }), width: 1, transformOrigin: origin }}
-            initial={false}
-            animate={{ scaleY: play ? 1 : 0 }}
-            transition={draw(0.6)}
-          />
-        ))}
-        <m.div
-          data-reveal
-          className="bg-blue-signal"
-          style={{ ...pct({ x: rail, y: mid, w: 0, h: 0 }), width: 5, height: 5, marginLeft: -2, marginTop: -2 }}
-          initial={false}
-          animate={{ opacity: play ? 1 : 0 }}
-          transition={draw(0.95, 0.18)}
-        />
-      </div>
+      <PairMatch layout={layout} drawings={drawings} play={play} />
     </>
   )
+}
+
+const aspectsOf = (drawings: readonly [DrawingKey, DrawingKey]) =>
+  [aspectOf(drawings[0]), aspectOf(drawings[1])] as const
+
+/**
+ * Panel 04: two similar parts side by side. The same three features are traced
+ * on both, and leaders run from them under the sheets to a node between them,
+ * where each pair is matched: a comparison, not two thumbnails.
+ */
+function PairVisual({ drawings, play }: { drawings: readonly [DrawingKey, DrawingKey]; play: boolean }) {
+  return <PairSheets layout={pairRow(aspectsOf(drawings))} drawings={drawings} play={play} sizes={SIZES_HALF} />
+}
+
+/**
+ * Phones: the pair one above the other, each sheet the frame's full working
+ * width. The node sits in the band between them; the leaders run straight down
+ * from the upper sheet and straight up from the lower one.
+ */
+function PairStackVisual({ drawings, play }: { drawings: readonly [DrawingKey, DrawingKey]; play: boolean }) {
+  return <PairSheets layout={pairStack(aspectsOf(drawings))} drawings={drawings} play={play} sizes="92vw" />
 }
 
 /** Frame aspect (width over height) of the stacked pair on phones */
 function pairStackAspect(drawings: readonly [DrawingKey, DrawingKey]): number {
-  return 1 / pairStack(drawings).h
+  return 1 / pairStack(aspectsOf(drawings)).H
 }
 
 /** Phones: the cost frame is square, so the sheet keeps its width above the strip */
@@ -406,6 +318,8 @@ function VisualBody({ visual, state }: { visual: Visual; state: VisualState }) {
       return <CostVisual drawing={visual.drawing} play={state.play} />
     case 'detail':
       return <DetailVisual drawing={visual.drawing} focus={visual.focus} zoom={visual.zoom} play={state.play} />
+    case 'archive':
+      return <ArchiveVisual drawing={visual.drawing} focus={visual.focus} zoom={visual.zoom} play={state.play} />
     case 'blueprint':
       return <SingleVisual drawing={visual.drawing} />
   }
@@ -473,7 +387,7 @@ export function StageVisual({ active }: { active: number }) {
               visual={layer.visual}
               state={{ built, play: layer.panels.includes(active), natural: 'full' }}
             />
-            {isBlue(layer.visual) ? <GlowLayer /> : null}
+            {glows(layer.visual) ? <GlowLayer /> : null}
           </m.div>
         )
       })}
@@ -500,7 +414,7 @@ export function PanelVisual({ index }: { index: number }) {
   // Let the single drawing register before it shrinks into the grid.
   useEffect(() => {
     if (!seen || panel.visual.kind !== 'grid') return
-    const id = window.setTimeout(() => setBuilt(true), 450)
+    const id = window.setTimeout(() => setBuilt(true), GRID_HOLD_MS)
     return () => window.clearTimeout(id)
   }, [seen, panel.visual.kind])
 
@@ -523,7 +437,7 @@ export function PanelVisual({ index }: { index: number }) {
     ) : null
 
   const frame = (
-    <VisualFrame blue={isBlue(v)} label={panel.alt}>
+    <VisualFrame blue={isBlue(v)} glow={glows(v)} label={panel.alt}>
       <VisualBody visual={v} state={{ built, play, natural: 'cell' }} />
     </VisualFrame>
   )

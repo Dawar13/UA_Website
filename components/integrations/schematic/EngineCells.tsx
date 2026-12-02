@@ -18,7 +18,7 @@ export type EngineCellsProps = { x: number; y: number; w: number; h: number; cha
 export function EngineCells(props: EngineCellsProps) {
   return (
     // Lands with the engine's fill, so nothing lights over a block that is not there yet
-    <m.g variants={fade} custom={{ d: TL.engine, t: 0.36 }}>
+    <m.g variants={fade} custom={{ d: TL.engine, t: TL.engineT }}>
       <SvgGlowCells {...props} />
     </m.g>
   )

@@ -259,6 +259,80 @@ async function buildDeployment(manifest) {
   }
 }
 
+// Engine panel 07 (founder): the database and the shop floor's dashboard, from
+// the founder's two icons. Each source is a solid white icon on a blue-to-black
+// gradient with light blue corners; only the white icon is kept, on a transparent
+// ground. Alpha comes from how white a pixel is: its darkest channel, ramped from
+// ICON_ALPHA_LO (below every background pixel, the light blue corners included,
+// whose darkest channel peaks at 136) to ICON_ALPHA_HI. The colour is pure white
+// everywhere, so no background colour can fringe an edge. The source is 2750px and
+// shown at under 200px, so the ramp's slight erosion of the 2px edge is far below a
+// pixel once downscaled, and the downscale itself makes the smooth anti-aliasing.
+// Cropped to the icon with a small margin, so the served box is the glyph.
+const ICONS = [
+  ['icon-database', 'Icon_database.png'], // a database cylinder
+  ['icon-monitor', 'Icon_monitor.png'], // a monitor with a magnifier, a pie chart and a rising bar chart
+]
+const ICON_WIDTHS = [256, 512]
+const ICON_ALPHA_LO = 140
+const ICON_ALPHA_HI = 200
+/** Clear margin round the glyph, as a share of its larger side */
+const ICON_PAD = 0.02
+
+async function buildIcons(manifest) {
+  const dir = path.join(PUBLIC, 'icons')
+  await fs.rm(dir, { recursive: true, force: true })
+  await ensureDir(dir)
+  for (const [name, file] of ICONS) {
+    const { data, info } = await sharp(path.join(SRC, file))
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const { width: W, height: H } = info
+    const rgba = Buffer.alloc(W * H * 4, 255)
+    let x0 = W
+    let y0 = H
+    let x1 = -1
+    let y1 = -1
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x
+        const darkest = Math.min(data[i * 3], data[i * 3 + 1], data[i * 3 + 2])
+        const t = Math.min(1, Math.max(0, (darkest - ICON_ALPHA_LO) / (ICON_ALPHA_HI - ICON_ALPHA_LO)))
+        const a = Math.round(255 * t * t * (3 - 2 * t))
+        rgba[i * 4 + 3] = a
+        if (a > 0) {
+          if (x < x0) x0 = x
+          if (x > x1) x1 = x
+          if (y < y0) y0 = y
+          if (y > y1) y1 = y
+        }
+      }
+    }
+    if (x1 < 0) throw new Error(`${file}: no white icon found`)
+    const pad = Math.round(ICON_PAD * Math.max(x1 - x0 + 1, y1 - y0 + 1))
+    const box = {
+      left: Math.max(0, x0 - pad),
+      top: Math.max(0, y0 - pad),
+      width: Math.min(W, x1 + pad + 1) - Math.max(0, x0 - pad),
+      height: Math.min(H, y1 + pad + 1) - Math.max(0, y0 - pad),
+    }
+    const widths = ICON_WIDTHS.filter((w) => w <= box.width)
+    let outHeight = 0
+    for (const w of widths) {
+      const info = await sharp(rgba, { raw: { width: W, height: H, channels: 4 } })
+        .extract(box)
+        .resize({ width: w, kernel: 'lanczos3' })
+        // Lossless keeps the edge ramps exact; `exact` keeps the colour white under transparent pixels
+        .webp({ lossless: true, exact: true, effort: 6 })
+        .toFile(path.join(dir, `${name}-${w}.webp`))
+      outHeight = info.height
+    }
+    const largest = widths[widths.length - 1]
+    manifest[name] = { dir: '/icons', widths, formats: ['webp'], width: largest, height: outHeight }
+  }
+}
+
 // Link preview (Open Graph and Twitter cards): the footer photograph, cropped to
 // a 1200x630 band that holds the blueprint tower, the beam, the hanging grab and
 // the lit works beneath, so "blueprint to metal" reads even as a thumbnail. The
@@ -290,6 +364,7 @@ await buildDrawings(manifest)
 await buildBlueprint(manifest)
 await buildFooter(manifest)
 await buildDeployment(manifest)
+await buildIcons(manifest)
 await buildShare(manifest)
 await fs.writeFile(MANIFEST, JSON.stringify(manifest, null, 2) + '\n')
 console.log(`images: ${Object.keys(manifest).length} sets written`)

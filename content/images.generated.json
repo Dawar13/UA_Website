@@ -179,6 +179,30 @@
     "height": 960,
     "sourceWidth": 2000
   },
+  "icon-database": {
+    "dir": "/icons",
+    "widths": [
+      256,
+      512
+    ],
+    "formats": [
+      "webp"
+    ],
+    "width": 512,
+    "height": 620
+  },
+  "icon-monitor": {
+    "dir": "/icons",
+    "widths": [
+      256,
+      512
+    ],
+    "formats": [
+      "webp"
+    ],
+    "width": 512,
+    "height": 401
+  },
   "share": {
     "src": "/og/share-655528e4c5.jpg",
     "width": 1200,

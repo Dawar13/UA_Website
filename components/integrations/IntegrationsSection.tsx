@@ -34,6 +34,9 @@ const POINT_NUMERAL = 't-numeral w-10 shrink-0 text-ink lg:w-auto min-[90rem]:w-
 const POINT_TITLE = 't-body font-medium text-ink lg:mt-3 min-[90rem]:mt-0'
 const POINT_TEXT = 't-small measure mt-1 pl-10 text-ink-muted md:mt-0 md:pl-0 lg:mt-2 min-[90rem]:mt-1 min-[90rem]:pl-10'
 
+/** Between the text's reveals (the site default is 60ms) */
+const TEXT_STAGGER = 0.03
+
 /**
  * 07 / Integrations (INTEGRATIONS_SECTION.md 3): no migration, no rebuild,
  * useful from the first day. A compact sheet: the text, the connection
@@ -59,7 +62,8 @@ export function IntegrationsSection() {
     <SheetSection id={s.id} labelledBy="integrations-heading" label={s.label} padded={false}>
       {/* items-start: the wide text column's white ground ends with its text, not with the schematic */}
       <div className="sheet-grid items-start pb-14 pt-(--section-pad-top) md:pb-18 lg:pb-24">
-        <RevealGroup className="col-span-full sheet-grid min-[90rem]:col-span-4 min-[90rem]:block min-[90rem]:bg-white">
+        {/* Quick, like the schematic beside it: six items 30ms apart, all in place within about 0.55s */}
+        <RevealGroup stagger={TEXT_STAGGER} className="col-span-full sheet-grid min-[90rem]:col-span-4 min-[90rem]:block min-[90rem]:bg-white">
           <RevealItem className="col-span-full bg-white md:col-span-4 lg:col-span-6">
             <h2 id="integrations-heading" className="t-heading text-balance">
               {s.heading}
