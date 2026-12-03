@@ -36,7 +36,8 @@ const OUT = path.join(ROOT, 'public', 'video')
  * keep the full length.
  */
 const CLIPS = [
-  { key: 'hero-01', file: 'rocket_hero.mp4', mode: 'copy' },
+  // Founder: the rocket clip two seconds shorter (7.43s source, cut at the end so the first frame stays)
+  { key: 'hero-01', file: 'rocket_hero.mp4', mode: 'copy', duration: 5.4 },
   { key: 'hero-02', file: 'rocket_hero_final.mp4', mode: 'copy' },
   {
     key: 'hero-03',
@@ -96,7 +97,7 @@ for (const clip of CLIPS) {
 
   if (clip.mode === 'copy') {
     // Same video stream, no audio, index moved to the front for progressive playback
-    run(['-i', input, '-map', '0:v:0', '-c', 'copy', '-an', '-movflags', '+faststart', output])
+    run(['-i', input, ...(clip.duration ? ['-t', String(clip.duration)] : []), '-map', '0:v:0', '-c', 'copy', '-an', '-movflags', '+faststart', output])
   } else {
     const tmp = path.join(os.tmpdir(), `utopian-${clip.key}-${process.pid}.mp4`)
     execFileSync(

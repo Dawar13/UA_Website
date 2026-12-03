@@ -132,18 +132,18 @@ export function HeroFilm({ clips, poster }: { clips: Clip[]; poster: ReactNode }
     }
 
     // Watch the playhead once a frame: start the next clip a dissolve's length before
-    // this one ends, as soon as the next has enough buffered to play without a stall.
+    // this one ends. It is started with play(), not left to `preload`: phone browsers
+    // cap preload at metadata (always on cellular and on low-end devices), so a clip
+    // that is only preloaded never buffers and the first film would stop for good.
+    // dissolve() fades the next clip in once it is actually playing; on a slow network
+    // the current clip holds its last frame until then.
     const tick = () => {
       raf = requestAnimationFrame(tick)
       if (!started || fading || !showing || n < 2) return
       const v = vids[current]
-      const next = (current + 1) % n
       const lead = HERO_FADE_MS / 1000
       const nearEnd = v.ended || (v.duration > 0 && v.currentTime >= v.duration - lead)
-      if (nearEnd) {
-        warm(next)
-        if (vids[next].readyState >= CAN_PLAY) dissolve(next)
-      }
+      if (nearEnd) dissolve((current + 1) % n)
     }
     raf = requestAnimationFrame(tick)
 
