@@ -358,6 +358,41 @@ async function buildShare(manifest) {
   manifest.share = { src: `/og/${name}`, width: SHARE.width, height: SHARE.height, type: 'image/jpeg', bytes: buf.length }
 }
 
+// The favicon (founder): the radial logo, supplied as a 2750px PNG with its white
+// field on a black canvas. The canvas is trimmed, then the white margin round the
+// ring, and the ring is set on a white square with a small margin so it fills the
+// tab. Written into app/ under Next's icon file names, which link them with their
+// sizes and a content hash (browsers cache favicons hard). icon2 (32px) is listed
+// last, so a browser that takes the last icon gets the tab size.
+const FAVICON = { file: 'Logo.png', margin: 0.04 }
+const FAVICON_OUT = [
+  ['icon1.png', 192],
+  ['icon2.png', 32],
+  ['apple-icon.png', 180],
+]
+
+async function buildFavicon() {
+  const field = await sharp(path.join(SRC, FAVICON.file)).flatten({ background: '#fff' }).trim({ threshold: 40 }).toBuffer()
+  const ring = await sharp(field).trim({ background: '#fff', threshold: 40 }).toBuffer({ resolveWithObject: true })
+  const { width: w, height: h } = ring.info
+  const side = Math.round(Math.max(w, h) * (1 + 2 * FAVICON.margin))
+  const square = await sharp(ring.data)
+    .extend({
+      top: Math.floor((side - h) / 2),
+      bottom: Math.ceil((side - h) / 2),
+      left: Math.floor((side - w) / 2),
+      right: Math.ceil((side - w) / 2),
+      background: '#fff',
+    })
+    .toBuffer()
+  for (const [name, size] of FAVICON_OUT) {
+    await sharp(square)
+      .resize(size, size, { kernel: 'lanczos3' })
+      .png({ compressionLevel: 9 })
+      .toFile(path.join(ROOT, 'app', name))
+  }
+}
+
 const manifest = {}
 await buildHero(manifest)
 await buildDrawings(manifest)
@@ -366,5 +401,6 @@ await buildFooter(manifest)
 await buildDeployment(manifest)
 await buildIcons(manifest)
 await buildShare(manifest)
+await buildFavicon()
 await fs.writeFile(MANIFEST, JSON.stringify(manifest, null, 2) + '\n')
 console.log(`images: ${Object.keys(manifest).length} sets written`)
