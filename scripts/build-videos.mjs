@@ -31,13 +31,13 @@ const OUT = path.join(ROOT, 'public', 'video')
  * The founder's order. `copy` keeps the original H.264 video bit for bit (both rocket
  * clips are already 1080p at about 6.3 Mbps) and only drops the audio track. `encode`
  * re-encodes: the factory clip is a 197 MB 4K original, far too heavy to stream, so it
- * becomes 1080p at 7 Mbps, trimmed to its first 16 seconds (one static shot in which
- * only the steam moves; the full 65s would be about 57 MB). Change `duration` to 0 to
+ * becomes 1080p at 7 Mbps, trimmed to its first 5 seconds (founder; one static shot in
+ * which only the steam moves; the full 65s would be about 57 MB). Change `duration` to 0 to
  * keep the full length.
  */
 const CLIPS = [
-  // Founder: the rocket clip two seconds shorter (7.43s source, cut at the end so the first frame stays)
-  { key: 'hero-01', file: 'rocket_hero.mp4', mode: 'copy', duration: 5.4 },
+  // Founder: the rocket clip cut to 4s (7.43s source; cut at the end, so the first frame stays)
+  { key: 'hero-01', file: 'rocket_hero.mp4', mode: 'copy', duration: 4 },
   { key: 'hero-02', file: 'rocket_hero_final.mp4', mode: 'copy' },
   {
     key: 'hero-03',
@@ -49,7 +49,7 @@ const CLIPS = [
     kbps: 7000,
     fps: [24000, 1001],
     start: 0,
-    duration: 16,
+    duration: 5,
   },
 ]
 
