@@ -3,6 +3,8 @@
 // Rules (CLAUDE.md section 2): British spelling, no em-dashes, no emoji,
 // no exclamation marks, no claims that are not in CLAUDE.md.
 
+import type { LogoKey } from '@/lib/images'
+
 export type SectionLabelData = { index: string; text: string }
 
 export type ImageKey =
@@ -175,7 +177,7 @@ export interface IntegrationGroup {
   direction: Direction
   /** Side of the engine in the wide schematic: A, B, C left; D, E, F right */
   side: 'left' | 'right'
-  /** Set as text in IBM Plex Mono; no vendor logos anywhere */
+  /** Set as text in IBM Plex Mono; in the schematic a small ink logo follows each that has one (integrationLogos) */
   systems: readonly string[]
   /** Detail page, section 02: what the group's systems hold today (drawing formats have no row) */
   holds?: string
@@ -249,6 +251,37 @@ const integrationGroups: readonly IntegrationGroup[] = [
     gains: 'Questions asked and answered in the tools people already open every morning.',
   },
 ]
+
+/**
+ * Founder: a small logo beside each system in the schematic, keyed by the name
+ * as written above (rename a system, rename its key). Formats have none. The
+ * marks are the vendors' own, set in ink by scripts/build-images.mjs from
+ * assets-src/logos/.
+ */
+const integrationLogos: Readonly<Record<string, LogoKey>> = {
+  'SOLIDWORKS PDM': 'dassault',
+  'Autodesk Vault': 'autodesk',
+  'PTC Windchill': 'ptc',
+  'Siemens Teamcenter': 'siemens',
+  'SAP S/4HANA': 'sap',
+  'SAP Business One': 'sap',
+  'Microsoft Dynamics 365 Business Central': 'dynamics365',
+  'Oracle NetSuite': 'oracle',
+  'Epicor Kinetic': 'epicor',
+  'Infor CloudSuite Industrial': 'infor',
+  TallyPrime: 'tally',
+  'SAP Ariba': 'sap',
+  Coupa: 'coupa',
+  Jaggaer: 'jaggaer',
+  'SAP Global Trade Services': 'sap',
+  'Oracle Global Trade Management': 'oracle',
+  'Thomson Reuters ONESOURCE Global Trade': 'thomsonreuters',
+  'Microsoft Excel': 'excel',
+  SharePoint: 'sharepoint',
+  'Google Drive': 'googledrive',
+  Outlook: 'outlook',
+  WhatsApp: 'whatsapp',
+}
 
 /** Systems and formats named across all groups: computed, never typed */
 export const INTEGRATION_COUNT = integrationGroups.reduce((n, g) => n + g.systems.length, 0)
@@ -709,6 +742,7 @@ export const site = {
     /** To the detail page */
     link: { label: 'Read how it works', href: '/integrations' },
     groups: integrationGroups,
+    logos: integrationLogos,
     /** What the engine does with each group, by direction: the detail-page column and the accessible names */
     directions: { in: 'reads', out: 'writes', both: 'reads and writes' } as Record<Direction, string>,
     /** Under the schematic, and on the detail page under the systems table */
@@ -888,7 +922,7 @@ export const site = {
     cta: { label: 'Book a demo', href: BOOKING_URL },
     /** At the foot of the page, Small, muted. Keep it: it is what allows the names to be listed. */
     trademark:
-      'All product and company names are trademarks of their respective owners. They are listed to indicate compatibility and do not imply partnership or endorsement.',
+      'All product and company names and logos are trademarks of their respective owners. They are shown to indicate compatibility and do not imply partnership or endorsement.',
   },
 
   platform: {

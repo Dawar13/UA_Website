@@ -14,6 +14,7 @@
 // ---------------------------------------------------------------------------
 
 import type { Direction } from '@/content/site'
+import type { LogoMark } from '@/lib/images'
 
 /**
  * Type sizes in the drawing, px (founder, fourth round: bigger, with bolder
@@ -50,17 +51,21 @@ export const S = {
   term: 5, // terminal square
   wire: 12, // terminal to rail
   gap: 14, // between two groups in a column
+  logoGap: 10, // a name's first line to its logo
   port: 7, // engine port square
   inset: 18, // engine title inset
   titleLead: 18, // engine title line pitch
 } as const
+
+/** A system's name and, where it has one, its logo (founder: small, after the name) */
+export type SchematicSystem = { name: string; logo?: LogoMark }
 
 export type SchematicGroup = {
   tag: string
   name: string
   direction: Direction
   side: 'left' | 'right'
-  systems: readonly string[]
+  systems: readonly SchematicSystem[]
   /** Accessible name, e.g. "ERP and accounts, reads and writes, 7 systems" */
   label: string
 }
@@ -141,6 +146,8 @@ export type RowG = {
   h: number
   /** pixel row of the terminal's centre and the lead: the first line's centre */
   c: number
+  /** the logo's top-left, centred on the first line and right-aligned in the block (see logoRight) */
+  logo?: { mark: LogoMark; x: number; y: number }
 }
 
 /**
@@ -175,8 +182,25 @@ const rowH = (lines: number) => S.row + (lines - 1) * S.line
 /** The first line's centre row, from the top of its row */
 const ROW_C = S.row / 2 - 1
 
-export const blockHeight = (systems: readonly string[], max: number) =>
-  S.head + systems.reduce((h, s) => h + rowH(wrapName(s, max).length), 0)
+/**
+ * A system's lines. A name with a logo wraps a few characters shorter, so its
+ * first line leaves the logo room; like every wrap, it depends on the data only.
+ */
+export const systemLines = (s: SchematicSystem, max: number) =>
+  wrapName(s.name, s.logo ? max - Math.ceil((s.logo.w + S.logoGap) / (T.name * ADV)) : max)
+
+/** Width of a system's widest line, its logo and the gap before it included */
+const systemW = (s: SchematicSystem, max: number) =>
+  Math.max(...systemLines(s, max).map((line, i) => monoW(line, T.name) + (i === 0 && s.logo ? S.logoGap + s.logo.w : 0)))
+
+/**
+ * Logos share one right edge in a block: where the longest name would end, before
+ * the terminal (facing end), or the block's outer edge (facing start).
+ */
+const logoRight = (x1: number, facing: 'start' | 'end') => (facing === 'end' ? x1 - S.term - S.endGap : x1)
+
+export const blockHeight = (systems: readonly SchematicSystem[], max: number) =>
+  S.head + systems.reduce((h, s) => h + rowH(systemLines(s, max).length), 0)
 
 function block(
   group: SchematicGroup,
@@ -188,10 +212,13 @@ function block(
   headFs: number,
 ): BlockG {
   let y = top + S.head
-  const rows = group.systems.map((name) => {
-    const lines = wrapName(name, max)
+  const rows = group.systems.map((s) => {
+    const lines = systemLines(s, max)
     const h = rowH(lines.length)
-    const r: RowG = { name, lines, y, h, c: y + ROW_C }
+    const c = y + ROW_C
+    const r: RowG = { name: s.name, lines, y, h, c }
+    // logo heights are odd, so a logo centred on the line's centre row sits on whole pixels
+    if (s.logo) r.logo = { mark: s.logo, x: logoRight(x1, facing) - s.logo.w, y: c - (s.logo.h - 1) / 2 }
     y += h
     return r
   })
@@ -223,9 +250,8 @@ function blockWidth(groups: readonly SchematicGroup[], facing: 'start' | 'end', 
   for (const g of groups) {
     w = Math.max(w, S.textX + labelW(g.name.toUpperCase(), headFs))
     for (const s of g.systems) {
-      for (const line of wrapName(s, max)) {
-        w = Math.max(w, facing === 'end' ? monoW(line, T.name) + S.endGap + S.term : S.textX + monoW(line, T.name))
-      }
+      const sw = systemW(s, max)
+      w = Math.max(w, facing === 'end' ? sw + S.endGap + S.term : S.textX + sw)
     }
   }
   return Math.ceil(w)

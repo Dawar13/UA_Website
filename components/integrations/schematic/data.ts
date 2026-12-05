@@ -1,4 +1,5 @@
 import { fill, type site } from '@/content/site'
+import { logoMark } from '@/lib/images'
 import type { SchematicData } from './geometry'
 
 type Integrations = (typeof site)['integrations']
@@ -15,7 +16,10 @@ export function buildSchematicData(s: Integrations, count = s.groups.reduce((n, 
       name: g.name,
       direction: g.direction,
       side: g.side,
-      systems: g.systems,
+      systems: g.systems.map((name) => {
+        const key = s.logos[name]
+        return key ? { name, logo: logoMark(key) } : { name }
+      }),
       label: fill(s.schematic.groupLabel, { name: g.name, direction: s.directions[g.direction], count: g.systems.length }),
     })),
     engine: s.schematic.engine,

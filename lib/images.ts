@@ -52,3 +52,23 @@ export function imageSet(key: ImageKey): ImageSet {
     height: e.height,
   }
 }
+
+/** The integration logos, packed by scripts/build-images.mjs into one sprite (section 6.8) */
+export type LogoKey = keyof typeof manifest.logos.marks
+
+export type LogoMark = {
+  key: LogoKey
+  /** The sprite and its size, in display px */
+  src: string
+  sheetW: number
+  sheetH: number
+  /** The mark's row in the sprite and its size, in display px (every mark starts at x 0) */
+  y: number
+  w: number
+  h: number
+}
+
+export function logoMark(key: LogoKey): LogoMark {
+  const { src, width, height, marks } = manifest.logos
+  return { key, src, sheetW: width, sheetH: height, ...marks[key] }
+}

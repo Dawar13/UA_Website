@@ -358,6 +358,112 @@ async function buildShare(manifest) {
   manifest.share = { src: `/og/${name}`, width: SHARE.width, height: SHARE.height, type: 'image/jpeg', bytes: buf.length }
 }
 
+// Integration logos (founder): a small ink mark at the end of each system's row
+// in the Integrations schematic (section 6.8). Sources in assets-src/logos/:
+// Simple Icons' single-colour marks where it has the brand, else the logo from
+// Wikimedia Commons or Wikipedia. Each is rasterised and turned to ink by how
+// far each pixel is from white; trimmed; cut down to the brand's symbol where it
+// sits beside a wordmark (`keep.w`, a share of the width) or to the word above
+// a tagline (`keep.h`). Where the name is lettered in white on a coloured block
+// (Infor), the lettering itself becomes the ink (`knockout`), since the block
+// would read as a plain square at this size. Each is set to its display height
+// `h` (odd, so a mark centred on a row's line lands on whole pixels) and packed into one sprite at 3x, so the
+// drawing makes a single request. The manifest gives each mark's place in the
+// sprite in display pixels.
+const LOGO_SCALE = 3
+const LOGO_INK = { r: 0x0a, g: 0x0e, b: 0x14 }
+const LOGOS = [
+  { key: 'sap', file: 'sap.svg', h: 13 },
+  { key: 'oracle', file: 'oracle.svg', h: 11 },
+  { key: 'dassault', file: 'dassaultsystemes.svg', h: 15 },
+  { key: 'autodesk', file: 'autodesk.svg', h: 13 },
+  { key: 'ptc', file: 'ptc.svg', h: 15, keep: { w: 0.4 } },
+  { key: 'siemens', file: 'siemens.svg', h: 9 },
+  { key: 'dynamics365', file: 'dynamics365.svg', h: 15 },
+  { key: 'epicor', file: 'epicor.svg', h: 9 },
+  { key: 'infor', file: 'infor.svg', h: 11, knockout: true },
+  { key: 'tally', file: 'tally.png', h: 15, keep: { h: 0.8 } },
+  { key: 'coupa', file: 'coupa.svg', h: 15, keep: { w: 0.306 } },
+  { key: 'jaggaer', file: 'jaggaer.png', h: 9 },
+  { key: 'thomsonreuters', file: 'thomsonreuters.svg', h: 15, keep: { w: 0.17 } },
+  { key: 'excel', file: 'microsoftexcel.svg', h: 15 },
+  { key: 'sharepoint', file: 'microsoftsharepoint.svg', h: 15 },
+  { key: 'googledrive', file: 'googledrive.svg', h: 13 },
+  { key: 'outlook', file: 'microsoftoutlook.svg', h: 15 },
+  { key: 'whatsapp', file: 'whatsapp.svg', h: 15 },
+]
+
+/** A logo as an ink mask, trimmed to its ink and cut to `keep`, `h` x 3 pixels tall */
+async function logoMark({ file, h, keep, knockout }) {
+  const input = path.join(SRC, 'logos', file)
+  // Render once at the default density to find one that gives about 1200px (the
+  // metadata is no guide: Infor's file declares 76px and renders at about 900)
+  const { info: probe } = await sharp(input).png().toBuffer({ resolveWithObject: true })
+  const density = file.endsWith('.svg') ? Math.max(72, (72 * 1200) / Math.max(probe.width, probe.height)) : 72
+  const { data, info } = await sharp(input, { density })
+    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const { width: w } = info
+  const ink = Buffer.alloc(w * info.height * 4)
+  for (let i = 0; i < ink.length; i += 4) {
+    const fromWhite = 1 - Math.min(data[i], data[i + 1], data[i + 2]) / 255
+    const amount = Math.min(1, Math.max(0, (fromWhite - 0.12) / 0.4))
+    ink[i] = LOGO_INK.r
+    ink[i + 1] = LOGO_INK.g
+    ink[i + 2] = LOGO_INK.b
+    ink[i + 3] = Math.round(data[i + 3] * (knockout ? 1 - amount : amount))
+  }
+  // The ink's box (sharp's trim takes the top-left pixel as the background,
+  // which is ink in a mark that fills its corner), then cut to `keep` and boxed again
+  const box = (x0, y0, x1, y1) => {
+    let l = x1, t = y1, r = x0, b = y0
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++)
+        if (ink[(y * w + x) * 4 + 3] > 4) (l = Math.min(l, x)), (r = Math.max(r, x + 1)), (t = Math.min(t, y)), (b = Math.max(b, y + 1))
+    return { l, t, r, b }
+  }
+  let k = box(0, 0, w, info.height)
+  if (keep) k = box(k.l, k.t, k.l + Math.round((k.r - k.l) * (keep.w ?? 1)), k.t + Math.round((k.b - k.t) * (keep.h ?? 1)))
+  const H = h * LOGO_SCALE
+  const W = Math.round(((k.r - k.l) * H) / (k.b - k.t))
+  const mark = await sharp(ink, { raw: { width: w, height: info.height, channels: 4 } })
+    .extract({ left: k.l, top: k.t, width: k.r - k.l, height: k.b - k.t })
+    .resize(W, H, { kernel: 'lanczos3' })
+    .png()
+    .toBuffer()
+  return { data: mark, W, H }
+}
+
+async function buildLogos(manifest) {
+  const dir = path.join(PUBLIC, 'logos')
+  await fs.rm(dir, { recursive: true, force: true })
+  await ensureDir(dir)
+  const pad = 2 * LOGO_SCALE
+  const placed = []
+  let y = 0
+  for (const logo of LOGOS) {
+    const m = await logoMark(logo)
+    placed.push({ key: logo.key, input: m.data, top: y, W: m.W, H: m.H })
+    y += m.H + pad
+  }
+  const width = Math.max(...placed.map((p) => p.W))
+  const height = y - pad
+  const buf = await sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite(placed.map((p) => ({ input: p.input, left: 0, top: p.top })))
+    .webp({ lossless: true, effort: 6 })
+    .toBuffer()
+  const name = `logos-${createHash('sha256').update(buf).digest('hex').slice(0, 10)}.webp`
+  await fs.writeFile(path.join(dir, name), buf)
+  manifest.logos = {
+    src: `/logos/${name}`,
+    width: width / LOGO_SCALE,
+    height: height / LOGO_SCALE,
+    marks: Object.fromEntries(placed.map((p) => [p.key, { y: p.top / LOGO_SCALE, w: p.W / LOGO_SCALE, h: p.H / LOGO_SCALE }])),
+  }
+}
+
 // The favicon (founder): the radial logo, supplied as a 2750px PNG with its white
 // field on a black canvas. The canvas is trimmed, then the white margin round the
 // ring, and the ring is set on a white square with a small margin so it fills the
@@ -401,6 +507,7 @@ await buildFooter(manifest)
 await buildDeployment(manifest)
 await buildIcons(manifest)
 await buildShare(manifest)
+await buildLogos(manifest)
 await buildFavicon()
 await fs.writeFile(MANIFEST, JSON.stringify(manifest, null, 2) + '\n')
 console.log(`images: ${Object.keys(manifest).length} sets written`)

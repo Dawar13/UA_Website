@@ -14,7 +14,7 @@ import {
 import { JS_PENDING, JsPendingStyle } from '@/components/JsPending'
 import { EASE_IN_OUT, EASE_OUT } from '@/components/Reveal'
 import { entranceProps, useEntrance } from '@/lib/useEntrance'
-import { AL, AW, CAP, S, T, TB, TRACK, headBase, headMidOf, rowBase, tbBase, type BlockG, type TitleBlockG } from './geometry'
+import { AL, AW, CAP, S, T, TB, TRACK, headBase, headMidOf, rowBase, tbBase, type BlockG, type RowG, type TitleBlockG } from './geometry'
 import css from './schematic.module.css'
 
 // ---------------------------------------------------------------------------
@@ -252,6 +252,18 @@ function tipTowards(x: number, from: number, row: number) {
   return x > from ? arrowRight(x, row) : arrowLeft(x, row)
 }
 
+/**
+ * A system's logo: its mark cut from the shared sprite by a nested viewport.
+ * Decorative; the name beside it is the text.
+ */
+function Logo({ mark, x, y }: NonNullable<RowG['logo']>) {
+  return (
+    <svg x={x} y={y} width={mark.w} height={mark.h} viewBox={`0 ${mark.y} ${mark.w} ${mark.h}`} aria-hidden="true">
+      <image href={mark.src} width={mark.sheetW} height={mark.sheetH} />
+    </svg>
+  )
+}
+
 export function GroupView({
   b,
   link,
@@ -317,6 +329,7 @@ export function GroupView({
                 </tspan>
               ))}
             </text>
+            {r.logo && <Logo {...r.logo} />}
             <path d={`M${x0} ${r.y + r.h - 0.5}H${x1}`} className="stroke-line" />
             <path d={lead} className={css.lead} />
             <rect {...dot(b.termX + 2, r.c)} className={css.term} />
