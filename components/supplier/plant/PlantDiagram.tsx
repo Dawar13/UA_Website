@@ -225,9 +225,9 @@ function Block({ layer, offset, open }: { layer: Layer; offset: number; open: Op
           <Picture
             image={box}
             alt=""
-            sizes="64px"
+            sizes="96px"
             className="pointer-events-none absolute top-2.5 right-3 block lg:hidden"
-            imgClassName="block h-[4.5rem] w-auto md:h-20"
+            imgClassName="block h-20 w-auto md:h-24"
           />
         ) : null}
       </m.div>
@@ -247,15 +247,18 @@ function Block({ layer, offset, open }: { layer: Layer; offset: number; open: Op
               cameras' wire runs up its axis; the leader carries on to the render's edge */}
           <div className="flex w-[var(--hw-w)] items-center">
             <Leader start={false} className="min-w-0 flex-1" />
-            <div className="flex shrink-0 items-center gap-3 py-1.5">
+            {/* Founder: the box a bit bigger than the cameras, the cameras a little bigger.
+                Their boxes are held to the old heights (92 and 60px), so the rows never grow:
+                the box's extra 4px reach into the connector gaps above and below it */}
+            <div className={`flex shrink-0 items-center gap-3 ${box ? '-my-0.5' : 'py-0.5'}`}>
               {hardware.map((img) => (
                 <Picture
                   key={img}
                   image={img}
                   alt=""
-                  sizes="(min-width: 1024px) 80px, 1px"
+                  sizes="(min-width: 1024px) 96px, 1px"
                   className="block shrink-0"
-                  imgClassName={`block w-auto ${box ? 'h-20' : 'h-12'}`}
+                  imgClassName={`block w-auto ${box ? 'h-24' : 'h-14'}`}
                 />
               ))}
             </div>
@@ -280,7 +283,7 @@ function CameraLeader({ images }: { images: readonly ImageKey[] }) {
         <Leader className="w-4" />
         <span className="flex items-center gap-2 py-1">
           {images.map((img) => (
-            <Picture key={img} image={img} alt="" sizes="48px" className="block shrink-0" imgClassName="block h-9 w-auto" />
+            <Picture key={img} image={img} alt="" sizes="48px" className="block shrink-0" imgClassName="block h-11 w-auto" />
           ))}
         </span>
       </span>
