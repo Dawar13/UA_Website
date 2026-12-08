@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react'
-import { ChamferStroke } from '@/components/Chamfer'
-import { Picture } from '@/components/Picture'
+import type { CSSProperties, ReactNode } from 'react'
 import { Reveal, RevealGroup, RevealItem } from '@/components/Reveal'
 import { SheetSection } from '@/components/SheetSection'
 import { site } from '@/content/site'
@@ -8,6 +6,9 @@ import { site } from '@/content/site'
 type Item = { readonly name: string; readonly does: string; readonly result: string }
 
 const P = site.supplier.products
+
+/** The title boxes' section hatching: deep blue, close set */
+const HATCH = { '--hatch-gap': '6px', '--hatch-ink': 'var(--blue-deep)' } as CSSProperties
 
 /** The list's rows in the shared grid, by its length (static for Tailwind) */
 const ROWS: Record<number, string> = { 4: 'lg:row-span-4', 5: 'lg:row-span-5' }
@@ -18,8 +19,13 @@ const ROWS: Record<number, string> = { 4: 'lg:row-span-4', 5: 'lg:row-span-5' }
  *
  * From 1024px the two columns share one grid of rows (subgrid), so their
  * titles and every card's rule line up across the 50% line. Edge has four
- * cards and AI five: Edge's fifth row is its figure, the box itself in a
- * chamfered frame, with the footnote beside it (outside the numbered list).
+ * cards and AI five: Edge's fifth row holds its footnote (outside the
+ * numbered list).
+ *
+ * Founder, after review: each title block has a hatched box in the cards'
+ * numeral column, hatched one way for Edge and the other for AI, as two
+ * adjacent parts are on a section; the kind lines are bold and in ink; the
+ * Edge box photograph is gone from this section (it stays in the diagram).
  *
  * The columns carry the ids the nav's Products menu jumps to. html has
  * scroll-padding-top for the nav, so scroll-mt only adds breathing room.
@@ -33,19 +39,7 @@ export function Products() {
       <div className="grid lg:grid-cols-2 lg:grid-rows-[auto_repeat(5,auto)]">
         <Column id={edge.id} kind={edge.kind} title={edge.title} items={edge.items} side="left">
           <Reveal className="grid grid-cols-[2.5rem_minmax(0,1fr)] border-b border-line py-6 md:grid-cols-[3rem_minmax(0,1fr)] lg:pr-6">
-            <div className="col-start-2 flex flex-col items-start gap-4 md:flex-row md:items-end md:gap-6">
-              <div className="chamfer chamfer-m relative w-32 shrink-0 bg-white md:w-36">
-                <ChamferStroke colour="var(--line-strong)" />
-                <Picture
-                  image={edge.image}
-                  alt={edge.imageAlt}
-                  sizes="144px"
-                  className="block px-4 pt-5 pb-4"
-                  imgClassName="mx-auto block h-auto w-full"
-                />
-              </div>
-              <p className="t-small measure pb-1 text-pretty text-ink-muted">{edge.footnote}</p>
-            </div>
+            <p className="t-small measure col-start-2 text-pretty text-ink-muted">{edge.footnote}</p>
           </Reveal>
         </Column>
         <Column id={ai.id} kind={ai.kind} title={ai.title} items={ai.items} side="right" />
@@ -79,11 +73,15 @@ function Column({
         right ? 'mt-20 md:mt-24 lg:mt-0 lg:border-l lg:border-line' : ''
       }`}
     >
-      <RevealGroup className={`pb-8 md:pb-10 lg:pb-12 ${pad}`}>
-        <RevealItem as="p" className="t-label text-ink-muted">
+      {/* Title block: a hatched box in the numeral column, then the kind line and the title */}
+      <RevealGroup className={`grid grid-cols-[2.5rem_minmax(0,1fr)] grid-rows-[auto_1fr] pb-8 md:grid-cols-[3rem_minmax(0,1fr)] md:pb-10 lg:pb-12 ${pad}`}>
+        <RevealItem className="row-span-2">
+          <span aria-hidden className={`hatch block h-full w-6 border border-blue-deep md:w-8 ${right ? 'hatch-reverse' : ''}`} style={HATCH} />
+        </RevealItem>
+        <RevealItem as="p" className="t-label font-semibold text-ink">
           {kind}
         </RevealItem>
-        <RevealItem className="mt-5">
+        <RevealItem className="mt-4">
           <h2 id={`${id}-heading`} className="t-heading text-balance">
             {title}
           </h2>

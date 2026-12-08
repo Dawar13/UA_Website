@@ -1,10 +1,22 @@
 /* 02 / The plant we help you build (components/supplier/PlantArchitecture.tsx) */
 
-/* Our blocks, Utopian Edge and Utopian AI: --blue-signal to a lighter tint of
-   it (founder's request; the one gradient besides the hero and footer overlays).
-   The light end is 18% white, where white text still measures 4.8:1. */
+/* Founder, after review: deeper, solid blue, with hatched blocks.
+   Our blocks, Utopian Edge and Utopian AI, are solid --blue-deep; their name
+   panel carries section hatching in --blue-signal (white text on the lines
+   still measures 6.2:1). The customer's blocks are hatched in a light blue
+   with a blue outline, their name on a white plate so it reads clean. */
 .ours {
-  background: linear-gradient(90deg, var(--blue-signal) 0%, color-mix(in srgb, var(--blue-signal) 82%, var(--white)) 100%);
+  background-color: var(--blue-deep);
+}
+.oursPanel {
+  --hatch-ink: color-mix(in srgb, var(--blue-signal) 75%, transparent);
+  --hatch-gap: 6px;
+}
+.theirs {
+  --hatch-ink: color-mix(in srgb, var(--blue-signal) 26%, transparent);
+  --hatch-gap: 7px;
+  background-color: var(--white);
+  border: 1px solid color-mix(in srgb, var(--blue-deep) 60%, transparent);
 }
 
 /* Connectors: dashed, and once drawn in, the dashes travel the way the data

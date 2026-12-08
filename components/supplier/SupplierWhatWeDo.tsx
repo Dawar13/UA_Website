@@ -1,7 +1,6 @@
 import { Reveal, RevealGroup, RevealItem } from '@/components/Reveal'
 import { SheetSection } from '@/components/SheetSection'
 import { StatementReveal } from '@/components/StatementReveal'
-import { STATEMENT_CLASS } from '@/components/WhatWeDo'
 import { site } from '@/content/site'
 
 // Separators per cell for 1 / 2 / 4 columns (phone / tablet / desktop), as in
@@ -12,11 +11,13 @@ const LEFT_RULE = ['hidden', 'hidden md:block', 'hidden lg:block', 'hidden md:bl
 const TOP_RULE = ['', 'border-t md:border-t-0', 'border-t lg:border-t-0', 'border-t lg:border-t-0']
 const PAD = ['md:pr-6', 'md:pl-6 md:pr-6', 'md:pr-6 lg:pl-6', 'md:pl-6 md:pr-6']
 
+/** Founder, after review: smaller than the OEM statement, which is half as long */
+const SUPPLIER_STATEMENT_CLASS = 't-heading col-span-full text-pretty lg:col-span-9'
+
 /**
- * Supplier 01 / What we do: the statement, exactly as the OEM view's (same
- * component, style and line-by-line reveal), then a compact strip of where a
- * supplier loses money today and what changes, on the quarter lines, and the
- * footnote.
+ * Supplier 01 / What we do: the statement, with the OEM view's line-by-line
+ * reveal, set in the heading size; then a compact strip of where a supplier
+ * loses money today and what changes, on the quarter lines, and the footnote.
  */
 export function SupplierWhatWeDo() {
   const s = site.supplier.whatWeDo
@@ -24,7 +25,7 @@ export function SupplierWhatWeDo() {
   return (
     <SheetSection id={s.id} labelledBy={headingId} label={s.label}>
       <div className="sheet-grid pb-6 md:pb-10 lg:pb-12">
-        <StatementReveal id={headingId} text={s.statement} className={STATEMENT_CLASS} />
+        <StatementReveal id={headingId} text={s.statement} className={SUPPLIER_STATEMENT_CLASS} />
       </div>
 
       {/* The strip sits on a white ground with its own rules, so the quarter

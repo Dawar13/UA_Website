@@ -15,15 +15,20 @@ type Props = {
   tipKey: string
   name: string
   tip?: string
+  /** Its mono code on the drawing, e.g. E2 (the layer's letter and the item's place) */
+  code: string
   /** On one of our (blue) blocks */
   dark: boolean
   /** Set beside the item (the line camera's picture) */
   after?: ReactNode
 }
 
-const CHIP = 't-small inline-flex min-h-11 items-center gap-2 border px-3 md:min-h-10'
-const LIGHT = 'border-line-strong bg-white text-ink'
-const DARK = 'border-on-dark-muted text-on-dark'
+// Dense (founder, after review): 36px on the drawing from 768px, 44px touch targets on phones
+const CHIP = 't-small inline-flex min-h-11 items-center gap-2 border px-2.5 md:min-h-9'
+const LIGHT = 'border-blue-deep/60 bg-white text-ink'
+/** Solid blocks on the deep blue: --blue-signal, white text 6.2:1 */
+const DARK = 'border-blue-signal bg-blue-signal text-on-dark'
+const CODE = 't-micro tabular-nums opacity-70'
 
 /**
  * One item on a layer. With a `tip`, a button that shows its one line in a
@@ -32,7 +37,7 @@ const DARK = 'border-on-dark-muted text-on-dark'
  * is kept clear of the viewport's edges and flips below the item when there is
  * no room above it.
  */
-export function ItemChip({ tipKey, name, tip, dark, after }: Props) {
+export function ItemChip({ tipKey, name, code, tip, dark, after }: Props) {
   const ctx = useContext(TipContext)
   const tipId = `${useId()}-tip`
   const wrap = useRef<HTMLLIElement>(null)
@@ -80,7 +85,12 @@ export function ItemChip({ tipKey, name, tip, dark, after }: Props) {
   if (!tip) {
     return (
       <li className="flex items-center gap-3">
-        <span className={`${CHIP} ${dark ? DARK : LIGHT}`}>{name}</span>
+        <span className={`${CHIP} ${dark ? DARK : LIGHT}`}>
+          <span aria-hidden className={CODE}>
+            {code}
+          </span>
+          {name}
+        </span>
         {after}
       </li>
     )
@@ -98,7 +108,7 @@ export function ItemChip({ tipKey, name, tip, dark, after }: Props) {
         aria-describedby={tipId}
         data-open={isOpen ? '' : undefined}
         className={`${CHIP} ${dark ? DARK : LIGHT} transition-colors duration-[var(--t-fast)] ${
-          dark ? 'data-[open]:bg-white data-[open]:text-blue-signal' : 'data-[open]:bg-ink data-[open]:text-white'
+          dark ? 'hover:border-white data-[open]:border-white data-[open]:bg-white data-[open]:text-blue-deep' : 'data-[open]:bg-ink data-[open]:text-white'
         }`}
         onPointerDown={(e) => {
           pointer.current = e.pointerType
@@ -116,6 +126,9 @@ export function ItemChip({ tipKey, name, tip, dark, after }: Props) {
           else ctx?.setOpen((cur) => (cur === tipKey ? null : tipKey))
         }}
       >
+        <span aria-hidden className={CODE}>
+          {code}
+        </span>
         <span>{name}</span>
         {/* a plus mark, the sheet's own sign: there is more; a minus while open */}
         <svg aria-hidden width="9" height="9" viewBox="0 0 9 9" className="shrink-0">

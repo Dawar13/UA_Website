@@ -1238,8 +1238,6 @@ export const site = {
         id: 'supplier-edge',
         kind: 'Hardware on the shop floor',
         title: 'Utopian Edge keeps your plant moving.',
-        image: 'utopian-edge-box' as ImageKey,
-        imageAlt: 'The Utopian Edge box, a compact computer in a perforated white case',
         items: [
           {
             name: 'Connect',

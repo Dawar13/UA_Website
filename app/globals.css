@@ -248,6 +248,22 @@
   --c: var(--chamfer-l);
 }
 
+/* Section hatching, as on a drawing's cut faces (founder, supplier round): 1px
+   lines at 45 degrees, --hatch-gap apart, in --hatch-ink. `hatch-reverse` runs
+   them the other way, as two adjacent parts are hatched on a section. Drawn
+   with a repeating gradient like the cursor grid's lines: a line pattern, not
+   a decorative gradient. */
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    var(--hatch-angle, 45deg),
+    var(--hatch-ink, var(--blue-signal)) 0 1px,
+    transparent 1px var(--hatch-gap, 7px)
+  );
+}
+@utility hatch-reverse {
+  --hatch-angle: -45deg;
+}
+
 /* ------------------------------------------------------------------------
    Base
    ------------------------------------------------------------------------ */

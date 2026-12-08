@@ -22,6 +22,9 @@ type Layer = {
 type Lane = { dir: 'up' | 'down'; label: string }
 
 const A = site.supplier.architecture
+
+/** Each layer's letter for its items' codes on the drawing (F1, E2, A3, B4) */
+const CODE_LETTER: Record<string, string> = { floor: 'F', edge: 'E', ai: 'A', business: 'B' }
 const LAYERS: readonly Layer[] = A.layers
 
 /**
@@ -91,7 +94,7 @@ function Block({ layer, offset, open }: { layer: Layer; offset: number; open: Op
       <m.div
         data-reveal
         data-tone={ours ? 'dark' : undefined}
-        className={`relative ${box ? 'md:col-span-3 md:min-h-44' : 'md:col-span-4'} ${ours ? 'text-on-dark' : 'text-ink'}`}
+        className={`relative ${box ? 'md:col-span-3 md:min-h-36' : 'md:col-span-4'} ${ours ? 'text-on-dark' : 'text-ink'}`}
         initial={{ opacity: 0, y: 12 }}
         animate={delay !== null ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: BLOCK_S, ease: EASE_OUT, delay: delay ?? 0 }}
@@ -101,23 +104,26 @@ function Block({ layer, offset, open }: { layer: Layer; offset: number; open: Op
         {ours ? (
           <div aria-hidden className={`chamfer chamfer-m absolute inset-0 ${styles.ours}`} />
         ) : (
-          <div aria-hidden className="absolute inset-0 border border-line-strong bg-white" />
+          <div aria-hidden className={`hatch absolute inset-0 ${styles.theirs}`} />
         )}
+        {/* Our name panel, the first quarter, in section hatching: full height of the block */}
+        {ours ? <div aria-hidden className={`hatch absolute inset-y-0 left-0 hidden lg:block ${styles.oursPanel}`} style={{ width: '25cqw' }} /> : null}
         {/* the first quarter's divider, on the 25% construction line */}
         <div
           aria-hidden
-          className={`absolute inset-y-0 hidden w-px -translate-x-1/2 lg:block ${ours ? 'bg-line-on-dark' : 'bg-line'}`}
+          className={`absolute inset-y-0 hidden w-px -translate-x-1/2 lg:block ${ours ? 'bg-blue-signal' : 'bg-blue-deep/60'}`}
           style={{ left: '25cqw' }}
         />
 
         <div className="relative lg:grid lg:grid-cols-[25cqw_minmax(0,1fr)]">
-          <div className={`px-4 pt-4 md:px-6 md:pt-5 lg:py-6 ${box ? 'pr-32 md:pr-6' : ''}`}>
-            <h3>
+          {/* Name panel: hatched in signal blue on our blocks; a white plate on the customer's */}
+          <div className={`relative px-4 pt-3 md:px-5 md:pt-4 lg:py-4 ${box ? 'pr-32 md:pr-5' : ''}`}>
+            <h3 className={`relative ${ours ? '' : '-mx-2 -my-1 w-fit border border-blue-deep/60 bg-white px-2 py-1'}`}>
               <span className={`t-label block ${ours ? 'text-on-dark' : 'text-ink-muted'}`}>{layer.tag}</span>
-              <span className="t-title mt-2 block">{layer.name}</span>
+              <span className="t-title mt-1.5 block">{layer.name}</span>
             </h3>
             {layer.note ? (
-              <ul className="mt-3 space-y-1">
+              <ul className="relative mt-2.5 space-y-1">
                 {layer.note.map((n) => (
                   <li key={n} className="t-label flex items-baseline gap-2">
                     <span aria-hidden className="size-[5px] shrink-0 -translate-y-px bg-on-dark" />
@@ -127,17 +133,18 @@ function Block({ layer, offset, open }: { layer: Layer; offset: number; open: Op
               </ul>
             ) : null}
           </div>
-          <ul className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-4 md:px-6 md:pb-5 lg:py-6">
-            {layer.items.map((item) => (
+          <ul className="flex flex-wrap items-center gap-1.5 px-4 pt-3 pb-3 md:px-5 md:pb-4 lg:self-center lg:py-4">
+            {layer.items.map((item, i) => (
               <ItemChip
                 key={item.name}
                 tipKey={`${layer.key}:${item.name}`}
+                code={`${CODE_LETTER[layer.key] ?? layer.key[0].toUpperCase()}${i + 1}`}
                 name={item.name}
                 tip={item.tip}
                 dark={ours}
                 after={
                   item.image ? (
-                    <Picture image={item.image} alt="" sizes="64px" className="block shrink-0" imgClassName="block h-14 w-auto" />
+                    <Picture image={item.image} alt="" sizes="64px" className="block shrink-0" imgClassName="block h-12 w-auto" />
                   ) : undefined
                 }
               />
@@ -151,7 +158,7 @@ function Block({ layer, offset, open }: { layer: Layer; offset: number; open: Op
       {box ? (
         <m.div
           data-reveal
-          className="pointer-events-none absolute top-4 right-4 md:relative md:top-auto md:right-auto"
+          className="pointer-events-none absolute top-3 right-3 md:relative md:top-auto md:right-auto"
           initial={{ opacity: 0 }}
           animate={delay !== null ? { opacity: 1 } : undefined}
           transition={{ duration: BLOCK_S, ease: EASE_OUT, delay: (delay ?? 0) + 0.08 }}
@@ -160,7 +167,7 @@ function Block({ layer, offset, open }: { layer: Layer; offset: number; open: Op
             image={box}
             alt=""
             sizes="(min-width: 768px) 200px, 96px"
-            className="block h-[8.25rem] md:absolute md:inset-y-0 md:left-6 md:h-auto md:max-w-[calc(100%-1.5rem)]"
+            className="block h-24 md:absolute md:inset-y-0 md:left-6 md:h-auto md:max-w-[calc(100%-1.5rem)]"
             imgClassName="block h-full w-auto object-contain object-left-bottom"
           />
         </m.div>
@@ -175,7 +182,7 @@ function Connector({ lanes, offset }: { lanes: Lane[]; offset: number }) {
   return (
     <div
       ref={ref}
-      className="flex h-16 gap-6 pl-4 md:h-[4.5rem] md:gap-10 md:pl-6 lg:pl-[calc(25cqw+1.5rem)]"
+      className="flex h-11 gap-6 pl-4 md:h-12 md:gap-10 md:pl-5 lg:pl-[calc(25cqw+1.25rem)]"
     >
       {lanes.map((lane) => (
         <ConnectorLane key={lane.label} lane={lane} delay={delay} />
