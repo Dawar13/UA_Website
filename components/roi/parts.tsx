@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { UNIT_TEXT } from '@/content/roiConfig'
 import { formatField, inrParts, parseNumber, type InputDef } from '@/lib/roi'
 import { useReducedMotion } from '@/lib/useReducedMotion'
@@ -83,10 +83,13 @@ export function CountText({ value, format }: { value: number; format: (n: number
    ------------------------------------------------------------------------ */
 
 /**
- * A labelled number field with its unit. While the visitor types, the field
- * keeps their text and every valid number goes straight to the formula; on
- * leaving it shows the value in Indian grouping. An edited field carries a
- * small signal-blue mark and the reset control beside it.
+ * A labelled number field with its unit: a micro label over a 32px box (44px on
+ * touch), on the row's track grid (`span` tracks from 1024px). While the visitor
+ * types, the field keeps their text and every valid number goes straight to the
+ * formula; on leaving it shows the value in Indian grouping. An edited field has
+ * a signal-blue outline, and a 5px blue square and the reset control at the
+ * box's left end, so the right-aligned number never moves. In an unchecked row
+ * the label and number turn muted and the outline fades to the faint hairline.
  */
 export function InputField({
   id,
@@ -94,6 +97,7 @@ export function InputField({
   value,
   edited,
   dim,
+  span,
   editedText,
   resetLabel,
   onCommit,
@@ -104,6 +108,7 @@ export function InputField({
   value: number
   edited: boolean
   dim: boolean
+  span: number
   editedText: string
   resetLabel: string
   onCommit: (n: number) => void
@@ -116,23 +121,41 @@ export function InputField({
     if (e.key === 'Enter') e.currentTarget.blur()
   }
   return (
-    <div className={styles.field}>
-      <label htmlFor={id} className={`relative t-small ${dim ? 'text-ink-muted' : 'text-ink'} ${styles.fieldLabel}`}>
-        {edited ? (
-          <span aria-hidden className="absolute -left-3 top-[0.8rem] size-[5px] -translate-y-1/2 bg-blue-signal md:top-[1.05rem]" />
-        ) : null}
+    <div className={styles.field} style={{ '--span': span } as CSSProperties}>
+      <label
+        htmlFor={id}
+        className={`${styles.fieldLabel} t-micro transition-colors duration-[var(--t-fast)] ${dim ? 'text-ink-muted' : 'text-ink'}`}
+      >
         {def.label}
+        {def.hint ? <span className={`${styles.fieldHint} text-ink-muted`}> {def.hint}</span> : null}
         {unit.spoken ? <span className="sr-only">, {unit.spoken}</span> : null}
         {edited ? <span className="sr-only">, {editedText}</span> : null}
-        {def.hint ? <span className="t-micro mt-0.5 block text-ink-muted">{def.hint}</span> : null}
       </label>
       <div
-        className={`${styles.fieldBox} flex h-8 items-center gap-1.5 border bg-white px-2 font-mono text-[0.8125rem] transition-colors duration-[var(--t-fast)] focus-within:border-blue-signal focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-signal ${
-          edited ? 'border-blue-signal' : 'border-line-strong hover:border-ink'
+        className={`${styles.fieldBox} flex items-center gap-1 border bg-white pr-2 font-mono text-[0.8125rem] transition-colors duration-[var(--t-fast)] focus-within:border-blue-signal focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-signal ${
+          edited ? 'border-blue-signal pl-1.5' : `pl-2 hover:border-ink ${dim ? 'border-line' : 'border-line-strong'}`
         }`}
       >
+        {edited ? (
+          <>
+            <span aria-hidden className="size-[5px] flex-none bg-blue-signal" />
+            <button
+              type="button"
+              aria-label={resetLabel}
+              title={resetLabel}
+              onClick={() => {
+                onReset()
+                setText(null)
+                inputRef.current?.focus()
+              }}
+              className={`${styles.fieldReset} text-blue-signal transition-colors duration-[var(--t-fast)] hover:text-blue-night focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-signal`}
+            >
+              <ResetIcon />
+            </button>
+          </>
+        ) : null}
         {unit.prefix ? (
-          <span aria-hidden className="text-ink-muted">
+          <span aria-hidden className="flex-none text-ink-muted">
             {unit.prefix}
           </span>
         ) : null}
@@ -154,26 +177,9 @@ export function InputField({
           className={`h-full w-full min-w-0 bg-transparent text-right tabular-nums outline-none ${dim ? 'text-ink-muted' : 'text-ink'}`}
         />
         {unit.suffix ? (
-          <span aria-hidden className="text-[0.75rem] text-ink-muted">
+          <span aria-hidden className="flex-none text-[0.6875rem] text-ink-muted">
             {unit.suffix}
           </span>
-        ) : null}
-      </div>
-      <div className={styles.fieldReset}>
-        {edited ? (
-          <button
-            type="button"
-            aria-label={resetLabel}
-            title={resetLabel}
-            onClick={() => {
-              onReset()
-              setText(null)
-              inputRef.current?.focus()
-            }}
-            className="grid size-8 place-items-center text-ink-muted transition-colors duration-[var(--t-fast)] hover:text-blue-signal"
-          >
-            <ResetIcon />
-          </button>
         ) : null}
       </div>
     </div>
@@ -190,22 +196,6 @@ export function ResetIcon({ className = '' }: { className?: string }) {
     <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" fill="none" className={className}>
       <path d="M4 2.54A4 4 0 1 0 8.83 3.17" stroke="currentColor" strokeWidth="1" />
       <path d="M8.83 5.67V3.17H11.33" stroke="currentColor" strokeWidth="1" />
-    </svg>
-  )
-}
-
-/** Plus that closes to a minus: its upright scales away (transform only) */
-export function PlusMinus({ open }: { open: boolean }) {
-  return (
-    <svg aria-hidden width="10" height="10" viewBox="0 0 10 10" fill="none" className="flex-none">
-      <path d="M0 5h10" stroke="currentColor" strokeWidth="1" />
-      <path
-        d="M5 0v10"
-        stroke="currentColor"
-        strokeWidth="1"
-        className="transition-transform duration-[var(--t-fast)] ease-out [transform-box:fill-box] [transform-origin:center]"
-        style={{ transform: open ? 'scaleY(0)' : 'scaleY(1)' }}
-      />
     </svg>
   )
 }

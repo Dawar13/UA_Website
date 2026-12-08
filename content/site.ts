@@ -34,6 +34,10 @@ export type ImageKey =
   | 'utopian-edge-box'
   | 'line-camera'
   | 'line-camera-2'
+  /** Backdrops (scripts/build-images.mjs, buildBackdrops): the plant diagram's dithered sky, wide and tall, and the timeline card's grainy blue */
+  | 'plant-sky'
+  | 'plant-sky-tall'
+  | 'flow-glow'
 
 export type DrawingKey =
   | 'drawing-01'
@@ -466,7 +470,8 @@ export const site = {
           name: 'Utopian Edge',
           kind: 'Hardware',
           line: 'Connects to your machines and cameras, keeps your plant moving.',
-          href: { oem: '#vision', supplier: '#supplier-edge' },
+          // Founder, second review: in the Supplier view the hardware opens the plant diagram
+          href: { oem: '#vision', supplier: '#supplier-architecture' },
         },
       ],
     },
@@ -1151,7 +1156,7 @@ export const site = {
       id: 'supplier-what-we-do',
       label: { index: '01', text: 'What we do', of: SUPPLIER_SHEET_COUNT } as SectionLabelData,
       statement:
-        'Utopian Autonomy reads your drawings, purchase orders, test certificates and job cards, and connects to the machines and cameras on your floor. It quotes from your real cycle times, checks every incoming material, recovers price increases and deductions you are owed, catches bad parts before they ship, and builds every quality document your customer asks for.',
+        'Utopian Autonomy reads your documents and connects to your machines. You quote from real cycle times, recover what you are owed and catch bad parts before they ship.',
       strip: {
         loss: 'Where you lose money today',
         change: 'What changes',
@@ -1172,7 +1177,11 @@ export const site = {
       /**
        * Bottom to top. `ours` layers are Utopian's (blue); the others are the
        * customer's existing systems (outlined). An item's `tip` is its one-line
-       * tooltip, from the products' own lines (supplier.products).
+       * tooltip, from the products' own lines (supplier.products). `images` are
+       * the product renders drawn in the figure (founder: "use the second camera
+       * photo in the architecture"): the layer's on Utopian Edge (the box), the
+       * item's on the line cameras, each tied to its block or item by a leader.
+       * `note` is set on one line under the layer's name.
        */
       layers: [
         {
@@ -1180,15 +1189,21 @@ export const site = {
           tag: 'Layer 1',
           name: 'Your shop floor',
           ours: false,
-          items: [{ name: 'CNC & VMC' }, { name: 'Presses' }, { name: 'PLCs' }, { name: 'Sensors' }, { name: 'Line camera', image: 'line-camera' as ImageKey }],
+          items: [
+            { name: 'CNC & VMC' },
+            { name: 'Presses' },
+            { name: 'PLCs' },
+            { name: 'Sensors' },
+            { name: 'Line cameras', images: ['line-camera', 'line-camera-2'] as ImageKey[] },
+          ],
         },
         {
           key: 'edge',
           tag: 'Layer 2',
           name: 'Utopian Edge',
           ours: true,
-          image: 'utopian-edge-box' as ImageKey,
-          note: ['Runs on the shop floor', 'Works offline'],
+          images: ['utopian-edge-box'] as ImageKey[],
+          note: ['On the shop floor', 'Works offline'],
           items: [
             { name: 'Connect', tip: 'Reads CNCs, PLCs, sensors and cameras, including machines with no network today.' },
             { name: 'Inspect', tip: 'Checks every part on the line against its own drawing: defects, critical dimensions, labels, mixed parts.' },
@@ -1201,7 +1216,7 @@ export const site = {
           tag: 'Layer 3',
           name: 'Utopian AI',
           ours: true,
-          note: ['Runs on your premises or on our inference cloud'],
+          note: ['Your premises or our inference cloud'],
           items: [
             { name: 'Quotation', tip: 'Reads the enquiry drawing, matches it to your past jobs, estimates cycle times and builds the cost breakup.' },
             { name: 'Quality documents', tip: 'Balloons drawings, builds inspection reports, control plans and PPAP files, and flags every change.' },
@@ -1227,7 +1242,7 @@ export const site = {
       caption: 'Works alongside your existing machines, SCADA and ERP. Nothing is replaced.',
       /** The drawing's accessible name */
       diagramLabel:
-        'The plant, in four layers. Your shop floor at the bottom: CNC and VMC machines, presses, PLCs, sensors and a line camera. Utopian Edge reads them and acts on them. Utopian AI above it takes machine events and inspection results. It writes the results back to your business systems at the top: ERP or Tally, Excel, email, WhatsApp and customer portals.',
+        'The plant, in four layers. Your shop floor at the bottom: CNC and VMC machines, presses, PLCs, sensors and line cameras, the cameras wired to the Utopian Edge box. Utopian Edge reads them and acts on them. Utopian AI above it takes machine events and inspection results. It writes the results back to your business systems at the top: ERP or Tally, Excel, email, WhatsApp and customer portals.',
     },
 
     products: {
@@ -1302,15 +1317,19 @@ export const site = {
       heading: 'Every step, every document, handled.',
       /** Accessible name of the list of steps beside the card (the card shows the step it marks) */
       spineLabel: 'The eleven steps, from enquiry to payment',
-      rows: { document: 'Document', today: 'Today', utopian: 'With Utopian' },
+      /**
+       * The card's three row heads. The last names who does the step: Utopian AI,
+       * or Utopian Edge for the steps done on the machine and the line (a step's `by`).
+       */
+      rows: { document: 'Document', today: 'Today', by: { ai: 'With Utopian AI', edge: 'With Utopian Edge' } },
       steps: [
         { n: '01', step: 'Enquiry arrives', document: 'RFQ drawing', today: 'Engineer reads it by hand', utopian: 'Drawing read; similar past parts found' },
         { n: '02', step: 'Quotation', document: 'Cost breakup', today: 'Excel from memory, 2–5 days', utopian: 'Built from your real cycle times, same day' },
         { n: '03', step: 'Development', document: 'Ballooned drawing, control plan, PPAP', today: 'Hours of typing per drawing', utopian: 'Generated for your approval' },
         { n: '04', step: 'Buying material', document: 'PO, test certificate, GRN', today: 'Grade checked by eye, if at all', utopian: 'Every certificate checked against the order' },
         { n: '05', step: 'Job work', document: 'Delivery challan', today: 'Lost track of what came back', utopian: 'Every piece tracked; alerts before GST deadline' },
-        { n: '06', step: 'Production', document: 'Job card, first-off, patrol, SPC', today: 'Paper at the machine', utopian: 'Captured from the machine; drift flagged early (Edge)' },
-        { n: '07', step: 'Final inspection', document: 'PDI report', today: 'Sample of 80 parts', utopian: 'Every part inspected on the line (Edge)' },
+        { n: '06', step: 'Production', document: 'Job card, first-off, patrol, SPC', today: 'Paper at the machine', utopian: 'Captured from the machine; drift flagged early', by: 'edge' },
+        { n: '07', step: 'Final inspection', document: 'PDI report', today: 'Sample of 80 parts', utopian: 'Every part inspected on the line', by: 'edge' },
         { n: '08', step: 'Dispatch', document: 'Invoice, e-way bill details, packing list', today: 'Retyped across systems', utopian: 'Prepared from the order; labels verified' },
         { n: '09', step: 'Payment', document: 'Remittance vs invoices and debit notes', today: 'Days of matching; gaps written off', utopian: 'Matched automatically; disputes listed with evidence' },
         { n: '10', step: 'Price revision', document: 'Raw-material claim', today: 'Filed late or not at all', utopian: 'Claim prepared every quarter' },
@@ -1362,12 +1381,15 @@ export const site = {
       chip: '₹{n} cr',
       chipsLabel: 'Quick picks',
       groups: { ai: 'Utopian AI', edge: 'Utopian Edge' },
-      columns: { select: 'Select', agent: 'Agent', inputs: 'Key inputs', value: 'Annual value' },
-      assumptions: 'Assumptions',
-      adjust: 'Adjust',
+      /** Column heads over the matrix, from 1440px (every input is shown; founder: no hidden assumptions) */
+      columns: { agent: 'Agent', inputs: 'Inputs', value: 'Annual value' },
       resetAll: 'Reset all',
-      /** The ↺ control beside an edited input, read aloud: `{label}` is the input's label */
+      /**
+       * The ↺ control on an edited input, read aloud: `{label}` is the input's
+       * label. The first for inputs that follow revenue, the second for the rest.
+       */
       resetInput: 'Reset {label} to follow revenue',
+      resetInputFixed: 'Reset {label} to its default',
       edited: 'Edited',
       overlap: 'adjusted for overlap',
       total: 'Combined annual value',

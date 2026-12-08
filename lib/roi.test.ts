@@ -1,7 +1,7 @@
 /**
  * The ROI calculator's engine and formulas. Run with `npm test` (Node's own
  * test runner; Node strips the types). The last test prints each view's
- * values at its three quick-pick revenues.
+ * values at its three quick-pick revenues and checks the totals against CLAUDE.md 6.15.
  */
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
@@ -154,7 +154,7 @@ describe('revenue scaling', () => {
   })
 
   test('money keeps three significant figures', () => {
-    assert.equal(scaledDefault({ key: 'x', label: '', unit: 'crore', default: 1.5, scalesWithRevenue: true, role: 'key' }, 123, 100), 1.85)
+    assert.equal(scaledDefault({ key: 'x', label: '', unit: 'crore', default: 1.5, scalesWithRevenue: true }, 123, 100), 1.85)
     assert.equal(roundSig(0.075, 3), 0.075)
     assert.equal(roundSig(15000, 3), 15000)
   })
@@ -346,4 +346,10 @@ test('value table at the quick-pick revenues (every agent selected)', () => {
     for (const r of results) assert.ok(Number.isFinite(r.total) && r.total > 0)
   }
   console.log(lines.join('\n'))
+
+  // The founder's quick-pick totals (CLAUDE.md 6.15): these must not move
+  const totals = (config: ViewConfig) =>
+    config.revenue.chips.map((r) => formatInr(computeView(config, { ...initialState(config), revenue: r }).total))
+  assert.deepEqual(totals(SUPPLIER), ['₹55.6 lakh', '₹2.2 crore', '₹10.9 crore'])
+  assert.deepEqual(totals(OEM), ['₹3.3 crore', '₹13.1 crore', '₹65.6 crore'])
 })

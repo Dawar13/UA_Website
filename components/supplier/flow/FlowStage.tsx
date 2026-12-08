@@ -2,6 +2,8 @@
 
 import { m, useMotionValueEvent, useScroll, useTransform } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { Chamfer } from '@/components/Chamfer'
+import { Picture } from '@/components/Picture'
 import { EASE_OUT, T_BASE } from '@/components/Reveal'
 import { site } from '@/content/site'
 import { STEPS, STEP_COUNT, StepLabel, StepNode, StepRows, type StepState } from './parts'
@@ -15,10 +17,15 @@ import css from './flow.module.css'
 // spine's ink line is scrubbed (scaleY on a 1px line) so its tip reaches each
 // node as that step becomes active. Cards change by the active index, not frame
 // by frame, so each change completes cleanly even on a fast scroll.
+//
+// The card is an image frame (founder): the grainy blue ground (`flow-glow`,
+// lazy, so phones and the other view never fetch it) in a --chamfer-m frame
+// as tall as the spine, under a flat --blue-night tint, with the step's text
+// in white on top. Only the text changes; the ground stays put.
 // ---------------------------------------------------------------------------
 
-/** Scroll per step, in vh: eleven steps are 4.4 screens of scroll */
-export const FLOW_STEP_VH = 40
+/** Scroll per step, in vh: eleven steps are 3.3 screens of scroll (founder: denser) */
+export const FLOW_STEP_VH = 30
 
 /** A short hold at each end, so the first and last steps are not left at a touch */
 const DWELL = 0.03
@@ -75,8 +82,8 @@ export function FlowStage() {
       <div className="sticky top-0 flex h-[100svh] items-center pb-[var(--margin)] pt-[var(--nav-h)]">
         {/*
           Desktop: the spine on columns 1 to 6, the card on 7 to 12; tablet: 1 to 4 and 5 to 8. The active
-          step's leader runs from its name to the 50% construction line between them, ending in a 5px
-          square on the line. The card's first line sits level with the first step.
+          step's leader runs from its name across the 50% construction line to the card's left edge, ending
+          in a 5px square against the frame. The card is as tall as the spine (at least), top to top.
         */}
         <div className="sheet-grid w-full items-start">
           <div className="relative col-span-4 bg-white lg:col-span-6">
@@ -95,41 +102,53 @@ export function FlowStage() {
                     <StepNode />
                     <StepLabel step={st} nameClass="t-body" />
                   </button>
-                  <span aria-hidden className="relative ml-5 h-px flex-1" style={{ marginRight: 'calc(var(--gutter) / -2)' }}>
+                  {/* Runs across the gutter to the card's left edge, its square against the frame */}
+                  <span aria-hidden className="relative ml-5 h-px flex-1" style={{ marginRight: 'calc(var(--gutter) * -1)' }}>
                     <span className={`absolute inset-0 bg-blue-signal ${css.leader}`} />
-                    <span className={`absolute right-0 top-0 size-[5px] -translate-y-1/2 translate-x-1/2 bg-blue-signal ${css.leaderEnd}`} />
+                    <span className={`absolute right-0 top-0 size-[5px] -translate-y-1/2 bg-blue-signal ${css.leaderEnd}`} />
                   </span>
                 </li>
               ))}
             </ol>
           </div>
 
-          <div
-            className="col-span-4 col-start-5 grid bg-white lg:col-span-6 lg:col-start-7"
-            style={{ paddingTop: 'calc(var(--row) / 2 - 0.4375rem)' }}
+          <Chamfer
+            size="m"
+            data-surface="dark"
+            className={`col-span-4 col-start-5 transform-gpu overflow-hidden bg-blue-night text-on-dark lg:col-span-6 lg:col-start-7 ${css.card}`}
           >
-            {STEPS.map((st, i) => {
-              const on = i === active
-              return (
-                <m.div
-                  key={st.n}
-                  className="[grid-area:1/1]"
-                  style={{ pointerEvents: on ? 'auto' : 'none' }}
-                  initial={false}
-                  animate={on ? { opacity: 1, y: 0 } : { opacity: 0, y: i < active ? -TRAVEL : TRAVEL }}
-                  transition={{ duration: T_BASE, ease: EASE_OUT, delay: on ? ENTER_DELAY : 0 }}
-                >
-                  <p className="t-numeral text-ink-muted">
-                    <span className="text-blue-signal">{st.n}</span> / {String(STEP_COUNT).padStart(2, '0')}
-                  </p>
-                  <h3 className="t-heading mt-4 text-balance">{st.step}</h3>
-                  <div className="mt-8">
-                    <StepRows step={st} layout="card" />
-                  </div>
-                </m.div>
-              )
-            })}
-          </div>
+            <Picture
+              image="flow-glow"
+              alt=""
+              sizes="(min-width: 64rem) 50vw, 45vw"
+              className={`pointer-events-none absolute inset-0 block ${css.ground}`}
+              imgClassName="block h-full w-full object-cover"
+            />
+            <div aria-hidden className={`pointer-events-none absolute inset-0 ${css.tint}`} />
+            <div className="relative grid px-6 py-6 lg:px-8 lg:py-7 xl:px-10 xl:py-8">
+              {STEPS.map((st, i) => {
+                const on = i === active
+                return (
+                  <m.div
+                    key={st.n}
+                    className="[grid-area:1/1]"
+                    style={{ pointerEvents: on ? 'auto' : 'none' }}
+                    initial={false}
+                    animate={on ? { opacity: 1, y: 0 } : { opacity: 0, y: i < active ? -TRAVEL : TRAVEL }}
+                    transition={{ duration: T_BASE, ease: EASE_OUT, delay: on ? ENTER_DELAY : 0 }}
+                  >
+                    <p className="t-numeral text-on-dark-muted">
+                      <span className="text-on-dark">{st.n}</span> / {String(STEP_COUNT).padStart(2, '0')}
+                    </p>
+                    <h3 className="t-heading mt-3 text-balance lg:mt-4">{st.step}</h3>
+                    <div className="mt-5 lg:mt-6">
+                      <StepRows step={st} layout="card" />
+                    </div>
+                  </m.div>
+                )
+              })}
+            </div>
+          </Chamfer>
         </div>
       </div>
     </div>

@@ -34,19 +34,35 @@
   height: calc(var(--row) * (var(--rows) - 1));
 }
 
+/* The card: an image frame at least as tall as the spine, so it runs from the
+   first step's row to the last and every leader ends on its left edge. */
+.card {
+  min-height: calc(var(--row) * var(--rows));
+}
+/* The founder's grainy blue. Its near-white corners (bottom-left, top-right)
+   are cropped mostly away and the dark band kept behind the text; a flat
+   --blue-night tint (no gradient) holds every text role at 4.5:1 or better
+   on the pixels behind it. */
+.ground img {
+  object-position: 35% 40%;
+}
+.tint {
+  background: rgb(7 25 63 / 0.2);
+}
+
 /* The stage starts higher, into its nav band and slack, so the first step sits
    the usual heading-to-content distance (40 / 48px) under the heading; the
-   closing line likewise follows the last step at 80 / 96px. Both only where
-   the stage runs. */
+   closing line follows close under the last step and the card, 32 / 40px
+   (founder: no empty band after step 11). Both only where the stage runs. */
 .closing {
-  margin-top: 4rem;
+  margin-top: 1.5rem;
 }
 @media (min-width: 48rem) and (min-height: 34rem) and (prefers-reduced-motion: no-preference) {
   :global(html[data-js]) .stage {
     margin-top: calc(2.5rem - var(--nav-h) - var(--slack));
   }
   :global(html[data-js]) .closing {
-    margin-top: calc(5rem - var(--margin) - var(--slack));
+    margin-top: calc(2rem - var(--margin) - var(--slack));
   }
 }
 @media (min-width: 64rem) and (min-height: 34rem) and (prefers-reduced-motion: no-preference) {
@@ -54,7 +70,7 @@
     margin-top: calc(3rem - var(--nav-h) - var(--slack));
   }
   :global(html[data-js]) .closing {
-    margin-top: calc(6rem - var(--margin) - var(--slack));
+    margin-top: calc(2.5rem - var(--margin) - var(--slack));
   }
 }
 

@@ -13,6 +13,9 @@ const HATCH = { '--hatch-gap': '6px', '--hatch-ink': 'var(--blue-deep)' } as CSS
 /** The list's rows in the shared grid, by its length (static for Tailwind) */
 const ROWS: Record<number, string> = { 4: 'lg:row-span-4', 5: 'lg:row-span-5' }
 
+/** Every row of a column: the numeral column (and the hatched box) and the text */
+const COLS = 'grid grid-cols-[2.25rem_minmax(0,1fr)]'
+
 /**
  * Supplier 03 / Products: Utopian Edge (hardware) on the left half, Utopian AI
  * (software agents) on the right, from 1024px; stacked below.
@@ -20,12 +23,18 @@ const ROWS: Record<number, string> = { 4: 'lg:row-span-4', 5: 'lg:row-span-5' }
  * From 1024px the two columns share one grid of rows (subgrid), so their
  * titles and every card's rule line up across the 50% line. Edge has four
  * cards and AI five: Edge's fifth row holds its footnote (outside the
- * numbered list).
+ * numbered list), so it costs no height.
  *
  * Founder, after review: each title block has a hatched box in the cards'
  * numeral column, hatched one way for Edge and the other for AI, as two
  * adjacent parts are on a section; the kind lines are bold and in ink; the
  * Edge box photograph is gone from this section (it stays in the diagram).
+ *
+ * Founder, density round ("much denser"): a compact title block (the title in
+ * the Heading role at a smaller size, one line where it fits), 16px rows, and
+ * from 1280px each card's result in a column beside its description.
+ * Below that the result runs in after its label. The section's foot is shorter
+ * than --section-pad; its top keeps the shared label rhythm.
  *
  * The columns carry the ids the nav's Products menu jumps to. html has
  * scroll-padding-top for the nav, so scroll-mt only adds breathing room.
@@ -34,11 +43,11 @@ export function Products() {
   const edge = P.edge
   const ai = P.ai
   return (
-    <SheetSection id={P.id} labelledBy={`${edge.id}-heading ${ai.id}-heading`} label={P.label}>
-      {/* rows: title block, five cards (Edge: four and the figure) */}
-      <div className="grid lg:grid-cols-2 lg:grid-rows-[auto_repeat(5,auto)]">
+    <SheetSection id={P.id} labelledBy={`${edge.id}-heading ${ai.id}-heading`} label={P.label} padded={false}>
+      {/* rows: title block, five cards (Edge: four and the footnote) */}
+      <div className="grid pb-12 pt-(--section-pad-top) lg:grid-cols-2 lg:grid-rows-[auto_repeat(5,auto)]">
         <Column id={edge.id} kind={edge.kind} title={edge.title} items={edge.items} side="left">
-          <Reveal className="grid grid-cols-[2.5rem_minmax(0,1fr)] border-b border-line py-6 md:grid-cols-[3rem_minmax(0,1fr)] lg:pr-6">
+          <Reveal className={`${COLS} border-b border-line py-3.5 lg:pr-6`}>
             <p className="t-small measure col-start-2 text-pretty text-ink-muted">{edge.footnote}</p>
           </Reveal>
         </Column>
@@ -70,19 +79,19 @@ function Column({
     <div
       id={id}
       className={`scroll-mt-10 bg-white lg:row-span-6 lg:grid lg:grid-rows-subgrid ${
-        right ? 'mt-20 md:mt-24 lg:mt-0 lg:border-l lg:border-line' : ''
+        right ? 'mt-12 md:mt-16 lg:mt-0 lg:border-l lg:border-line' : ''
       }`}
     >
-      {/* Title block: a hatched box in the numeral column, then the kind line and the title */}
-      <RevealGroup className={`grid grid-cols-[2.5rem_minmax(0,1fr)] grid-rows-[auto_1fr] pb-8 md:grid-cols-[3rem_minmax(0,1fr)] md:pb-10 lg:pb-12 ${pad}`}>
+      {/* Title block: a hatched box in the numeral column, as tall as the kind line and the title */}
+      <RevealGroup className={`${COLS} grid-rows-[auto_1fr] pb-5 ${pad}`}>
         <RevealItem className="row-span-2">
-          <span aria-hidden className={`hatch block h-full w-6 border border-blue-deep md:w-8 ${right ? 'hatch-reverse' : ''}`} style={HATCH} />
+          <span aria-hidden className={`hatch block h-full w-6 border border-blue-deep ${right ? 'hatch-reverse' : ''}`} style={HATCH} />
         </RevealItem>
         <RevealItem as="p" className="t-label font-semibold text-ink">
           {kind}
         </RevealItem>
-        <RevealItem className="mt-4">
-          <h2 id={`${id}-heading`} className="t-heading text-balance">
+        <RevealItem className="mt-2">
+          <h2 id={`${id}-heading`} className="t-heading text-balance [--t-heading-size:clamp(1.375rem,1.8vw,1.75rem)]">
             {title}
           </h2>
         </RevealItem>
@@ -90,23 +99,25 @@ function Column({
 
       <RevealGroup as="ol" className={`border-b border-line lg:grid lg:grid-rows-subgrid ${ROWS[items.length]}`}>
         {items.map((item, i) => (
-          <RevealItem
-            key={item.name}
-            as="li"
-            className={`grid grid-cols-[2.5rem_minmax(0,1fr)] border-t border-line py-6 md:grid-cols-[3rem_minmax(0,1fr)] ${pad}`}
-          >
+          <RevealItem key={item.name} as="li" className={`${COLS} border-t border-line py-3.5 ${pad}`}>
             <span aria-hidden className="t-numeral pt-[0.35em] text-ink">
               {String(i + 1).padStart(2, '0')}
             </span>
-            <div>
-              <h3 className="t-title">{item.name}</h3>
-              <p className="t-small measure mt-2 text-pretty text-ink-muted">{item.does}</p>
-              <dl className="measure mt-3 flex flex-col gap-1.5 md:flex-row md:items-baseline md:gap-3">
-                <dt className="t-micro flex shrink-0 items-center gap-2 text-ink">
-                  <span aria-hidden className="size-[5px] shrink-0 bg-blue-signal" />
+            {/*
+              From 1280px: name and description on the left, the result in a column beside them, a third of
+              the width and at least 12rem (13.5rem from 1440px, where the last row's result then fits two lines)
+            */}
+            <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(12rem,0.5fr)] xl:items-start xl:gap-x-6 min-[90rem]:grid-cols-[minmax(0,1fr)_minmax(13.5rem,0.5fr)]">
+              <div>
+                <h3 className="t-title">{item.name}</h3>
+                <p className="t-small measure mt-1 text-pretty text-ink-muted">{item.does}</p>
+              </div>
+              <dl className="t-small measure mt-2 xl:mt-0">
+                <dt className="t-micro mr-2 inline text-ink xl:mr-0 xl:flex xl:h-[1.5625rem] xl:items-center">
+                  <span aria-hidden className="mr-2 inline-block size-[5px] -translate-y-px bg-blue-signal align-middle xl:translate-y-0" />
                   {P.resultLabel}
                 </dt>
-                <dd className="t-small text-pretty text-ink">{item.result}</dd>
+                <dd className="t-small inline text-pretty text-ink xl:mt-1 xl:block">{item.result}</dd>
               </dl>
             </div>
           </RevealItem>

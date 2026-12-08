@@ -27,6 +27,11 @@
   --hl-rose: #ff5c8a;
   --hl-lime: #b6f23a;
 
+  /* the glowing cells over the Supplier plant diagram's dithered sky only
+     (founder: "a hover square effect but in orange"); reads on its night blue
+     and on its pale clouds */
+  --hover-orange: #ff5a1f;
+
   /* 5.3 grid and lines */
   --nav-h: 72px;
   /* phones: frame line 16px in, content one 16px gutter inside it (founder, mobile pass) */
@@ -121,6 +126,7 @@
   --color-hl-cyan: var(--hl-cyan);
   --color-hl-rose: var(--hl-rose);
   --color-hl-lime: var(--hl-lime);
+  --color-hover-orange: var(--hover-orange);
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, 'SFMono-Regular', monospace;

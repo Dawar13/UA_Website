@@ -287,6 +287,45 @@
     "width": 480,
     "height": 527
   },
+  "plant-sky": {
+    "dir": "/backdrops",
+    "widths": [
+      1600,
+      2400
+    ],
+    "formats": [
+      "webp",
+      "png"
+    ],
+    "width": 2400,
+    "height": 900
+  },
+  "plant-sky-tall": {
+    "dir": "/backdrops",
+    "widths": [
+      720,
+      1080
+    ],
+    "formats": [
+      "webp",
+      "png"
+    ],
+    "width": 1080,
+    "height": 1620
+  },
+  "flow-glow": {
+    "dir": "/backdrops",
+    "widths": [
+      1000,
+      1600
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1600,
+    "height": 1034
+  },
   "share": {
     "src": "/og/share-655528e4c5.jpg",
     "width": 1200,

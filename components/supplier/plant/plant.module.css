@@ -1,5 +1,43 @@
 /* 02 / The plant we help you build (components/supplier/PlantArchitecture.tsx) */
 
+/* The panel: the dithered sky the diagram floats on (founder). Its inset is a
+   variable so the blocks can place their name panels on the quarter lines:
+   the panel spans the content box, so 25cqw less the inset is the 25% line.
+   Night blue shows until the lazy sky arrives. */
+.panel {
+  --sky-px: 12px;
+  --sky-py: 12px;
+  /* The fourth quarter (from 1024px): the hardware plates share one width and
+     are centred in it, so both leaders from the 75% line are equally long and
+     the cameras' wire runs straight up the plates' axis. Resolved where used,
+     so 25cqw is a quarter of this panel. */
+  --hw-w: 10.5rem;
+  --hw-gap: calc((25cqw - var(--sky-px) - var(--hw-w)) / 2);
+  background-color: var(--blue-night);
+}
+@media (min-width: 768px) {
+  .panel {
+    --sky-px: 20px;
+    --sky-py: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  .panel {
+    --sky-px: 24px;
+    --sky-py: 28px;
+  }
+}
+
+/* The dither stays a dither: nearest-neighbour scaling, no smoothing (no filter) */
+.sky {
+  image-rendering: pixelated;
+}
+
+/* The sheet's quarter lines across the sky, as on the founder's reference */
+.quarter {
+  background-color: color-mix(in srgb, var(--white) 28%, transparent);
+}
+
 /* Founder, after review: deeper, solid blue, with hatched blocks.
    Our blocks, Utopian Edge and Utopian AI, are solid --blue-deep; their name
    panel carries section hatching in --blue-signal (white text on the lines
@@ -19,21 +57,39 @@
   border: 1px solid color-mix(in srgb, var(--blue-deep) 60%, transparent);
 }
 
-/* Connectors: dashed, and once drawn in, the dashes travel the way the data
-   moves (each line is drawn from its source to its target). 8px a second. */
+/* Connectors: dashed, white dashes over night-blue ones (so a line reads on
+   the dark sky and the pale clouds alike), and once drawn in, the dashes
+   travel the way the data moves (each line is drawn from its source to its
+   target). 8px a second. */
 .dash {
   stroke-dasharray: 4 4;
 }
+.dashUnder {
+  stroke-dasharray: 4 4;
+  stroke-dashoffset: 4;
+}
 .live .dash {
   animation: march 3s linear infinite;
+}
+.live .dashUnder {
+  animation: march-under 3s linear infinite;
 }
 @keyframes march {
   to {
     stroke-dashoffset: -24;
   }
 }
+@keyframes march-under {
+  from {
+    stroke-dashoffset: 4;
+  }
+  to {
+    stroke-dashoffset: -20;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .live .dash {
+  .live .dash,
+  .live .dashUnder {
     animation: none;
   }
 }

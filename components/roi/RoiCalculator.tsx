@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Button } from '@/components/Button'
 import { ROI_CONFIG, type RoiView } from '@/content/roiConfig'
 import { site } from '@/content/site'
@@ -24,10 +24,11 @@ import {
   SLIDER_STEPS,
   type AgentDef,
   type AgentResult,
+  type InputDef,
   type RevenueDef,
   type RoiState,
 } from '@/lib/roi'
-import { CountInr, CountText, InputField, PlusMinus, ResetIcon } from './parts'
+import { CountInr, CountText, InputField, ResetIcon } from './parts'
 import styles from './roi.module.css'
 
 const ui = site.roi.ui
@@ -48,15 +49,34 @@ function tint(i: number, n: number): string {
 }
 
 /**
- * The ROI calculator (founder, supplier round): revenue first, then a matrix of
- * agents grouped under Utopian AI and Utopian Edge, then a totals bar that
- * stays at the foot of the screen while the calculator is on it. All state is
- * here; nothing is mirrored to the URL (the view switch uses the hash).
+ * A row's inputs sit on a grid of at least MIN_TRACKS equal tracks from 1024px,
+ * so fields line up from agent to agent. An agent with fewer inputs gives its
+ * spare tracks to its longest labels, one at a time and at most MAX_SPAN each,
+ * so no field grows wider than two tracks.
+ */
+const MIN_TRACKS = 6
+const MAX_SPAN = 2
+
+function fieldSpans(inputs: readonly InputDef[], tracks: number): number[] {
+  const spans = inputs.map(() => 1)
+  const size = (d: InputDef) => d.label.length + (d.hint ? d.hint.length + 1 : 0)
+  const longest = inputs.map((_, i) => i).sort((x, y) => size(inputs[y]) - size(inputs[x]))
+  let spare = Math.min(tracks - inputs.length, inputs.length * (MAX_SPAN - 1))
+  for (let k = 0; spare > 0; k++, spare--) spans[longest[k % longest.length]]++
+  return spans
+}
+
+/**
+ * The ROI calculator (founder, supplier round; dense after review): revenue on
+ * one line, then a matrix with one row per agent under Utopian AI and Utopian
+ * Edge, every input shown as an editable field (no hidden assumptions), then a
+ * totals bar that stays at the foot of the screen while the calculator is on
+ * it. All state is here; nothing is mirrored to the URL (the view switch uses
+ * the hash).
  */
 export function RoiCalculator({ view, idBase }: { view: RoiView; idBase: string }) {
   const config = ROI_CONFIG[view]
   const [state, setState] = useState<RoiState>(() => initialState(config))
-  const [open, setOpen] = useState<Record<string, boolean>>({})
   const result = useMemo(() => computeView(config, state), [config, state])
   const n = config.agents.length
 
@@ -65,63 +85,70 @@ export function RoiCalculator({ view, idBase }: { view: RoiView; idBase: string 
 
   const setRevenue = (revenue: number) => setState((s) => ({ ...s, revenue }))
 
+  const resetAll = (
+    <button
+      type="button"
+      disabled={!edited}
+      onClick={() => setState((s) => ({ ...s, overrides: {} }))}
+      className={`${styles.tap} -mr-2 inline-flex items-center gap-2 px-2 t-label text-ink transition-colors duration-[var(--t-fast)] hover:text-blue-signal disabled:text-ink-muted disabled:hover:text-ink-muted`}
+    >
+      <ResetIcon />
+      {ui.resetAll}
+    </button>
+  )
+
   return (
-    <div className="mt-10 md:mt-12 lg:mt-14">
+    <div className="mt-6 md:mt-8">
       <RevenueControl revenue={state.revenue} r={config.revenue} idBase={idBase} onChange={setRevenue} />
 
-      <div className="mt-8 bg-white md:mt-10">
-        <div className="flex min-h-11 items-center justify-end">
-          <button
-            type="button"
-            disabled={!edited}
-            onClick={() => setState((s) => ({ ...s, overrides: {} }))}
-            className="-mr-2 inline-flex min-h-11 items-center gap-2 px-2 t-label text-ink transition-colors duration-[var(--t-fast)] hover:text-blue-signal disabled:text-ink-muted disabled:hover:text-ink-muted"
-          >
-            <ResetIcon />
-            {ui.resetAll}
-          </button>
-        </div>
-
-        {/* Column heads, from 1280px; the rows carry their own labels */}
-        <div aria-hidden className={`${styles.head} border-b border-line pb-3 pt-2 t-micro text-ink-muted`}>
-          <span />
-          <span>{ui.columns.agent}</span>
-          <span>{ui.columns.inputs}</span>
-          <span />
-          <span className="text-right">{ui.columns.value}</span>
-        </div>
-
-        {GROUPS.map((group) => {
+      <div className="mt-6 bg-white">
+        {GROUPS.map((group, gi) => {
           const agents = config.agents.filter((a) => a.group === group)
           if (!agents.length) return null
           const gid = `${idBase}-group-${group}`
           return (
-            <div key={group} role="group" aria-labelledby={gid} className="mt-8 first-of-type:mt-6 md:mt-10">
-              <h3 id={gid} className="t-label border-b border-ink pb-3 text-ink">
-                {ui.groups[group]}
-              </h3>
-              <ul>
-                {agents.map((agent) => {
-                  const i = config.agents.indexOf(agent)
-                  return (
-                    <AgentRow
-                      key={agent.id}
-                      agent={agent}
-                      res={byId.get(agent.id)!}
-                      swatch={tint(i, n)}
-                      idBase={`${idBase}-${agent.id}`}
-                      overrides={state.overrides[agent.id] ?? {}}
-                      open={!!open[agent.id]}
-                      onOpen={(o) => setOpen((s) => ({ ...s, [agent.id]: o }))}
-                      onSelect={(on) => setState((s) => ({ ...s, selected: { ...s.selected, [agent.id]: on } }))}
-                      onEdit={(key, value) =>
-                        setState((s) => ({ ...s, overrides: setOverride(s.overrides, agent.id, key, value) }))
-                      }
-                      onReset={(key) => setState((s) => ({ ...s, overrides: clearOverride(s.overrides, agent.id, key) }))}
-                    />
-                  )
-                })}
-              </ul>
+            <div key={group} className={gi === 0 ? '' : 'mt-5 md:mt-6'}>
+              {/* The group's title; over the first group, the column heads (from 1440px) and Reset all */}
+              <div className={styles.groupHead}>
+                <h3 id={gid} className="t-label text-ink">
+                  {ui.groups[group]}
+                </h3>
+                {gi === 0 ? (
+                  <>
+                    <div className={styles.headInputs}>
+                      <span aria-hidden className={`${styles.colHead} t-micro text-ink-muted`}>
+                        {ui.columns.inputs}
+                      </span>
+                      {resetAll}
+                    </div>
+                    <span aria-hidden className={`${styles.colHead} t-micro text-right text-ink-muted`}>
+                      {ui.columns.value}
+                    </span>
+                  </>
+                ) : null}
+              </div>
+              <div role="group" aria-labelledby={gid}>
+                <ul>
+                  {agents.map((agent) => {
+                    const i = config.agents.indexOf(agent)
+                    return (
+                      <AgentRow
+                        key={agent.id}
+                        agent={agent}
+                        res={byId.get(agent.id)!}
+                        swatch={tint(i, n)}
+                        idBase={`${idBase}-${agent.id}`}
+                        overrides={state.overrides[agent.id] ?? {}}
+                        onSelect={(on) => setState((s) => ({ ...s, selected: { ...s.selected, [agent.id]: on } }))}
+                        onEdit={(key, value) =>
+                          setState((s) => ({ ...s, overrides: setOverride(s.overrides, agent.id, key, value) }))
+                        }
+                        onReset={(key) => setState((s) => ({ ...s, overrides: clearOverride(s.overrides, agent.id, key) }))}
+                      />
+                    )
+                  })}
+                </ul>
+              </div>
             </div>
           )
         })}
@@ -171,7 +198,8 @@ function RevenueControl({
     }
   }
 
-  // Scale labels: every mark from tablets; on phones the decades only, clear of the ends
+  // Scale labels: every mark on tablets and from 1280px; on phones and from 1024 to
+  // 1279px, where the slider is short, the decades only, clear of the ends
   const at = (v: number) => revenueToPosition(r, v) / SLIDER_STEPS
   const phoneLabel = (v: number) =>
     v === r.min || v === r.max || (Number.isInteger(Math.log10(v)) && at(v) > 0.15 && at(v) < 0.85)
@@ -183,7 +211,7 @@ function RevenueControl({
       </label>
 
       <div className={styles.revenueField}>
-        <div className="flex h-11 w-[12.5rem] items-center gap-2 border border-ink bg-white px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-signal">
+        <div className="flex h-11 w-[12.5rem] items-center gap-2 border border-ink bg-white px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-signal lg:w-full">
           <span aria-hidden className="t-title text-ink-muted">
             ₹
           </span>
@@ -244,7 +272,7 @@ function RevenueControl({
             return (
               <span
                 key={m}
-                className={`absolute top-0 whitespace-nowrap ${edge} ${phoneLabel(m) ? '' : 'max-md:hidden'}`}
+                className={`absolute top-0 whitespace-nowrap ${edge} ${phoneLabel(m) ? '' : 'max-md:hidden lg:max-xl:hidden'}`}
                 style={{ left: `${at(m) * 100}%` }}
               >
                 {formatCrore(m)}
@@ -263,7 +291,7 @@ function RevenueControl({
               type="button"
               aria-pressed={on}
               onClick={() => onChange(c)}
-              className={`min-h-11 whitespace-nowrap border px-2 t-label transition-colors md:px-3.5 duration-[var(--t-fast)] ${
+              className={`min-h-11 whitespace-nowrap border px-1 t-label transition-colors max-md:tracking-[0.04em] md:px-3 duration-[var(--t-fast)] ${
                 on ? 'border-blue-signal text-blue-signal' : 'border-line-strong text-ink hover:border-ink'
               }`}
             >
@@ -277,7 +305,7 @@ function RevenueControl({
 }
 
 /* ------------------------------------------------------------------------
-   One agent
+   One agent: checkbox, name and job; every input; the annual value
    ------------------------------------------------------------------------ */
 
 function AgentRow({
@@ -286,8 +314,6 @@ function AgentRow({
   swatch,
   idBase,
   overrides,
-  open,
-  onOpen,
   onSelect,
   onEdit,
   onReset,
@@ -297,42 +323,20 @@ function AgentRow({
   swatch: string
   idBase: string
   overrides: Readonly<Record<string, number>>
-  open: boolean
-  onOpen: (open: boolean) => void
   onSelect: (on: boolean) => void
   onEdit: (key: string, value: number) => void
   onReset: (key: string) => void
 }) {
-  const keys = agent.inputs.filter((i) => i.role === 'key')
-  const assumptions = agent.inputs.filter((i) => i.role === 'assumption')
-  const ids = { check: `${idBase}-on`, job: `${idBase}-job`, keys: `${idBase}-keys`, assum: `${idBase}-assumptions` }
+  const ids = { check: `${idBase}-on`, job: `${idBase}-job` }
   const dim = !res.selected
-  const hiddenEdits = assumptions.some((i) => i.key in overrides)
-  const anyEdits = Object.keys(overrides).length > 0
-
-  const field = (def: AgentDef['inputs'][number]) => {
-    const edited = isOverridden({ [agent.id]: overrides }, agent.id, def.key)
-    return (
-      <InputField
-        key={def.key}
-        id={`${idBase}-${def.key}`}
-        def={def}
-        value={res.inputs[def.key]}
-        edited={edited}
-        dim={dim}
-        editedText={ui.edited}
-        resetLabel={fill(ui.resetInput, { label: def.label })}
-        onCommit={(v) => onEdit(def.key, v)}
-        onReset={() => onReset(def.key)}
-      />
-    )
-  }
+  const tracks = Math.max(agent.inputs.length, MIN_TRACKS)
+  const spans = fieldSpans(agent.inputs, tracks)
 
   return (
-    <li className={`${styles.row} border-b border-line py-5 md:py-6`} data-open={open || undefined}>
-      <div className={styles.cellCheck}>
+    <li className={`${styles.row} border-b border-line`}>
+      <div className={styles.cellAgent}>
         {/* 44px target around the 16px box, which sits on the name's first line */}
-        <label className="-m-3.5 mt-[-0.5rem] grid size-11 place-items-center">
+        <label className="-mx-3.5 -mb-3.5 -mt-[11px] grid size-11 place-items-center">
           <input
             id={ids.check}
             type="checkbox"
@@ -342,81 +346,59 @@ function AgentRow({
             className={styles.check}
           />
         </label>
-      </div>
-
-      <div className={styles.cellAgent}>
-        <label htmlFor={ids.check} className={`t-title block transition-colors duration-[var(--t-fast)] ${dim ? 'text-ink-muted' : 'text-ink'}`}>
-          {agent.name}
-        </label>
-        <p id={ids.job} className="t-small measure mt-1 text-ink-muted">
-          {agent.job}
-        </p>
-      </div>
-
-      <div className={styles.cellValue}>
-        <div className="flex items-start justify-between gap-4 md:block md:text-right">
-          <div>
-            <p
-              className={`flex items-baseline gap-2 text-[1.375rem] font-medium leading-[1.15] tracking-[-0.01em] tabular-nums transition-colors duration-[var(--t-fast)] md:justify-end xl:text-[1.5rem] ${
-                dim ? 'text-ink-muted' : 'text-ink'
-              }`}
-            >
-              <span
-                aria-hidden
-                className="size-2 flex-none self-center border transition-colors duration-[var(--t-fast)]"
-                style={dim ? { borderColor: 'var(--line-strong)' } : { background: swatch, borderColor: swatch }}
-              />
-              <span className="sr-only">{ui.annualValue}: </span>
-              <span className="whitespace-nowrap">
-                <CountInr value={res.value} unitClassName="text-[0.9375rem] font-normal tracking-normal text-ink-muted" />
-              </span>
-            </p>
-            {res.adjusted ? <p className="t-micro mt-1.5 text-blue-signal md:text-right">{ui.overlap}</p> : null}
-          </div>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={assumptions.length ? `${ids.keys} ${ids.assum}` : ids.keys}
-            onClick={() => onOpen(!open)}
-            className="-mr-1 inline-flex min-h-11 flex-none items-center gap-2 border border-line-strong px-3 t-label text-ink md:hidden"
+        {/* Name over job; from 768 to 1439px one run of text, the job after the name */}
+        <div>
+          <label
+            htmlFor={ids.check}
+            className={`${styles.agentName} text-[1rem] font-medium leading-[1.35] tracking-[-0.005em] transition-colors duration-[var(--t-fast)] ${dim ? 'text-ink-muted' : 'text-ink'}`}
           >
-            {anyEdits && !open ? <span aria-hidden className="size-[5px] bg-blue-signal" /> : null}
-            {ui.adjust}
-            <PlusMinus open={open} />
-          </button>
+            {agent.name}
+          </label>{' '}
+          <p id={ids.job} className={`${styles.agentJob} t-small text-ink-muted`}>
+            {agent.job}
+          </p>
         </div>
       </div>
 
-      <div id={ids.keys} className={styles.cellKeys}>
-        <div className="flex flex-col gap-2.5">{keys.map(field)}</div>
+      <div className={styles.cellValue}>
+        <p
+          className={`flex items-baseline gap-2 text-[1.25rem] font-medium leading-[1.2] tracking-[-0.01em] tabular-nums transition-colors duration-[var(--t-fast)] md:justify-end ${
+            dim ? 'text-ink-muted' : 'text-ink'
+          }`}
+        >
+          <span
+            aria-hidden
+            className="size-2 flex-none self-center border transition-colors duration-[var(--t-fast)]"
+            style={dim ? { borderColor: 'var(--line-strong)' } : { background: swatch, borderColor: swatch }}
+          />
+          <span className="sr-only">{ui.annualValue}: </span>
+          <span className="whitespace-nowrap">
+            <CountInr value={res.value} unitClassName="text-[0.875rem] font-normal tracking-normal text-ink-muted" />
+          </span>
+        </p>
+        {res.adjusted ? <p className="t-micro mt-1 text-blue-signal">{ui.overlap}</p> : null}
       </div>
 
-      {assumptions.length ? (
-        <>
-          <div className={styles.cellToggle}>
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={ids.assum}
-              onClick={() => onOpen(!open)}
-              className="-ml-2 inline-flex min-h-8 items-center gap-2 px-2 t-label text-ink transition-colors duration-[var(--t-fast)] hover:text-blue-signal xl:-mt-0.5"
-            >
-              {hiddenEdits && !open ? <span aria-hidden className="size-[5px] bg-blue-signal" /> : null}
-              {ui.assumptions}
-              <span className="text-ink-muted">{assumptions.length}</span>
-              <PlusMinus open={open} />
-            </button>
-          </div>
-          <div id={ids.assum} className={styles.cellAssum}>
-            <p className="t-micro mb-2.5 border-t border-dashed border-line-strong pt-3 text-ink-muted max-md:mt-4 md:hidden">
-              {ui.assumptions}
-            </p>
-            <div className="flex flex-col gap-2.5 md:border-t md:border-dashed md:border-line-strong md:pt-3 xl:mt-3">
-              {assumptions.map(field)}
-            </div>
-          </div>
-        </>
-      ) : null}
+      <div className={styles.cellInputs} style={{ '--tracks': tracks } as CSSProperties}>
+        {agent.inputs.map((def, k) => {
+          const edited = isOverridden({ [agent.id]: overrides }, agent.id, def.key)
+          return (
+            <InputField
+              key={def.key}
+              id={`${idBase}-${def.key}`}
+              def={def}
+              value={res.inputs[def.key]}
+              edited={edited}
+              dim={dim}
+              span={spans[k]}
+              editedText={ui.edited}
+              resetLabel={fill(def.scalesWithRevenue ? ui.resetInput : ui.resetInputFixed, { label: def.label })}
+              onCommit={(v) => onEdit(def.key, v)}
+              onReset={() => onReset(def.key)}
+            />
+          )
+        })}
+      </div>
     </li>
   )
 }
@@ -502,7 +484,7 @@ function TotalsBar({
 
   return (
     <>
-      <div ref={barRef} className="sticky bottom-0 z-20 -mx-(--content-x) mt-10 border-t border-line-strong bg-white px-(--content-x) py-2.5 md:bottom-(--margin) md:-mx-(--gutter) md:mt-12 md:border-b md:px-(--gutter) md:py-4">
+      <div ref={barRef} className="sticky bottom-0 z-20 -mx-(--content-x) mt-6 border-t border-line-strong bg-white px-(--content-x) py-2.5 md:bottom-(--margin) md:-mx-(--gutter) md:border-b md:px-(--gutter) md:py-3">
         {/* From tablets the bar stands on the frame's bottom line; white below it, so rows never show through the margin band */}
         {stuck ? <div aria-hidden className="absolute inset-x-0 top-full hidden h-(--margin) bg-white md:block" /> : null}
         <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -515,7 +497,7 @@ function TotalsBar({
           </p>
 
           <div aria-hidden className={`${styles.totValue} mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5`}>
-            <span className="whitespace-nowrap text-[1.5rem] font-medium leading-[1.15] tracking-[-0.015em] tabular-nums text-ink md:text-[1.875rem]">
+            <span className="whitespace-nowrap text-[1.5rem] font-medium leading-[1.15] tracking-[-0.015em] tabular-nums text-ink md:text-[1.75rem]">
               <CountInr value={total} unitClassName="text-[1.0625rem] font-normal tracking-normal text-ink-muted" />
             </span>
             <span className="t-small text-ink-muted">
@@ -523,7 +505,7 @@ function TotalsBar({
             </span>
           </div>
 
-          <div aria-hidden className={`${styles.totBar} mt-2 md:mt-1`}>
+          <div aria-hidden className={`${styles.totBar} mt-2 md:mt-1 lg:mt-0`}>
             <div className="relative h-2 overflow-hidden border border-line-strong">
               {segments.map((seg, i) => (
                 <div
@@ -545,7 +527,7 @@ function TotalsBar({
             </div>
           </div>
 
-          <p className={`${styles.totNote} t-small mt-1.5 text-ink-muted max-md:text-[0.8125rem] max-md:leading-[1.4] md:mt-1`}>{s.pricingNote}</p>
+          <p className={`${styles.totNote} t-small mt-1.5 text-ink-muted max-md:text-[0.8125rem] max-md:leading-[1.4] md:mt-1 lg:mt-1.5 lg:leading-[1.3]`}>{s.pricingNote}</p>
 
           <div className={`${styles.totCta} mt-2 md:mt-0`}>
             <Button href={href} label={s.cta.label} className="w-full justify-between md:w-auto" />

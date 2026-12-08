@@ -24,15 +24,16 @@ export function SupplierWhatWeDo() {
   const headingId = `${s.id}-heading`
   return (
     <SheetSection id={s.id} labelledBy={headingId} label={s.label}>
-      <div className="sheet-grid pb-6 md:pb-10 lg:pb-12">
+      <div className="sheet-grid">
         <StatementReveal id={headingId} text={s.statement} className={SUPPLIER_STATEMENT_CLASS} />
       </div>
 
-      {/* The strip sits on a white ground with its own rules, so the quarter
+      {/* The strip follows the statement at the site's heading-to-content gap (32/40/48px).
+          It sits on a white ground with its own rules, so the quarter
           construction lines become its column dividers and never cross its text */}
       <RevealGroup
         as="ul"
-        className="mt-10 grid border-t border-b border-line-strong border-b-line bg-white md:mt-14 md:grid-cols-2 lg:mt-16 lg:grid-cols-4"
+        className="mt-8 grid border-t border-b border-line-strong border-b-line bg-white md:mt-10 md:grid-cols-2 lg:mt-12 lg:grid-cols-4"
       >
         {s.strip.rows.map((row, i) => (
           <RevealItem

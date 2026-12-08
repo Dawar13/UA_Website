@@ -35,15 +35,13 @@ export type InputDef = {
   key: string
   /** The founder's wording */
   label: string
-  /** A qualifier set under the label, smaller (the part after a colon in the founder's list) */
+  /** A qualifier set after the label, muted (the part after a colon in the founder's list) */
   hint?: string
   unit: UnitKey
   /** In the display unit, at the view's reference revenue */
   default: number
   /** Follows the revenue: displayed default = default × (revenue ÷ reference) */
   scalesWithRevenue?: boolean
-  /** `key` inputs sit inline in the row; `assumption` inputs open behind the toggle */
-  role: 'key' | 'assumption'
 }
 
 /** Input values by key: display units in the UI, base units (rupees, fractions) in formulas */

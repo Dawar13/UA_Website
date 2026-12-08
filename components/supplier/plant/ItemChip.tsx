@@ -19,12 +19,16 @@ type Props = {
   code: string
   /** On one of our (blue) blocks */
   dark: boolean
-  /** Set beside the item (the line camera's picture) */
+  /** Set beside the item (the line cameras: their leader, or the renders themselves on phones) */
   after?: ReactNode
+  /** On the list item (the line cameras' item grows to carry its leader to the block's edge) */
+  className?: string
 }
 
-// Dense (founder, after review): 36px on the drawing from 768px, 44px touch targets on phones
-const CHIP = 't-small inline-flex min-h-11 items-center gap-2 border px-2.5 md:min-h-9'
+// Dense (founder): 36px on the drawing, and 44px touch targets on phones for
+// the items that are buttons (those with a tooltip); the rest stay 36px there
+const CHIP = 't-small inline-flex min-h-9 items-center gap-1.5 border px-2'
+const TOUCH = 'min-h-11 md:min-h-9'
 const LIGHT = 'border-blue-deep/60 bg-white text-ink'
 /** Solid blocks on the deep blue: --blue-signal, white text 6.2:1 */
 const DARK = 'border-blue-signal bg-blue-signal text-on-dark'
@@ -37,7 +41,7 @@ const CODE = 't-micro tabular-nums opacity-70'
  * is kept clear of the viewport's edges and flips below the item when there is
  * no room above it.
  */
-export function ItemChip({ tipKey, name, code, tip, dark, after }: Props) {
+export function ItemChip({ tipKey, name, code, tip, dark, after, className = '' }: Props) {
   const ctx = useContext(TipContext)
   const tipId = `${useId()}-tip`
   const wrap = useRef<HTMLLIElement>(null)
@@ -84,7 +88,7 @@ export function ItemChip({ tipKey, name, code, tip, dark, after }: Props) {
 
   if (!tip) {
     return (
-      <li className="flex items-center gap-3">
+      <li className={`flex items-center ${className}`}>
         <span className={`${CHIP} ${dark ? DARK : LIGHT}`}>
           <span aria-hidden className={CODE}>
             {code}
@@ -99,7 +103,7 @@ export function ItemChip({ tipKey, name, code, tip, dark, after }: Props) {
   return (
     <li
       ref={wrap}
-      className="relative flex items-center gap-3"
+      className={`relative flex items-center ${className}`}
       onPointerEnter={(e) => e.pointerType === 'mouse' && open()}
       onPointerLeave={(e) => e.pointerType === 'mouse' && close()}
     >
@@ -107,7 +111,7 @@ export function ItemChip({ tipKey, name, code, tip, dark, after }: Props) {
         type="button"
         aria-describedby={tipId}
         data-open={isOpen ? '' : undefined}
-        className={`${CHIP} ${dark ? DARK : LIGHT} transition-colors duration-[var(--t-fast)] ${
+        className={`${CHIP} ${TOUCH} ${dark ? DARK : LIGHT} transition-colors duration-[var(--t-fast)] ${
           dark ? 'hover:border-white data-[open]:border-white data-[open]:bg-white data-[open]:text-blue-deep' : 'data-[open]:bg-ink data-[open]:text-white'
         }`}
         onPointerDown={(e) => {

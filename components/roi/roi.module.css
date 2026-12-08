@@ -1,5 +1,6 @@
 /* The ROI calculator's controls and arrangements (components/roi). Tokens only;
-   every line is a 1px hairline, every corner square. */
+   every line is a 1px hairline, every corner square. Dense by design (founder:
+   "condensed and dense ... cover it just in 2 scrolls"): every input shows. */
 
 /* ---- Revenue: field, slider and chips ------------------------------------ */
 
@@ -11,12 +12,12 @@
     'field'
     'chips'
     'slider';
-  row-gap: 0.75rem;
+  row-gap: 0.625rem;
 }
 .revenueLabel { grid-area: label; }
 .revenueField { grid-area: field; }
 .revenueChips { grid-area: chips; }
-.revenueSlider { grid-area: slider; padding-top: 0.5rem; }
+.revenueSlider { grid-area: slider; padding-top: 0.25rem; }
 
 @media (min-width: 768px) {
   .revenue {
@@ -25,21 +26,21 @@
       'label  label'
       'field  chips'
       'slider slider';
-    column-gap: 1.5rem;
-    row-gap: 1rem;
+    column-gap: var(--gutter);
+    row-gap: 0.75rem;
   }
-  .revenueSlider { padding-top: 0.25rem; }
+  .revenueSlider { padding-top: 0; }
 }
 
-@media (min-width: 1280px) {
+/* One row from 1024px: label, field, slider, chips. The slider's track centres
+   on the 44px field; its scale labels hang below it. */
+@media (min-width: 1024px) {
   .revenue {
-    grid-template-columns: max-content minmax(0, 1fr) max-content;
-    grid-template-areas:
-      'label  label  label'
-      'field  slider chips';
-    column-gap: 2rem;
+    grid-template-columns: max-content 10.5rem minmax(0, 1fr) max-content;
+    grid-template-areas: 'label field slider chips';
     align-items: start;
   }
+  .revenueLabel { padding-top: 0.9375rem; }
   .revenueSlider { padding-top: 0.375rem; }
 }
 
@@ -113,111 +114,142 @@
   background-color: var(--blue-signal);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.3l2.4 2.4L8.7 2.7' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E");
 }
+.check:focus-visible {
+  outline: 2px solid var(--blue-signal);
+  outline-offset: 3px;
+}
 
-/* ---- One agent: a card on phones, two lines on tablets, one matrix row from 1280px */
+/* ---- The matrix: group heads and agent rows ---------------------------------
+   Phones: a card per agent (name, job, value, then the inputs two across).
+   768 to 1439px: two tiers (name, job and value; the inputs beneath).
+   From 1440px: one row per agent, agent | inputs | value, under column heads. */
+
+.groupHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--gutter);
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 0.375rem;
+}
+.headInputs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: var(--gutter);
+}
+.colHead { display: none; }
 
 .row {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    'check agent'
-    '.     value'
-    '.     keys'
-    '.     assum';
-  column-gap: 0.75rem;
+    'agent'
+    'value'
+    'inputs';
+  padding-block: 0.875rem 1rem;
 }
-.cellCheck { grid-area: check; }
-.cellAgent { grid-area: agent; }
-.cellValue { grid-area: value; margin-top: 0.75rem; }
-.cellKeys { grid-area: keys; display: none; }
-.cellToggle { grid-area: toggle; display: none; }
-.cellAssum { grid-area: assum; display: none; }
-
-/* Phones: every input waits behind Adjust */
-.row[data-open] .cellKeys,
-.row[data-open] .cellAssum {
-  display: block;
-}
-.row[data-open] .cellKeys { margin-top: 1rem; }
-
-@media (min-width: 768px) {
-  .row {
-    grid-template-columns: 1.75rem minmax(0, 1fr) max-content;
-    grid-template-areas:
-      'check agent  value'
-      '.     keys   keys'
-      '.     toggle toggle'
-      '.     assum  assum';
-    column-gap: var(--gutter);
-  }
-  .cellValue { margin-top: 0; }
-  .cellKeys,
-  .row[data-open] .cellKeys {
-    display: block;
-    margin-top: 1rem;
-  }
-  /* From tablets the key inputs always show; Assumptions opens the rest */
-  .cellToggle { display: flex; margin-top: 0.5rem; }
-  .row[data-open] .cellAssum { margin-top: 0.75rem; }
-}
-
-@media (min-width: 1280px) {
-  .row,
-  .head {
-    grid-template-columns: 1.75rem minmax(0, 0.95fr) minmax(0, 1.4fr) 9.5rem minmax(10rem, 0.55fr);
-  }
-  .row {
-    grid-template-areas:
-      'check agent keys  toggle value'
-      '.     .     assum .      .';
-  }
-  .cellKeys,
-  .row[data-open] .cellKeys {
-    margin-top: 0;
-  }
-  /* On the first input's line, not stretched down the row */
-  .cellToggle {
-    margin-top: 0;
-    justify-content: flex-start;
-    align-items: flex-start;
-  }
-}
-
-/* The column heads over the matrix, from 1280px */
-.head {
-  display: none;
-}
-@media (min-width: 1280px) {
-  .head {
-    display: grid;
-    column-gap: var(--gutter);
-  }
-}
-
-/* ---- One input: label above the field on phones, beside it from tablets ---- */
-
-.field {
+.cellAgent {
+  grid-area: agent;
   display: grid;
-  grid-template-columns: 8.5rem 1.5rem minmax(0, 1fr);
-  grid-template-areas:
-    'label label label'
-    'box   reset .';
-  column-gap: 0.5rem;
-  row-gap: 0.375rem;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  column-gap: 0.625rem;
   align-items: start;
 }
-.fieldLabel { grid-area: label; }
-.fieldBox { grid-area: box; }
-.fieldReset { grid-area: reset; }
+.agentName { display: block; }
+.agentJob { margin-top: 0.125rem; }
+/* Phones: the job in 13px, so it takes a line less */
+@media (max-width: 767.98px) {
+  .agentJob { font-size: 0.8125rem; line-height: 1.45; }
+}
+/* 768 to 1439px: the job runs on after the name, so most rows need one line */
+@media (min-width: 768px) and (max-width: 89.99rem) {
+  .agentName { display: inline; margin-right: 0.5rem; }
+  .agentJob { display: inline; margin-top: 0; }
+}
+@media (min-width: 90rem) {
+  .agentJob { max-width: 60ch; }
+}
+.cellValue { grid-area: value; margin-top: 0.375rem; padding-left: 1.625rem; }
+.cellInputs {
+  grid-area: inputs;
+  margin-top: 0.625rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  align-items: stretch;
+}
 
 @media (min-width: 768px) {
-  .field {
-    grid-template-columns: minmax(0, 1fr) 8.5rem 1.5rem;
-    grid-template-areas: 'label box reset';
-    column-gap: 0.75rem;
+  .row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas:
+      'agent  value'
+      'inputs inputs';
+    column-gap: var(--gutter);
+    padding-block: 0.75rem 0.875rem;
   }
-  /* The label's first line centred on the 32px field */
-  .fieldLabel { padding-top: 0.25rem; }
+  .cellValue { margin-top: 0; padding-left: 0; text-align: right; }
+  .cellInputs {
+    margin-top: 0.625rem;
+    margin-left: 1.625rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* From 1024px the inputs sit on a track grid of at least six (RoiCalculator
+   sets --tracks), and spare tracks widen the longest labels (--span) */
+@media (min-width: 1024px) {
+  .cellInputs { grid-template-columns: repeat(var(--tracks, 6), minmax(0, 1fr)); }
+  .field { grid-column: span var(--span, 1); }
+}
+
+@media (min-width: 90rem) {
+  .row,
+  .groupHead {
+    display: grid;
+    grid-template-columns: 24rem minmax(0, 1fr) 8rem;
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+  .groupHead { align-items: end; }
+  .row {
+    grid-template-areas: 'agent inputs value';
+    padding-block: 0.6875rem;
+  }
+  .cellInputs { margin: 0; }
+  .colHead { display: block; }
+  .headInputs { justify-content: space-between; }
+}
+
+/* ---- One input: a micro label over a 32px field (44px on touch) ----------- */
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+.fieldLabel {
+  letter-spacing: 0.04em;
+  overflow-wrap: break-word;
+}
+.fieldHint {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.fieldBox { height: 2rem; }
+.fieldReset {
+  display: grid;
+  height: 100%;
+  width: 1.25rem;
+  flex: none;
+  place-items: center;
+}
+@media (pointer: coarse) {
+  .fieldBox { height: 2.75rem; }
+  .fieldReset { width: 2rem; }
 }
 
 /* ---- Totals bar ----------------------------------------------------------- */
@@ -254,15 +286,30 @@
   .totCta { align-self: center; }
 }
 
-/* From 1280px: figures, the shares bar, then the button, in one band */
-@media (min-width: 1280px) {
+/* From 1024px one band: the figures, the shares bar with the note under it, the button */
+@media (min-width: 1024px) {
   .totals {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) max-content;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) max-content;
     grid-template-areas:
       'label count cta'
       'total bar   cta'
-      'note  .     cta';
+      'total note  cta';
+    column-gap: var(--gutter);
   }
   .totCount { text-align: left; }
-  .totBar { align-self: center; }
+  .totBar { align-self: end; }
+}
+
+/* A text control on a heading line (Reset all): negative margins cancel its
+   padding, so it never grows the line and its text sits on the line's bottom
+   with the title's. 44px tall on touch, still centred on its text. */
+.tap {
+  padding-block: 5px;
+  margin-block: -5px;
+}
+@media (pointer: coarse) {
+  .tap {
+    min-height: 2.75rem;
+    margin-block: calc((2.75rem - 0.9rem) / -2);
+  }
 }

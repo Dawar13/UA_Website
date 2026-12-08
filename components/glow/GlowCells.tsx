@@ -64,8 +64,11 @@ export const SvgGlowCells = memo(function SvgGlowCells({ x, y, w, h, chamfer = 0
  * over it. It lights only while the pointer is over the parent itself as a
  * surface, so a white sheet inside a blue section, or a blue surface inside
  * it, takes no cells from the parent.
+ *
+ * `fill` is the cells' fill utility: --blue-signal everywhere, except the
+ * Supplier plant diagram's sky, whose cells are --hover-orange (founder).
  */
-export function GlowLayer({ className = '' }: { className?: string }) {
+export function GlowLayer({ className = '', fill = 'fill-blue-signal' }: { className?: string; fill?: 'fill-blue-signal' | 'fill-hover-orange' }) {
   const enabled = useGlowEnabled()
   const svgRef = useRef<SVGSVGElement>(null)
   const layer = useRef<SVGGElement>(null)
@@ -101,7 +104,7 @@ export function GlowLayer({ className = '' }: { className?: string }) {
   if (!enabled) return null
   return (
     <svg ref={svgRef} aria-hidden className={`pointer-events-none absolute inset-0 block h-full w-full ${className}`}>
-      <g ref={layer} className="fill-blue-signal" />
+      <g ref={layer} className={fill} />
     </svg>
   )
 }

@@ -95,7 +95,7 @@ export function FlowList() {
           <li
             key={st.n}
             data-state={state(i)}
-            className="relative pb-8 pl-8 last:pb-0 md:sheet-grid md:pb-12 md:pl-0"
+            className="relative pb-7 pl-8 last:pb-0 md:sheet-grid md:pb-10 md:pl-0"
           >
             <span
               ref={(n) => {

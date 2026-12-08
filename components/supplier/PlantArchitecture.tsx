@@ -19,7 +19,7 @@ export function PlantArchitecture() {
           {s.heading}
         </h2>
       </Reveal>
-      <PlantDiagram className="mt-8 md:mt-10 lg:mt-12" />
+      <PlantDiagram className="mt-6 md:mt-8" />
     </SheetSection>
   )
 }

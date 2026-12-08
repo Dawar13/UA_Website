@@ -550,6 +550,113 @@ async function buildFavicon() {
   }
 }
 
+// Backdrops (founder, supplier round, second review). Sources in assets-src/backdrops/.
+//
+// plant-sky and plant-sky-tall: the Supplier plant diagram's ground. The supplied
+// dithered cloud (cloud-dither.png, 1024px square) is too small to stretch, and
+// stretching a dither blurs it, so it is used for its tones only: greyscale, blurred
+// until the old dots are gone, then dithered again at the output size with an 8x8
+// ordered (Bayer) matrix into five site colours, blue-night to a pale blue-white.
+// The dots stay crisp at every width, and five colours in a regular pattern compress
+// to almost nothing (lossless WebP, about 17 KB at 2400px). `cell` is the dot size in
+// image pixels; `top` picks the band of the square source the wide crop keeps.
+//
+// flow-glow: the Supplier timeline's card ground, from the supplied grainy blue
+// gradient (flow-gradient.jpg, 563px). Blurred to drop its grain, enlarged, and
+// given new fine grain at the output size, so it does not look stretched.
+const SKY_SOURCE = 'backdrops/cloud-dither.png'
+const SKY_PALETTE = [
+  [0x07, 0x19, 0x3f], // --blue-night
+  [0x0b, 0x2a, 0x6f], // --blue-deep
+  [0x17, 0x47, 0xe0], // --blue-signal
+  [0x78, 0xaa, 0xeb],
+  [0xec, 0xf3, 0xfa],
+]
+const SKY = [
+  ['plant-sky', [{ w: 1600, h: 600, cell: 2 }, { w: 2400, h: 900, cell: 3 }], 0.35],
+  ['plant-sky-tall', [{ w: 720, h: 1080, cell: 2 }, { w: 1080, h: 1620, cell: 3 }], 0.5],
+]
+const BAYER8 = [
+  [0, 48, 12, 60, 3, 51, 15, 63], [32, 16, 44, 28, 35, 19, 47, 31], [8, 56, 4, 52, 11, 59, 7, 55], [40, 24, 36, 20, 43, 27, 39, 23],
+  [2, 50, 14, 62, 1, 49, 13, 61], [34, 18, 46, 30, 33, 17, 45, 29], [10, 58, 6, 54, 9, 57, 5, 53], [42, 26, 38, 22, 41, 25, 37, 21],
+]
+const FLOW_GLOW = { file: 'backdrops/flow-gradient.jpg', widths: [1000, 1600], aspect: 1034 / 1600, grain: 22 }
+
+async function ditherSky(file, W, H, cell, top) {
+  const src = path.join(SRC, file)
+  const meta = await sharp(src).metadata()
+  // The band of the source with the output's aspect (the whole width, or the whole height)
+  const crop = W / H >= meta.width / meta.height
+    ? { width: meta.width, height: Math.round((meta.width * H) / W) }
+    : { width: Math.round((meta.height * W) / H), height: meta.height }
+  const left = Math.round((meta.width - crop.width) / 2)
+  const t = Math.round((meta.height - crop.height) * top)
+  const cw = Math.ceil(W / cell)
+  const ch = Math.ceil(H / cell)
+  const { data } = await sharp(src)
+    .extract({ left, top: t, ...crop })
+    .greyscale()
+    .blur(3.2)
+    .resize(cw, ch, { kernel: 'lanczos3' })
+    .normalise()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const out = Buffer.alloc(W * H * 3)
+  const steps = SKY_PALETTE.length - 1
+  for (let y = 0; y < H; y++) {
+    const cy = Math.min(ch - 1, Math.floor(y / cell))
+    for (let x = 0; x < W; x++) {
+      const cx = Math.min(cw - 1, Math.floor(x / cell))
+      const v = (data[cy * cw + cx] / 255) * steps
+      const lo = Math.floor(v)
+      const c = SKY_PALETTE[Math.min(steps, v - lo > (BAYER8[cy % 8][cx % 8] + 0.5) / 64 ? lo + 1 : lo)]
+      const i = (y * W + x) * 3
+      out[i] = c[0]
+      out[i + 1] = c[1]
+      out[i + 2] = c[2]
+    }
+  }
+  return sharp(out, { raw: { width: W, height: H, channels: 3 } })
+}
+
+async function buildBackdrops(manifest) {
+  const dir = path.join(PUBLIC, 'backdrops')
+  await fs.rm(dir, { recursive: true, force: true })
+  await ensureDir(dir)
+  for (const [name, sizes, top] of SKY) {
+    for (const { w, h, cell } of sizes) {
+      const img = await ditherSky(SKY_SOURCE, w, h, cell, top)
+      await img.clone().webp({ lossless: true, effort: 6 }).toFile(path.join(dir, `${name}-${w}.webp`))
+      await img.clone().png({ palette: true, colours: SKY_PALETTE.length, compressionLevel: 9, effort: 10 }).toFile(path.join(dir, `${name}-${w}.png`))
+    }
+    const last = sizes[sizes.length - 1]
+    manifest[name] = { dir: '/backdrops', widths: sizes.map((s) => s.w), formats: ['webp', 'png'], width: last.w, height: last.h }
+  }
+  const { file, widths, aspect, grain } = FLOW_GLOW
+  let height = 0
+  for (const w of widths) {
+    const h = Math.round(w * aspect)
+    const { data } = await sharp(path.join(SRC, file)).blur(4).resize(w, h, { fit: 'fill', kernel: 'lanczos3' }).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+    // Fixed seed, so a rebuild writes the same file
+    let s = 7
+    const rnd = () => {
+      s ^= s << 13
+      s ^= s >>> 17
+      s ^= s << 5
+      return (s >>> 0) / 4294967296
+    }
+    for (let i = 0; i < w * h; i++) {
+      const n = (rnd() + rnd() - 1) * grain
+      for (let c = 0; c < 3; c++) data[i * 3 + c] = Math.max(0, Math.min(255, data[i * 3 + c] + n))
+    }
+    const img = sharp(data, { raw: { width: w, height: h, channels: 3 } })
+    await img.clone().avif({ quality: 58, chromaSubsampling: '4:4:4' }).toFile(path.join(dir, `flow-glow-${w}.avif`))
+    await img.clone().jpeg({ quality: 80, mozjpeg: true }).toFile(path.join(dir, `flow-glow-${w}.jpg`))
+    height = h
+  }
+  manifest['flow-glow'] = { dir: '/backdrops', widths, formats: ['avif', 'jpg'], width: widths[widths.length - 1], height }
+}
+
 const manifest = {}
 await buildHero(manifest)
 await buildDrawings(manifest)
@@ -558,6 +665,7 @@ await buildFooter(manifest)
 await buildDeployment(manifest)
 await buildIcons(manifest)
 await buildProducts(manifest)
+await buildBackdrops(manifest)
 await buildShare(manifest)
 await buildLogos(manifest)
 await buildFavicon()
