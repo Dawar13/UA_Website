@@ -44,6 +44,7 @@
   "supplier-hero-01": {
     "dir": "/hero",
     "widths": [
+      960,
       1600,
       1920
     ],
@@ -58,6 +59,7 @@
   "supplier-hero-02": {
     "dir": "/hero",
     "widths": [
+      960,
       1600,
       1920
     ],
@@ -72,6 +74,7 @@
   "supplier-hero-03": {
     "dir": "/hero",
     "widths": [
+      960,
       1600,
       1920
     ],

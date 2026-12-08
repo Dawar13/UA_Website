@@ -1,0 +1,150 @@
+/* 04 / From enquiry to payment (Supplier view). Which layout shows, the
+   spine's row pitch, and the step states. */
+
+/* The pinned stage is an enhancement: with JavaScript, from 768px wide and
+   34rem tall, and without reduced motion. Everywhere else (phones, short
+   screens, reduced motion, no JavaScript) the stacked list stands, every step
+   readable without scroll-jacking. Kept in step with FLOW_PINNED_QUERY. */
+.stage {
+  display: none;
+}
+@media (min-width: 48rem) and (min-height: 34rem) and (prefers-reduced-motion: no-preference) {
+  :global(html[data-js]) .stage {
+    display: block;
+  }
+  :global(html[data-js]) .list {
+    display: none;
+  }
+}
+
+/* The spine's row pitch: all the rows (--rows, set from the data) and the
+   stage's padding fit between the nav and the bottom frame line, at most 44px
+   a row (484px for eleven). --slack is the space left above and below them in
+   the pinned sheet. */
+.flow {
+  --row: clamp(2rem, calc((100svh - var(--nav-h) - var(--margin) - 4rem) / var(--rows)), 2.75rem);
+  --slack: max(0px, (100svh - var(--nav-h) - var(--margin) - var(--rows) * var(--row)) / 2);
+}
+.row {
+  height: var(--row);
+}
+/* The spine's line runs from the first node's centre to the last one's */
+.spineLine {
+  top: calc(var(--row) / 2);
+  height: calc(var(--row) * (var(--rows) - 1));
+}
+
+/* The stage starts higher, into its nav band and slack, so the first step sits
+   the usual heading-to-content distance (40 / 48px) under the heading; the
+   closing line likewise follows the last step at 80 / 96px. Both only where
+   the stage runs. */
+.closing {
+  margin-top: 4rem;
+}
+@media (min-width: 48rem) and (min-height: 34rem) and (prefers-reduced-motion: no-preference) {
+  :global(html[data-js]) .stage {
+    margin-top: calc(2.5rem - var(--nav-h) - var(--slack));
+  }
+  :global(html[data-js]) .closing {
+    margin-top: calc(5rem - var(--margin) - var(--slack));
+  }
+}
+@media (min-width: 64rem) and (min-height: 34rem) and (prefers-reduced-motion: no-preference) {
+  :global(html[data-js]) .stage {
+    margin-top: calc(3rem - var(--nav-h) - var(--slack));
+  }
+  :global(html[data-js]) .closing {
+    margin-top: calc(6rem - var(--margin) - var(--slack));
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Step states, set on the step as data-state: todo, done (passed: ink and a
+   check) and active (blue and a check). Only opacity and the check's
+   stroke-dashoffset animate; colours switch at once. */
+
+.box {
+  fill: var(--white);
+  stroke: var(--line-strong);
+}
+.done,
+.on,
+.blue {
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+.done {
+  fill: var(--ink);
+}
+.on {
+  fill: var(--blue-signal);
+}
+.check {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 1px;
+  stroke-linecap: butt;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 260ms var(--ease-out) 80ms;
+}
+[data-state='done'] .done,
+[data-state='active'] .on,
+[data-state='active'] .blue {
+  opacity: 1;
+}
+[data-state='done'] .check,
+[data-state='active'] .check {
+  stroke-dashoffset: 0;
+}
+
+/* The active step's leader draws out from its name to the 50% line, and its
+   square lands there; leaving, it draws back */
+.leader {
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--t-base) var(--ease-out);
+}
+.leaderEnd {
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+[data-state='active'] .leader {
+  transform: scaleX(1);
+}
+[data-state='active'] .leaderEnd {
+  opacity: 1;
+  transition-delay: 220ms;
+}
+
+/* Spine labels: muted ahead, ink once passed; the active one fades to blue
+   through a copy laid over it */
+.text {
+  color: var(--ink-muted);
+}
+[data-state='done'] .text,
+[data-state='active'] .text {
+  color: var(--ink);
+}
+
+/* Without JavaScript every step is shown done */
+:global(html:not([data-js])) .done {
+  opacity: 1;
+}
+:global(html:not([data-js])) .check {
+  stroke-dashoffset: 0;
+}
+:global(html:not([data-js])) .text {
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .done,
+  .on,
+  .blue,
+  .check,
+  .leader,
+  .leaderEnd {
+    transition: none;
+  }
+}

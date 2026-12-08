@@ -250,6 +250,22 @@ export function positionToRevenue(r: RevenueDef, position: number): number {
   return clampRevenue(r, roundSig(r.min * Math.pow(r.max / r.min, p), 2))
 }
 
+/**
+ * The next round revenue along the slider, for the keyboard. One slider step
+ * often rounds back to the same two-figure value, so an arrow key would never
+ * move; this walks on until the value changes. `delta` in slider steps (±1 for
+ * the arrows, ±100 for Page Up and Page Down).
+ */
+export function nudgeRevenue(r: RevenueDef, value: number, delta: number): number {
+  const dir = Math.sign(delta)
+  if (!dir) return clampRevenue(r, value)
+  for (let p = revenueToPosition(r, value) + delta; p >= 0 && p <= SLIDER_STEPS; p += dir) {
+    const v = positionToRevenue(r, p)
+    if (dir > 0 ? v > value : v < value) return v
+  }
+  return dir > 0 ? r.max : r.min
+}
+
 /** Scale marks for the slider: 1, 2 and 5 of each decade inside the range, plus its ends */
 export function scaleMarks(r: RevenueDef): number[] {
   const marks = new Set<number>([r.min, r.max])

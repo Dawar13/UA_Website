@@ -25,12 +25,12 @@ const A = site.supplier.architecture
 const LAYERS: readonly Layer[] = A.layers
 
 /**
- * Entrance, bottom to top, all in place within about 0.9s: each block fades and
+ * Entrance, bottom to top, all in place within about 0.75s: each block fades and
  * rises, then the connector above it draws from its source, then the next
  * block. Once a connector is drawn its dashes start to travel.
  */
-const STEP = 0.2
-const LINK_AT = 0.12
+const STEP = 0.14
+const LINK_AT = 0.08
 const BLOCK_S = 0.3
 const LINE_S = 0.22
 

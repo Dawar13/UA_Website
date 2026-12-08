@@ -15,6 +15,7 @@ import {
   initialState,
   inrParts,
   isOverridden,
+  nudgeRevenue,
   parseNumber,
   positionToRevenue,
   resolveInputs,
@@ -309,6 +310,15 @@ describe('revenue slider', () => {
       assert.equal(positionToRevenue(r, SLIDER_STEPS), r.max)
       for (const chip of r.chips) assert.equal(positionToRevenue(r, revenueToPosition(r, chip)), chip)
     }
+  })
+
+  test("arrow keys always move to the next round value, and stop at the ends", () => {
+    const r = SUPPLIER.revenue
+    assert.equal(nudgeRevenue(r, 100, 1), 110)
+    assert.equal(nudgeRevenue(r, 100, -1), 99)
+    assert.equal(nudgeRevenue(r, 2000, 1), 2000)
+    assert.equal(nudgeRevenue(r, 5, -1), 5)
+    assert.ok(nudgeRevenue(r, 100, 100) > 150)
   })
 })
 

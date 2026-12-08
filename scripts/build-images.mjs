@@ -92,7 +92,8 @@ async function buildHero(manifest) {
   for (const [name, file] of HERO) {
     const input = path.join(SRC, file)
     const meta = await sharp(input).metadata()
-    const widths = heroWidths(meta.width)
+    // The Supplier posters also come at 960 wide, for phones (a 412px phone at DPR 1.75 needs about 720)
+    const widths = name.startsWith('supplier-') ? [960, ...heroWidths(meta.width)] : heroWidths(meta.width)
     let outHeight = 0
     for (const w of widths) {
       const pipeline = sharp(input).resize({ width: w, kernel: 'lanczos3' })
@@ -105,13 +106,21 @@ async function buildHero(manifest) {
       }
       // Gentle compression with full colour resolution (4:4:4): heavy AVIF
       // compression smears exactly the fine detail an upscale already lacks.
+      // The Supplier view's posters are dense night and spark scenes, shown under the
+      // blue overlay only until the first film plays: at full quality the first was
+      // 210 KB against the OEM poster's 31 KB, so they are compressed harder (66 KB).
+      const light = name.startsWith('supplier-')
       const avif = await pipeline
         .clone()
-        .avif({ quality: 74, effort: 6, chromaSubsampling: '4:4:4' })
+        .avif(light ? { quality: 40, effort: 6, chromaSubsampling: '4:2:0' } : { quality: 74, effort: 6, chromaSubsampling: '4:4:4' })
         .toFile(path.join(dir, `${name}-${w}.avif`))
       await pipeline
         .clone()
-        .jpeg({ quality: 88, mozjpeg: true, progressive: true, chromaSubsampling: '4:4:4' })
+        .jpeg(
+          light
+            ? { quality: 68, mozjpeg: true, progressive: true }
+            : { quality: 88, mozjpeg: true, progressive: true, chromaSubsampling: '4:4:4' },
+        )
         .toFile(path.join(dir, `${name}-${w}.jpg`))
       outHeight = avif.height
     }
