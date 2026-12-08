@@ -3,6 +3,7 @@
 import { m, useMotionValueEvent, useScroll, useTransform } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Chamfer } from '@/components/Chamfer'
+import { GlowLayer } from '@/components/glow/GlowCells'
 import { Picture } from '@/components/Picture'
 import { EASE_OUT, T_BASE } from '@/components/Reveal'
 import { site } from '@/content/site'
@@ -125,6 +126,8 @@ export function FlowStage() {
               imgClassName="block h-full w-full object-cover"
             />
             <div aria-hidden className={`pointer-events-none absolute inset-0 ${css.tint}`} />
+            {/* Orange cells over the gradient, under the text (founder, like the plant diagram's sky) */}
+            <GlowLayer fill="fill-hover-orange" />
             <div className="relative grid px-6 py-6 lg:px-8 lg:py-7 xl:px-10 xl:py-8">
               {STEPS.map((st, i) => {
                 const on = i === active

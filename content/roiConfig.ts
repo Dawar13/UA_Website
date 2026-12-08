@@ -288,7 +288,7 @@ const OEM_AGENTS: readonly AgentDef[] = [
 export const ROI_CONFIG = {
   supplier: {
     reference: 100,
-    revenue: { min: 5, max: 2000, default: 100, chips: [25, 100, 500] },
+    revenue: { min: 5, max: 10000, default: 100, chips: [25, 100, 500] },
     agents: SUPPLIER_AGENTS,
   },
   oem: {

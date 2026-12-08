@@ -203,6 +203,9 @@ function RevenueControl({
   const at = (v: number) => revenueToPosition(r, v) / SLIDER_STEPS
   const phoneLabel = (v: number) =>
     v === r.min || v === r.max || (Number.isInteger(Math.log10(v)) && at(v) > 0.15 && at(v) < 0.85)
+  // The last label is set flush right, so a mark within a tenth of the end loses its
+  // label rather than running into it (5,000 before 10,000 in the Supplier range)
+  const nearEnd = (v: number) => v !== r.max && at(v) > 0.9
 
   return (
     <div className={`${styles.revenue} bg-white`}>
@@ -242,15 +245,16 @@ function RevenueControl({
 
       <div className={styles.revenueSlider}>
         <div className="relative">
-          {/* The drawn scale: inset by half the thumb so marks sit under its centre */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-[6px] inset-y-0">
-            <div className="absolute inset-x-0 top-1/2 h-px bg-line-strong" />
+          {/* The drawn scale: a 6px bar (founder: the 1px track was "way too thin"), inset by
+              half the thumb so marks sit under its centre */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-[8px] inset-y-0">
+            <div className="absolute inset-x-0 top-[calc(50%-3px)] h-1.5 bg-line" />
             <div
-              className="absolute inset-x-0 top-1/2 h-px origin-left bg-blue-signal"
+              className="absolute inset-x-0 top-[calc(50%-3px)] h-1.5 origin-left bg-blue-signal"
               style={{ transform: `scaleX(${pos / SLIDER_STEPS})` }}
             />
             {marks.map((m) => (
-              <div key={m} className="absolute top-[calc(50%+5px)] h-1.5 w-px bg-line-strong" style={{ left: `${at(m) * 100}%` }} />
+              <div key={m} className="absolute top-[calc(50%+6px)] h-1.5 w-px bg-line-strong" style={{ left: `${at(m) * 100}%` }} />
             ))}
           </div>
           <input
@@ -266,13 +270,13 @@ function RevenueControl({
             className={styles.range}
           />
         </div>
-        <div aria-hidden className="relative mx-[6px] mt-1 h-3 t-micro text-ink-muted">
+        <div aria-hidden className="relative mx-[8px] mt-1 h-3 t-micro text-ink-muted">
           {marks.map((m, i) => {
             const edge = i === 0 ? 'translate-x-0' : i === marks.length - 1 ? '-translate-x-full' : '-translate-x-1/2'
             return (
               <span
                 key={m}
-                className={`absolute top-0 whitespace-nowrap ${edge} ${phoneLabel(m) ? '' : 'max-md:hidden lg:max-xl:hidden'}`}
+                className={`absolute top-0 whitespace-nowrap ${edge} ${nearEnd(m) ? 'hidden' : phoneLabel(m) ? '' : 'max-md:hidden lg:max-xl:hidden'}`}
                 style={{ left: `${at(m) * 100}%` }}
               >
                 {formatCrore(m)}

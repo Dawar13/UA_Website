@@ -242,21 +242,24 @@ function Block({ layer, offset, open }: { layer: Layer; offset: number; open: Op
           transition={{ duration: BLOCK_S, ease: EASE_OUT, delay: (delay ?? 0) + 0.08 }}
         >
           {/* the box's leader, from its block's edge (the cameras' runs from their item) */}
-          {box ? <Leader className="absolute top-1/2 left-0 w-[var(--hw-gap)] -translate-y-1/2" /> : null}
-          <div
-            data-surface="light"
-            className="flex w-[var(--hw-w)] items-center justify-center gap-3 border border-blue-deep/60 bg-white px-3 py-1.5"
-          >
-            {hardware.map((img) => (
-              <Picture
-                key={img}
-                image={img}
-                alt=""
-                sizes="(min-width: 1024px) 80px, 1px"
-                className="block shrink-0"
-                imgClassName={`block w-auto ${box ? 'h-20' : 'h-12'}`}
-              />
-            ))}
+          {box ? <Leader end={false} className="absolute top-1/2 left-0 w-[var(--hw-gap)] -translate-y-1/2" /> : null}
+          {/* No plate (founder): the renders stand on the sky, centred in their column so the
+              cameras' wire runs up its axis; the leader carries on to the render's edge */}
+          <div className="flex w-[var(--hw-w)] items-center">
+            <Leader start={false} className="min-w-0 flex-1" />
+            <div className="flex shrink-0 items-center gap-3 py-1.5">
+              {hardware.map((img) => (
+                <Picture
+                  key={img}
+                  image={img}
+                  alt=""
+                  sizes="(min-width: 1024px) 80px, 1px"
+                  className="block shrink-0"
+                  imgClassName={`block w-auto ${box ? 'h-20' : 'h-12'}`}
+                />
+              ))}
+            </div>
+            <span className="flex-1" />
           </div>
         </m.div>
       ) : null}
@@ -275,13 +278,13 @@ function CameraLeader({ images }: { images: readonly ImageKey[] }) {
     <>
       <span className="flex items-center lg:hidden">
         <Leader className="w-4" />
-        <span className="flex items-center gap-2 border border-blue-deep/60 bg-white px-2 py-1">
+        <span className="flex items-center gap-2 py-1">
           {images.map((img) => (
             <Picture key={img} image={img} alt="" sizes="48px" className="block shrink-0" imgClassName="block h-9 w-auto" />
           ))}
         </span>
       </span>
-      <Leader className="hidden min-w-4 flex-1 lg:block lg:-mr-[calc(1rem+var(--hw-gap))]" />
+      <Leader end={false} className="hidden min-w-4 flex-1 lg:block lg:-mr-[calc(1rem+var(--hw-gap))]" />
     </>
   )
 }
@@ -293,13 +296,13 @@ function CameraLeader({ images }: { images: readonly ImageKey[] }) {
  * real pixels from 1024 to 1920px, at least 5.7:1 on average and 3.4:1 over
  * the worst 6px of any leader (graphics need 3:1).
  */
-function Leader({ className = '' }: { className?: string }) {
+function Leader({ className = '', start = true, end = true }: { className?: string; start?: boolean; end?: boolean }) {
   const placed = /\babsolute\b/.test(className) ? '' : 'relative'
   return (
     <span aria-hidden className={`${placed} h-[5px] shrink-0 ${className}`}>
       <span className="absolute inset-x-0 top-[2px] h-px bg-blue-night" />
-      <span className="absolute top-0 left-0 size-[5px] bg-blue-night" />
-      <span className="absolute top-0 right-0 size-[5px] bg-blue-night" />
+      {start ? <span className="absolute top-0 left-0 size-[5px] bg-blue-night" /> : null}
+      {end ? <span className="absolute top-0 right-0 size-[5px] bg-blue-night" /> : null}
     </span>
   )
 }

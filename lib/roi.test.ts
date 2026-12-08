@@ -316,7 +316,7 @@ describe('revenue slider', () => {
     const r = SUPPLIER.revenue
     assert.equal(nudgeRevenue(r, 100, 1), 110)
     assert.equal(nudgeRevenue(r, 100, -1), 99)
-    assert.equal(nudgeRevenue(r, 2000, 1), 2000)
+    assert.equal(nudgeRevenue(r, r.max, 1), r.max)
     assert.equal(nudgeRevenue(r, 5, -1), 5)
     assert.ok(nudgeRevenue(r, 100, 100) > 150)
   })

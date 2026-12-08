@@ -66,7 +66,8 @@ export const SvgGlowCells = memo(function SvgGlowCells({ x, y, w, h, chamfer = 0
  * it, takes no cells from the parent.
  *
  * `fill` is the cells' fill utility: --blue-signal everywhere, except the
- * Supplier plant diagram's sky, whose cells are --hover-orange (founder).
+ * Supplier view's plant diagram sky and timeline card, whose cells are
+ * --hover-orange (founder).
  */
 export function GlowLayer({ className = '', fill = 'fill-blue-signal' }: { className?: string; fill?: 'fill-blue-signal' | 'fill-hover-orange' }) {
   const enabled = useGlowEnabled()
