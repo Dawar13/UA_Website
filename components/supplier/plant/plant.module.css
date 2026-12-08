@@ -1,0 +1,27 @@
+/* 02 / The plant we help you build (components/supplier/PlantArchitecture.tsx) */
+
+/* Our blocks, Utopian Edge and Utopian AI: --blue-signal to a lighter tint of
+   it (founder's request; the one gradient besides the hero and footer overlays).
+   The light end is 18% white, where white text still measures 4.8:1. */
+.ours {
+  background: linear-gradient(90deg, var(--blue-signal) 0%, color-mix(in srgb, var(--blue-signal) 82%, var(--white)) 100%);
+}
+
+/* Connectors: dashed, and once drawn in, the dashes travel the way the data
+   moves (each line is drawn from its source to its target). 8px a second. */
+.dash {
+  stroke-dasharray: 4 4;
+}
+.live .dash {
+  animation: march 3s linear infinite;
+}
+@keyframes march {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live .dash {
+    animation: none;
+  }
+}

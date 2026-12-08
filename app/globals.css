@@ -85,6 +85,12 @@
    nothing shifts, and display:none keeps the unused one out of the a11y tree. */
 @custom-variant js (&:where(html[data-js] *));
 
+/* The OEM / Supplier view (founder, supplier round; lib/view.ts). `data-view`
+   on <html> is set before first paint; anything marked data-only shows in its
+   own view only, so both are server-rendered and the right one paints first.
+   `supplier:` styles an element in the Supplier view. */
+@custom-variant supplier (&:where(html[data-view='supplier'] *));
+
 /* Tailwind theme: only the project tokens exist. Default colours, radii and
    shadows are removed so nothing off-system can be used by accident. */
 @theme {
@@ -329,6 +335,21 @@
    are untouched. One attribute on <html>, not a delayed animation on every
    element: cancelling several hundred pending animations at hydration fired an
    animationcancel event for each of them. */
+/* The view switch (components/view/ViewProvider.tsx): the page below the nav
+   fades out over --t-fast, the view changes, then it fades back in over
+   --t-base. Only opacity, so nothing moves. */
+html:not([data-view='supplier']) [data-only='supplier'],
+html[data-view='supplier'] [data-only='oem'] {
+  display: none !important;
+}
+[data-view-panel] {
+  transition: opacity var(--t-base) var(--ease-out);
+}
+html[data-view-swap] [data-view-panel] {
+  opacity: 0;
+  transition-duration: var(--t-fast);
+}
+
 html[data-reveal-failsafe] [data-reveal] {
   opacity: 1 !important;
   transform: none !important;
@@ -392,8 +413,8 @@ html[data-reveal-failsafe] [data-reveal] {
      transparent over the hero (solid, it is data-tone='light' and takes the
      blue). `auto` keeps the native I-beam over glyphs only. Each selector
      outranks the tone rules above, for the scope and any scope inside it. */
-  #hero,
-  #hero :is([data-tone], [data-surface]),
+  [data-hero],
+  [data-hero] :is([data-tone], [data-surface]),
   footer[data-tone],
   footer[data-tone] :is([data-tone], [data-surface]),
   header[data-tone='dark'],

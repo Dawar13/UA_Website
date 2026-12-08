@@ -24,13 +24,21 @@ const OVERLAY = `linear-gradient(to bottom,
   rgba(${NIGHT}, 0.18) 55%,
   rgba(${NIGHT}, 0.62) 100%)`
 
+type HeroContent = typeof site.hero | typeof site.supplier.hero
+
 /**
  * 01 Hero: the founder's three films, full bleed, dissolving one into the next
  * over the first clip's poster; the legibility overlay; the cursor grid (fine
  * pointers only); and the nameplate.
+ *
+ * The Supplier view (founder, supplier round) is the same hero with its own
+ * films and nameplate copy. Its poster is lazy, so the OEM view never fetches
+ * it; when the Supplier view is chosen before paint, the head script preloads
+ * it at high priority instead (lib/view.ts).
  */
-export function Hero() {
-  const { hero } = site
+export function Hero({ content = site.hero, id = 'hero' }: { content?: HeroContent; id?: string }) {
+  const hero = content
+  const supplier = id !== 'hero'
   const [first] = hero.videos
   // The first clip's exact first frame: the LCP image, painted before any video loads
   const poster = (
@@ -38,7 +46,7 @@ export function Hero() {
       image={first.poster}
       alt={first.alt}
       sizes="100vw"
-      priority
+      priority={!supplier}
       draggable={false}
       className="absolute inset-0 block h-full w-full"
       imgClassName="h-full w-full object-cover select-none"
@@ -48,8 +56,9 @@ export function Hero() {
 
   return (
     <section
-      id="hero"
-      aria-labelledby="hero-name"
+      id={id}
+      aria-labelledby={`${id}-name`}
+      data-hero
       data-tone="dark"
       className="relative h-[100svh] min-h-[600px] overflow-hidden bg-blue-night text-on-dark"
     >
@@ -58,7 +67,7 @@ export function Hero() {
       <CursorGrid />
       {/* Phones: frame line to frame line, one content inset above the bottom. From 768px:
           bottom-left on the content edge, 48px above the sheet border's bottom line. */}
-      <Nameplate className="absolute bottom-[var(--content-x)] left-[var(--margin)] right-[var(--margin)] md:left-[var(--content-x)] md:right-auto md:bottom-[calc(var(--margin)+48px)]" />
+      <Nameplate content={hero} id={`${id}-name`} className="absolute bottom-[var(--content-x)] left-[var(--margin)] right-[var(--margin)] md:left-[var(--content-x)] md:right-auto md:bottom-[calc(var(--margin)+48px)]" />
     </section>
   )
 }

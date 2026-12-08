@@ -1,8 +1,10 @@
 import { Button } from '@/components/Button'
 import { RevealGroup, RevealItem } from '@/components/Reveal'
+import type { View } from '@/lib/view'
 import { SheetSection } from '@/components/SheetSection'
 import { site } from '@/content/site'
 import { IntegrationSchematic } from './IntegrationSchematic'
+import { OEM_SCHEMATIC } from './schematic/data'
 
 // Class names are written out in full (Tailwind only finds literal ones). The
 // wide layout, from 1440px, is the `min-[90rem]:` variant throughout.
@@ -55,17 +57,29 @@ const TEXT_STAGGER = 0.03
  * only the bottom padding is reduced (96, 72 and 56px), so the sheet fits one
  * 1440 by 900 screen. Wherever a quarter construction line would cross text,
  * that text sits on a white ground and the line stops at its edge.
+ *
+ * The Supplier view (founder, supplier round) draws the same section from its
+ * own groups (site.supplier.integrations: sheet 06, five groups), with its own
+ * third point and no link (the detail page is about the OEM set); from 1024
+ * to 1439px the empty last quarter carries the points' rule, closing the row.
+ * Its ids are prefixed, so both views can share the page.
  */
-export function IntegrationsSection() {
+export function IntegrationsSection({ view = 'oem' }: { view?: View }) {
   const s = site.integrations
+  const supplier = view === 'supplier'
+  const v = site.supplier.integrations
+  const id = supplier ? v.id : s.id
+  const headingId = `${id}-heading`
+  const points = supplier ? [s.points[0], s.points[1], { ...s.points[2], ...v.startPoint }] : s.points
+  const source = supplier ? { groups: v.groups, logos: v.logos, sheet: v.label.index ?? '' } : OEM_SCHEMATIC
   return (
-    <SheetSection id={s.id} labelledBy="integrations-heading" label={s.label} padded={false}>
+    <SheetSection id={id} labelledBy={headingId} label={supplier ? v.label : s.label} padded={false}>
       {/* items-start: the wide text column's white ground ends with its text, not with the schematic */}
       <div className="sheet-grid items-start pb-14 pt-(--section-pad-top) md:pb-18 lg:pb-24">
         {/* Quick, like the schematic beside it: six items 30ms apart, all in place within about 0.55s */}
         <RevealGroup stagger={TEXT_STAGGER} className="col-span-full sheet-grid min-[90rem]:col-span-4 min-[90rem]:block min-[90rem]:bg-white">
           <RevealItem className="col-span-full bg-white md:col-span-4 lg:col-span-6">
-            <h2 id="integrations-heading" className="t-heading text-balance">
+            <h2 id={headingId} className="t-heading text-balance">
               {s.heading}
             </h2>
           </RevealItem>
@@ -78,7 +92,7 @@ export function IntegrationsSection() {
 
           <div className="col-span-full mt-8 md:mt-10 lg:grid lg:grid-cols-4 min-[90rem]:mt-8 min-[90rem]:block">
             <ol className="bg-white lg:col-span-3 lg:grid lg:grid-cols-3 lg:bg-transparent min-[90rem]:block">
-              {s.points.map((p, i) => (
+              {points.map((p, i) => (
                 <RevealItem as="li" key={p.number} className={`${POINT_CELL} ${i > 0 ? POINT_CELL_AFTER_FIRST : ''}`}>
                   <div className={POINT_HEAD}>
                     <p aria-hidden className={POINT_NUMERAL}>
@@ -95,9 +109,13 @@ export function IntegrationsSection() {
                 1439px it closes the row of points in the last quarter, its label centred on
                 the numerals' line (pt 5px + half of 44px = the numerals' 20px + half of 14px,
                 under the same 1px rule). */}
-            <RevealItem className="mt-6 lg:mt-0 lg:border-t lg:border-line lg:pl-6 lg:pt-[5px] min-[90rem]:mt-6 min-[90rem]:border-t-0 min-[90rem]:pl-0 min-[90rem]:pt-0">
-              <Button href={s.link.href} label={s.link.label} variant="primary" className="whitespace-nowrap" />
-            </RevealItem>
+            {supplier ? (
+              <div aria-hidden className="hidden border-t border-line lg:block min-[90rem]:hidden" />
+            ) : (
+              <RevealItem className="mt-6 lg:mt-0 lg:border-t lg:border-line lg:pl-6 lg:pt-[5px] min-[90rem]:mt-6 min-[90rem]:border-t-0 min-[90rem]:pl-0 min-[90rem]:pt-0">
+                <Button href={s.link.href} label={s.link.label} variant="primary" className="whitespace-nowrap" />
+              </RevealItem>
+            )}
           </div>
         </RevealGroup>
 
@@ -105,7 +123,7 @@ export function IntegrationsSection() {
         <div
           className={`col-span-full mt-8 md:mt-10 lg:mt-12 min-[90rem]:col-span-8 min-[90rem]:col-start-5 min-[90rem]:row-start-1 ${SCHEMATIC_AT_CAP_LINE}`}
         >
-          <IntegrationSchematic />
+          <IntegrationSchematic source={source} />
         </div>
       </div>
     </SheetSection>

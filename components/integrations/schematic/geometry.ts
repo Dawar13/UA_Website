@@ -169,6 +169,10 @@ export type BlockG = {
   termX: number
   /** the group title's size */
   headFs: number
+  /** the group title in capitals, one entry per line (stacked arrangements wrap a long one) */
+  headLines: string[]
+  /** the header's height, its strong hairline included: S.head, plus S.line per extra title line */
+  headH: number
   rows: RowG[]
   /** rail pixel column */
   rail: number
@@ -199,8 +203,8 @@ const systemW = (s: SchematicSystem, max: number) =>
  */
 const logoRight = (x1: number, facing: 'start' | 'end') => (facing === 'end' ? x1 - S.term - S.endGap : x1)
 
-export const blockHeight = (systems: readonly SchematicSystem[], max: number) =>
-  S.head + systems.reduce((h, s) => h + rowH(systemLines(s, max).length), 0)
+export const blockHeight = (systems: readonly SchematicSystem[], max: number, headLines = 1) =>
+  S.head + (headLines - 1) * S.line + systems.reduce((h, s) => h + rowH(systemLines(s, max).length), 0)
 
 function block(
   group: SchematicGroup,
@@ -210,8 +214,11 @@ function block(
   facing: 'start' | 'end',
   max: number,
   headFs: number,
+  headMax = Infinity,
 ): BlockG {
-  let y = top + S.head
+  const headLines = wrapName(group.name.toUpperCase(), headMax)
+  const headH = S.head + (headLines.length - 1) * S.line
+  let y = top + headH
   const rows = group.systems.map((s) => {
     const lines = systemLines(s, max)
     const h = rowH(lines.length)
@@ -222,7 +229,7 @@ function block(
     y += h
     return r
   })
-  const railTop = rows[0]?.c ?? top + S.head + ROW_C
+  const railTop = rows[0]?.c ?? top + headH + ROW_C
   const railBottom = rows[rows.length - 1]?.c ?? railTop
   return {
     group,
@@ -235,6 +242,8 @@ function block(
     textX: facing === 'end' ? x0 : x0 + S.textX,
     termX: facing === 'end' ? x1 - S.term : x0,
     headFs,
+    headLines,
+    headH,
     rows,
     rail: facing === 'end' ? x1 + S.wire : x0 - 1 - S.wire,
     railTop,
@@ -411,6 +420,14 @@ export const STACK = {
   maxChars: { 1: 25, 2: 28 },
   /** Group titles: 13px on phones (see T.groupPhone) */
   groupFs: { 1: T.groupPhone, 2: T.group },
+  /**
+   * Group titles longer than this wrap (founder, supplier round: DRAWING AND
+   * DOCUMENT FORMATS is wider than either column), by character count like the
+   * names: what fits the narrowest column after the 80px indent, 24 on both.
+   * The OEM titles all fit. The wide drawing never wraps them: its columns
+   * widen to the longest title instead.
+   */
+  headChars: { 1: 24, 2: 24 },
   engineH: 80,
   bus: 12, // bus pixel column, from the column's left edge
   trunk: 28, // bus to the group rail: room for an arrowhead each way
@@ -453,7 +470,7 @@ export function layoutStacked(data: LayoutData, width: number, cols: 1 | 2): Sta
     let y = STACK.engineH + STACK.first
     let last = y
     for (const g of groups) {
-      const b = block(g, y, x0, x1, 'start', max, headFs)
+      const b = block(g, y, x0, x1, 'start', max, headFs, STACK.headChars[cols])
       blocks.push(b)
       last = b.mid
       y = b.bottom + S.gap

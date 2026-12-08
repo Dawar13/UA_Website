@@ -1,0 +1,140 @@
+'use client'
+
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+
+/** Which item's tooltip is open, as `layer:item`; one at a time across the drawing */
+export type OpenTip = string | null
+export const TipContext = createContext<{ open: OpenTip; setOpen: Dispatch<SetStateAction<OpenTip>> } | null>(null)
+
+/** Space kept between a tooltip and the viewport's edges, and under the nav */
+const EDGE = 16
+const NAV = 72
+
+type Props = {
+  /** `layer:item`, unique in the drawing */
+  tipKey: string
+  name: string
+  tip?: string
+  /** On one of our (blue) blocks */
+  dark: boolean
+  /** Set beside the item (the line camera's picture) */
+  after?: ReactNode
+}
+
+const CHIP = 't-small inline-flex min-h-11 items-center gap-2 border px-3 md:min-h-10'
+const LIGHT = 'border-line-strong bg-white text-ink'
+const DARK = 'border-on-dark-muted text-on-dark'
+
+/**
+ * One item on a layer. With a `tip`, a button that shows its one line in a
+ * tooltip: on hover with a mouse, on keyboard focus, and on tap (a second tap,
+ * a tap elsewhere or Escape closes it). Only one is open at a time. The panel
+ * is kept clear of the viewport's edges and flips below the item when there is
+ * no room above it.
+ */
+export function ItemChip({ tipKey, name, tip, dark, after }: Props) {
+  const ctx = useContext(TipContext)
+  const tipId = `${useId()}-tip`
+  const wrap = useRef<HTMLLIElement>(null)
+  const panel = useRef<HTMLSpanElement>(null)
+  const pointer = useRef<string | null>(null)
+  const isOpen = ctx?.open === tipKey
+
+  const open = () => ctx?.setOpen(tipKey)
+  const close = () => ctx?.setOpen((cur) => (cur === tipKey ? null : cur))
+
+  // Place the panel: shift it sideways to stay inside the viewport, and below
+  // the item if it would run under the nav. Written to the DOM, no render.
+  useLayoutEffect(() => {
+    const el = panel.current
+    const anchor = wrap.current
+    if (!isOpen || !el || !anchor) return
+    const a = anchor.getBoundingClientRect()
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    const vw = document.documentElement.clientWidth
+    let dx = 0
+    if (a.left + w > vw - EDGE) dx = vw - EDGE - (a.left + w)
+    if (a.left + dx < EDGE) dx = EDGE - a.left
+    el.style.setProperty('--dx', `${Math.round(dx)}px`)
+    el.toggleAttribute('data-below', a.top - h < NAV)
+  }, [isOpen])
+
+  // While open: Escape, or a press anywhere else, closes it
+  useEffect(() => {
+    if (!isOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') ctx?.setOpen((cur) => (cur === tipKey ? null : cur))
+    }
+    const onDown = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) ctx?.setOpen((cur) => (cur === tipKey ? null : cur))
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown)
+    }
+  }, [isOpen, ctx, tipKey])
+
+  if (!tip) {
+    return (
+      <li className="flex items-center gap-3">
+        <span className={`${CHIP} ${dark ? DARK : LIGHT}`}>{name}</span>
+        {after}
+      </li>
+    )
+  }
+
+  return (
+    <li
+      ref={wrap}
+      className="relative flex items-center gap-3"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && open()}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && close()}
+    >
+      <button
+        type="button"
+        aria-describedby={tipId}
+        data-open={isOpen ? '' : undefined}
+        className={`${CHIP} ${dark ? DARK : LIGHT} transition-colors duration-[var(--t-fast)] ${
+          dark ? 'data-[open]:bg-white data-[open]:text-blue-signal' : 'data-[open]:bg-ink data-[open]:text-white'
+        }`}
+        onPointerDown={(e) => {
+          pointer.current = e.pointerType
+        }}
+        // Keyboard focus opens it; a press is handled by the click
+        onFocus={() => pointer.current === null && open()}
+        onBlur={(e) => {
+          pointer.current = null
+          if (!wrap.current?.contains(e.relatedTarget as Node | null)) close()
+        }}
+        onClick={(e) => {
+          const kind = e.detail === 0 ? 'keyboard' : (pointer.current ?? 'mouse')
+          pointer.current = null
+          if (kind === 'mouse') open()
+          else ctx?.setOpen((cur) => (cur === tipKey ? null : tipKey))
+        }}
+      >
+        <span>{name}</span>
+        {/* a plus mark, the sheet's own sign: there is more; a minus while open */}
+        <svg aria-hidden width="9" height="9" viewBox="0 0 9 9" className="shrink-0">
+          <path d={isOpen ? 'M0 4.5h9' : 'M4.5 0v9M0 4.5h9'} stroke="currentColor" strokeWidth="1" shapeRendering="crispEdges" />
+        </svg>
+      </button>
+      {after}
+      {/* The bridge (pb-2 / pt-2) keeps the pointer inside while it moves onto the panel */}
+      <span
+        ref={panel}
+        id={tipId}
+        role="tooltip"
+        hidden={!isOpen}
+        data-tone="light"
+        className="absolute bottom-full left-0 z-30 w-max max-w-[min(20rem,calc(100vw-2rem))] pb-2 data-[below]:top-full data-[below]:bottom-auto data-[below]:pt-2 data-[below]:pb-0"
+        style={{ translate: 'var(--dx, 0px) 0' }}
+      >
+        <span className="t-small block border border-line-strong bg-white px-3 py-2 text-ink">{tip}</span>
+      </span>
+    </li>
+  )
+}

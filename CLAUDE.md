@@ -54,6 +54,13 @@ This is version 1. One home page of ten sections, plus one detail page (`/integr
 **Founder changes, logo round** (same rule):
 - The Integrations schematic shows each system's logo, small and legible, after its name, overriding "no vendor logos anywhere" (sections 6.8 and 8). Formats have none.
 
+**Founder changes, supplier round** (same rule; sections 6.13 to 6.16):
+- The home page has two views, chosen by a rectangular segmented toggle at the top-right of the hero: `I'm an OEM` (the default, the page as it was) and `I'm a Supplier / Manufacturer` (`I'm a Supplier` on phones). The choice is in the URL (`?for=supplier`; none for OEM), remembered in localStorage (the URL wins), and swaps everything below the nav with a short fade. The footer is the same in both (section 6.13).
+- The Supplier view is its own page of sections: the same hero with three new films and its own nameplate, a What we do statement with a four-cell ROI strip, a layered plant architecture diagram with the founder's product renders, the two products side by side, a scroll-driven enquiry-to-payment timeline, the ROI calculator and the Integrations section with supplier groups (section 6.14).
+- A `Products` menu leads the nav: Utopian AI (software) and Utopian Edge (hardware), each opening its section in the view on screen; on phones it heads the menu panel (section 6.0).
+- An ROI calculator, `07 / ROI CALCULATOR` in the OEM view (before Integrations, so Integrations, Platform and the footer are now 08, 09 and 10) and `05` in the Supplier view, with the agents, inputs, defaults and formulas in one config file, `content/roiConfig.ts`, which the founder edits directly (section 6.15). It is the only content change to the OEM page.
+- One more gradient is permitted at the founder's request: the blue fill of Utopian's own blocks in the plant architecture diagram (section 6.14). Nothing else.
+
 ### The three things a visitor must leave with
 
 1. **What we do.** Stated in one sentence, then shown step by step.
@@ -84,7 +91,7 @@ These apply to every file in the project.
 
 **Design**
 - Border radius is 0 everywhere. The only corner treatment is the chamfer (section 5.4).
-- No drop shadows, no glass or blur panels, no decorative gradients. The permitted gradients are the hero legibility overlay and, at the founder's request, the footer's legibility overlay over its full-bleed photograph (section 6.10). Nothing else.
+- No drop shadows, no glass or blur panels, no decorative gradients. The permitted gradients are the hero legibility overlay and, at the founder's request, the footer's legibility overlay over its full-bleed photograph (section 6.10) and the blue fill of Utopian's own blocks in the Supplier view's plant architecture diagram (section 6.14). Nothing else.
 - All lines are 1px hairlines.
 - No UI component libraries, no icon packs. Icons are simple inline SVG drawn on the same grid.
 - No stock "AI" imagery: no sparkles, glowing brains, robot hands or particle meshes.
@@ -197,11 +204,12 @@ public/                  generated: hero/ (film posters), drawings/ (incl. bluep
 | 5 | `engine` | deep blue | Pinned scroll story of the Drawing Intelligence Engine (label 04) |
 | 6 | `vision` | white | Machine vision for quality assurance (label 05) |
 | 7 | `deployment` | white | Three squares: on-premise, inference cloud, WhatsApp (label 06) |
-| 8 | `integrations` | white | The systems the engine works with, as a schematic generated from one data array (label 07) |
-| 9 | `platform` | white | Horizontal infographic summarising the product (label 08) |
-| 10 | `contact` (footer) | night blue | Closing statement, contact, wordmark (label 09) |
+| 7a | `roi` | white | ROI calculator, the OEM agent set (label 07; supplier round, section 6.15) |
+| 8 | `integrations` | white | The systems the engine works with, as a schematic generated from one data array (label 08) |
+| 9 | `platform` | white | Horizontal infographic summarising the product (label 09) |
+| 10 | `contact` (footer) | night blue | Closing statement, contact, wordmark (label 10; 07 in the Supplier view) |
 
-A second page, `/integrations` (`app/integrations/page.tsx`), is the detail behind label 07: the same nav, frame and footer, with the schematic at full width and six short sections (section 6.11).
+A second page, `/integrations` (`app/integrations/page.tsx`), is the detail behind label 08: the same nav, frame and footer, with the schematic at full width and six short sections (section 6.11).
 
 The cursor grid effect exists in the hero and the footer only. The other pointer effect is the glowing cells on every blue surface (section 7).
 
@@ -270,7 +278,7 @@ Body text column never exceeds 60 characters per line.
 
 **Construction lines.** Inside white sections, faint vertical hairlines (`--line`) at the quarter positions of the content width, running the full height of the section. From 768px up only; on phones they would cut through every paragraph (the plus marks stay). Where a line would cross a block of body text, that block carries a white background so the line stops at its edge and resumes below. Each section is separated from the next by a full-width horizontal hairline. Where a section rule meets a quarter line, draw a small plus mark (9px, 1px strokes).
 
-**Section label.** Every section after the hero opens with a mono label in the top-left of the content area, for example `01 / WHAT WE DO`, sitting on the section rule. From tablet up, the sheet number (`SHEET 01 / 09`) is set at the right end of the same line, like a title block.
+**Section label.** Every section after the hero opens with a mono label in the top-left of the content area, for example `01 / WHAT WE DO`, sitting on the section rule. From tablet up, the sheet number (`SHEET 01 / 10`; `SHEET 01 / 07` in the Supplier view, from `of` on the label) is set at the right end of the same line, like a title block.
 
 ### 5.4 The chamfer
 
@@ -547,7 +555,7 @@ Added by the founder in the fourth round (brief: `INTEGRATIONS_SECTION.md`). Wha
 The systems themselves are listed in the data and on the page (section 6.11). `holds` and `gains` feed the detail page. Direction words (`reads`, `writes`, `reads and writes`) are in `site.integrations.directions`. System names are set in IBM Plex Mono. Founder, logo round: in the schematic each system that has one is followed by its vendor's logo (`integrationLogos` in `content/site.ts`, keyed by the system's name; the formats in group A have none). Each name is a claim that it works today (section 12).
 
 **Section (`components/integrations/IntegrationsSection.tsx`)**
-- White. Label: `07 / INTEGRATIONS`. The heading keeps the shared distance below its label (`--section-pad-top`); only the bottom padding is reduced, to 96, 72 and 56px (the brief asked for both; the label rhythm is the founder's earlier rule).
+- White. Label: `08 / INTEGRATIONS` (07 before the ROI calculator was added, supplier round). The heading keeps the shared distance below its label (`--section-pad-top`); only the bottom padding is reduced, to 96, 72 and 56px (the brief asked for both; the label rhythm is the founder's earlier rule).
 - Copy (`site.integrations`, simpler English from the founder's copy round): heading `Works with the systems you already run.`; sub-line `Nothing to replace and nothing to move. We read from your PLM, ERP and folders, and write the results back.`; three points, `01 No new screens`, `02 Better data in your systems`, `03 Start in days` (mono numeral, title in body weight 500, one line of Small text; the numerals are `aria-hidden` because the list numbers them); `Read how it works`, the primary blue button (founder, after review), to `/integrations`.
 - Layouts:
   - From 1440px: text in columns 1 to 4, the schematic in 5 to 12 with its top on the heading's cap line. At 1440x900 the content ends about 826px below the section rule, just inside the 828px under the nav; since the text grew (founder), the title block and closing line sit under the bottom frame line (780px below the rule) until the page scrolls about 44px more. At 1468x708 it takes about 190px of scroll to reach the closing line.
@@ -558,7 +566,7 @@ The systems themselves are listed in the data and on the page (section 6.11). `h
 
 **Schematic (`components/integrations/IntegrationSchematic.tsx`, `components/integrations/schematic/`)**
 - A server component rendering three arrangements, swapped by CSS with `HydrateWhen` (only the visible one is hydrated): wide from 1024px, two columns from 768 to 1023px, one column on phones. `geometry.ts` holds the pure layout functions (`layoutWide(data, W)`, `layoutStacked(data, W, cols)`), `data.ts` fills the title block and accessible names from the copy, `parts.tsx` the shared shell, timeline, group block, title block and travelling dash, `schematic.module.css` the hover and focus colours.
-- Parts, as the brief: the engine block (`--blue-deep`, white mono capitals, `--chamfer-m`); group blocks (tag letter in an outlined square, group name in the label style on a `--line-strong` hairline, then 24px rows on `--line` hairlines). Type (founder, after review: "bigger", titles "a bit bolder"), the `T` scale in `geometry.ts`: system names 14px Plex Mono 400; group titles 14px Plex Mono 600 in capitals at 0.08em (13px on phones, where "TRADE AND CLASSIFICATION" at 14px is wider than the column); the engine title and port letters 14px 600; the dimension label and title block 13px 500. Baselines come from Plex Mono's cap height (`capBase()`), so capitals sit centred in their rows and tag squares. The engine title (`UTOPIAN AUTONOMY INTELLIGENCE ENGINE`) wraps by words to the block's inner width: UTOPIAN / AUTONOMY / INTELLIGENCE / ENGINE in the slim wide block, two lines in the stacked bands; a 5px terminal at each row's end facing the engine; a rail joining a group's terminals; one orthogonal trunk to the engine port; filled direction marks; the dimension line `YOUR SYSTEMS STAY IN PLACE` with arrowheads and extension ticks; the title block `INTEGRATION SCHEMATIC` / `SYSTEMS AND FORMATS: 31` / `SHEET 07` (count and sheet from the data). The whole drawing sits on a white ground, so the construction lines stop at its edge.
+- Parts, as the brief: the engine block (`--blue-deep`, white mono capitals, `--chamfer-m`); group blocks (tag letter in an outlined square, group name in the label style on a `--line-strong` hairline, then 24px rows on `--line` hairlines). Type (founder, after review: "bigger", titles "a bit bolder"), the `T` scale in `geometry.ts`: system names 14px Plex Mono 400; group titles 14px Plex Mono 600 in capitals at 0.08em (13px on phones, where "TRADE AND CLASSIFICATION" at 14px is wider than the column); the engine title and port letters 14px 600; the dimension label and title block 13px 500. Baselines come from Plex Mono's cap height (`capBase()`), so capitals sit centred in their rows and tag squares. The engine title (`UTOPIAN AUTONOMY INTELLIGENCE ENGINE`) wraps by words to the block's inner width: UTOPIAN / AUTONOMY / INTELLIGENCE / ENGINE in the slim wide block, two lines in the stacked bands; a 5px terminal at each row's end facing the engine; a rail joining a group's terminals; one orthogonal trunk to the engine port; filled direction marks; the dimension line `YOUR SYSTEMS STAY IN PLACE` with arrowheads and extension ticks; the title block `INTEGRATION SCHEMATIC` / `SYSTEMS AND FORMATS: 31` / `SHEET 08` (count and sheet from the data). The whole drawing sits on a white ground, so the construction lines stop at its edge.
 - Logos (founder, logo round): each sits at the end of its row, centred on the name's first line, and a group's logos share one right edge: where the longest name would end before the terminal (left-hand groups) or the row's outer end (right-hand groups and the stacked layouts). They are the vendors' own marks, single colour in `--ink`, 9 to 15px tall by shape (wordmarks such as SIEMENS, EPICOR and JAGGAER at 9px, symbols at 13 to 15px; odd heights, so a mark centred on the line lands on whole pixels), 10px after the text. Where a brand pairs a symbol with a wordmark, only the symbol is shown (PTC, Coupa, Thomson Reuters); Infor's white lettering on a red block becomes ink lettering. A name with a logo wraps a few characters shorter, so its first line leaves the logo room, and the layout still depends only on the data. All 18 marks are one lossless WebP sprite (`public/logos/`, about 28 KB, drawn at 3x), each cut out by a nested `<svg>` viewport, so the drawing makes one request; they are decorative (`aria-hidden`), the name being the text. On hover they stay ink like the names, and fade with their row in the entrance.
 - Wide: 703px tall at every width, laid out in real pixels from the measured width down to a minimum computed from the data (860px today, with the logos; at 1440 the 856px box shows it scaled by 0.995; 875 at 1468); a narrower box scales the drawing down rather than squeezing it. Groups are paired in bands, A with D, B with E, C with F, aligned by their trunk point, so each pair's rails share a midpoint, all six trunks are straight and the ports line up across the engine, with their tag letters beside them. Rails sit on the quarter lines once the drawing is at least 1160px wide. The engine is a slim block, 154px at 856 wide (at least 150, so INTELLIGENCE fits inside its insets), at most 240px; the trunks take the rest. The closing line sits beside the title block, on the baseline of its last row.
 - Tablet: two columns, A to C and D to F, each on its own bus from a port on the foot of an engine band across the top; 726px tall. The title block fills the space under the shorter column. Phones: the engine band at the top and one bus down the left edge with A to F hanging off it, each with its direction mark where it joins; no dimension line; the title block stays; 1275px tall. The phone layout is drawn for a 296px column (360px phones); narrower phones scale it down slightly. Port letters appear only in the wide drawing (a stacked port serves several groups).
@@ -571,7 +579,7 @@ The systems themselves are listed in the data and on the page (section 6.11). `h
 
 ### 6.9 Platform at a glance (horizontal infographic)
 
-- White. Label: `08 / THE PLATFORM`.
+- White. Label: `09 / THE PLATFORM`.
 - Heading: `One engine. Every function that depends on the drawing.`
 - A single horizontal diagram built as inline SVG in `PlatformDiagram.tsx`, spanning the full content width. It reads left to right in three bands.
 
@@ -637,7 +645,7 @@ DELIVERED          ■ On-premise
 - Background `--blue-night`, white text, `--line-on-dark` hairlines. Minimum height `max(80svh, 100svh - nav height)`. Cursor grid active (section 7).
 - Founder, second round: the photograph `footer-01` ("Blueprint to metal": a gantry crane half drawn in blueprint lines, half finished steel) fills the whole footer as a full-bleed background, and every footer element sits on top of it. Layers, bottom to top: night-blue base, photograph (`object-fit: cover`, lazy, focal points in `content/site.ts`: `50% 82%` from 768px, `40% 70%` below), one night-blue legibility overlay, the cursor grid, then the rule and all text. The overlay is `radial-gradient(ellipse 40% 50% at 57% 40%, rgb(7 25 63 / 0.34) 0%, rgb(7 25 63 / 0.86) 88%)` from 768px (lightest over the grab and the works, full strength wherever text sits) and a flat `rgb(7 25 63 / 0.8)` below. Every text role is verified at 4.5:1 or better against the actual pixels behind it.
 - Founder, later: the photograph looked soft, so from 768px it is zoomed out slightly. It spans the right 80% of the footer instead of the full width, so it is enlarged 20% less and more of the crane shows, and its left edge dissolves into the night blue through a mask (`linear-gradient(to right, transparent, #000 22%)`) under the text, where the overlay is at full strength anyway. The overlay's radial centre moves to `63% 40%` to stay on the grab, and a second layer along the foot (`linear-gradient(to top, rgb(7 25 63 / 0.6) 0%, rgb(7 25 63 / 0.45) 22%, rgb(7 25 63 / 0) 42%)`) deepens the photograph behind the small print. Both are part of the one footer legibility overlay. Measured against the real pixels at ten sizes from 360x708 to 1920x1080, every text role passes (small print 7.4 to 7.8:1 and body 4.8:1 at 1468x708). Phones keep the full-bleed photograph and flat overlay.
-- Top-left: label `09 / START`.
+- Top-left: label `10 / START` (`07 / START` in the Supplier view; the footer is otherwise the same in both views).
 - Closing statement in Statement style: `Start with one drawing.`
 - Body beneath (founder, copy round): `Send us one difficult drawing, or start a two-week pilot on one part family. We will show you what the engine finds.`
 - Button (on-dark style): `Book a demo`, the same Calendly booking link as the nav's, in a new tab. The email stays in the contact lines.

@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState, type AnchorHTMLAttributes } from 'react'
+import { useEffect, useRef, useState, type AnchorHTMLAttributes, type PointerEvent as ReactPointerEvent } from 'react'
 import { site, type SectionLabelData } from '@/content/site'
 import { Arrow, Button } from './Button'
 import { Frame } from './Frame'
@@ -15,9 +15,9 @@ import { Frame } from './Frame'
  */
 const NAV_TRANSPARENT_MAX_SCROLL_PX = 16
 
-/** Sheet number of the section a link points to, read from that section's label. */
+/** Sheet number of the section a link points to, read from that section's label (either view's). */
 function sheetNumber(href: string): string | null {
-  for (const value of Object.values(site) as unknown[]) {
+  for (const value of [...Object.values(site), ...Object.values(site.supplier)] as unknown[]) {
     if (value && typeof value === 'object' && 'id' in value && 'label' in value) {
       const section = value as { id: string; label: SectionLabelData }
       if (`#${section.id}` === href) return section.label.index
@@ -26,7 +26,17 @@ function sheetNumber(href: string): string | null {
   return null
 }
 
-const SHEETS = site.nav.links.map((l) => sheetNumber(l.href))
+/**
+ * Each view's section links (founder, supplier round: lib/view.ts). Both are
+ * rendered and CSS shows the set for the view on screen (`data-only`), so the
+ * nav is right before it hydrates and needs no view state of its own.
+ */
+const LINK_SETS = [
+  { view: 'oem', links: site.nav.links },
+  { view: 'supplier', links: site.nav.supplierLinks },
+].map((set) => ({ ...set, links: set.links.map((l) => ({ ...l, sheet: sheetNumber(l.href) })) }))
+
+const PRODUCT_VIEWS = ['oem', 'supplier'] as const
 
 /**
  * The nav's links appear from this width; below it the menu button opens the
@@ -74,6 +84,124 @@ const MENU_CSS = `
 @keyframes ua-menu-in { from { opacity: 0; } to { opacity: 1; } }
 .ua-menu { animation: ua-menu-in var(--t-fast) var(--ease-out) both; }
 `
+
+const PRODUCTS_CSS = `
+@keyframes ua-products-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.ua-products { animation: ua-products-in var(--t-fast) var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .ua-products { animation: none; } }
+`
+
+/** Hover opens the Products menu with a fine pointer; leaving it closes after this grace period */
+const HOVER_CLOSE_MS = 160
+
+/**
+ * Products (founder, supplier round): a disclosure in the nav from 1280px, its
+ * panel a small sheet hung from the nav's bottom hairline: white, 1px outline,
+ * one hairline row per product with its kind in mono, its name and its line.
+ * Each opens that product's section in the view on screen (both links are
+ * rendered, CSS shows one). Click or Enter opens it, and so does hover with a
+ * mouse; Escape, a click outside, focus leaving it, or following a link closes it.
+ */
+function ProductsMenu({ onHero }: { onHero: boolean }) {
+  const { products } = site.nav
+  const resolve = useSectionHref()
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLLIElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const hoverTimer = useRef(0)
+  /** Opened by the mouse arriving: the click that usually follows keeps it open instead of closing it */
+  const byHover = useRef(false)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      button.current?.focus()
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), [])
+
+  const hover = (next: boolean) => (e: ReactPointerEvent) => {
+    if (e.pointerType !== 'mouse') return
+    window.clearTimeout(hoverTimer.current)
+    if (next) {
+      if (!open) byHover.current = true
+      setOpen(true)
+    } else hoverTimer.current = window.setTimeout(() => setOpen(false), HOVER_CLOSE_MS)
+  }
+
+  return (
+    <li
+      ref={root}
+      className="relative flex items-center"
+      onPointerEnter={hover(true)}
+      onPointerLeave={hover(false)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false)
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        aria-expanded={open}
+        aria-controls="products-menu"
+        onClick={() => {
+          const pinned = byHover.current
+          byHover.current = false
+          if (!pinned) setOpen((o) => !o)
+        }}
+        className={`flex items-center gap-2 whitespace-nowrap text-[0.875rem] transition-colors duration-[var(--t-fast)] ${
+          open ? 'text-ink' : onHero ? 'text-ink-muted hover:text-ink js:text-white/80 js:hover:text-white' : 'text-ink-muted hover:text-ink'
+        } ${open && onHero ? 'js:text-white' : ''}`}
+      >
+        {products.label}
+        <svg aria-hidden width="9" height="6" viewBox="0 0 9 6" className={`transition-transform duration-[var(--t-fast)] ease-out ${open ? 'rotate-180' : ''}`}>
+          <path d="M.5 .75l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      </button>
+      {open ? (
+        <div id="products-menu" className="ua-products absolute left-[-1.25rem] top-full z-10 w-[22rem] text-ink" data-tone="light">
+          <style href="ua-products" precedence="default">
+            {PRODUCTS_CSS}
+          </style>
+          <ul className="border border-line-strong bg-white">
+            {products.items.map((p, i) => (
+              <li key={p.name} style={i ? { borderTop: '1px solid var(--line)' } : undefined}>
+                {PRODUCT_VIEWS.map((v) => (
+                  <a
+                    key={v}
+                    data-only={v}
+                    href={resolve(p.href[v]).href}
+                    onClick={() => setOpen(false)}
+                    className="group flex items-start gap-4 px-5 py-4 transition-colors duration-[var(--t-fast)] hover:bg-[color-mix(in_srgb,var(--blue-signal)_5%,white)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-signal"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="t-micro block text-ink-muted">{p.kind}</span>
+                      <span className="mt-2 block text-[1.0625rem] font-medium leading-tight group-hover:text-blue-signal">{p.name}</span>
+                      <span className="t-small mt-1 block text-pretty text-ink-muted">{p.line}</span>
+                    </span>
+                    <Arrow className="mt-6 shrink-0 text-ink-muted transition-transform duration-[var(--t-fast)] ease-out group-hover:translate-x-1 group-hover:text-blue-signal" />
+                  </a>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </li>
+  )
+}
 
 /**
  * 72px bar on the top line of the sheet border. Transparent with white text
@@ -184,8 +312,9 @@ export function Nav() {
 
   const { nav } = site
   const onHero = !solid
-  // The wordmark: the top of the home page, from any page
-  const wordmark = home ? { href: '#hero', label: nav.homeLabel } : { href: HOME, label: nav.homePageLabel }
+  // The wordmark: the top of the home page, from any page. On the home page it is the top
+  // of <main>, which holds both views' heroes, so it never switches the view.
+  const wordmark = home ? { href: '#main', label: nav.homeLabel } : { href: HOME, label: nav.homePageLabel }
   const close = () => setOpen(false)
   const follow = () => {
     returnFocus.current = false
@@ -219,11 +348,12 @@ export function Nav() {
         {/* Links from 1280px (LINKS_FROM), 32px apart; below that the button shows beside the
             menu from 768px. Full height, so the current page's link can mark the bottom hairline. */}
         <div className="flex items-center gap-3 self-stretch xl:gap-10">
-          <ul className="hidden gap-8 self-stretch xl:flex">
-            {nav.links.map((l) => {
+          <ul className="hidden gap-6 self-stretch xl:flex min-[90rem]:gap-8">
+            <ProductsMenu onHero={onHero} />
+            {LINK_SETS.flatMap(({ view, links }) => links.map((l) => ({ ...l, view }))).map((l) => {
               const link = resolve(l.href)
               return (
-                <li key={l.href} className="relative flex items-center">
+                <li key={l.href} data-only={l.view} className="relative flex items-center">
                   <a
                     href={link.href}
                     aria-current={link.current ? 'page' : undefined}
@@ -311,11 +441,37 @@ export function Nav() {
               {nav.menuTitle}
             </p>
           </div>
-          <ul className="mx-[var(--margin)]" style={{ borderTop: '1px solid var(--line)' }}>
-            {nav.links.map((l, i) => {
+          {/* Products first (founder, supplier round): one row per product, its kind in mono
+              where the other rows have their sheet number; each opens its section in the view on screen */}
+          <ul className="mx-[var(--margin)]" aria-label={nav.products.label} style={{ borderTop: '1px solid var(--line)' }}>
+            {nav.products.items.map((p) => (
+              <li key={p.name} style={{ borderBottom: '1px solid var(--line)' }}>
+                {PRODUCT_VIEWS.map((v) => (
+                  <a
+                    key={v}
+                    data-only={v}
+                    href={resolve(p.href[v]).href}
+                    onClick={follow}
+                    className="group flex min-h-16 items-center gap-4 px-[var(--gutter)] py-3 transition-colors duration-[var(--t-fast)] hover:text-blue-signal"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline gap-3">
+                        <span className="t-heading">{p.name}</span>
+                        <span className="t-micro text-ink-muted">{p.kind}</span>
+                      </span>
+                      <span className="t-small mt-1 block text-pretty text-ink-muted">{p.line}</span>
+                    </span>
+                    <Arrow className="ml-auto shrink-0 text-ink-muted transition-transform duration-[var(--t-fast)] ease-out group-hover:translate-x-1 group-hover:text-blue-signal" />
+                  </a>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <ul className="mx-[var(--margin)] mt-6" style={{ borderTop: '1px solid var(--line)' }}>
+            {LINK_SETS.flatMap(({ view, links }) => links.map((l) => ({ ...l, view }))).map((l) => {
               const link = resolve(l.href)
               return (
-                <li key={l.href} style={{ borderBottom: '1px solid var(--line)' }}>
+                <li key={l.href} data-only={l.view} style={{ borderBottom: '1px solid var(--line)' }}>
                   <a
                     href={link.href}
                     aria-current={link.current ? 'page' : undefined}
@@ -324,7 +480,7 @@ export function Nav() {
                       link.current ? 'text-blue-signal' : ''
                     }`}
                   >
-                    <span className={`t-numeral w-6 shrink-0 ${link.current ? '' : 'text-ink-muted'}`}>{SHEETS[i]}</span>
+                    <span className={`t-numeral w-6 shrink-0 ${link.current ? '' : 'text-ink-muted'}`}>{l.sheet}</span>
                     <span className="t-heading">{l.label}</span>
                     <Arrow className="ml-auto shrink-0 text-ink-muted transition-transform duration-[var(--t-fast)] ease-out group-hover:translate-x-1 group-hover:text-blue-signal" />
                   </a>

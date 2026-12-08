@@ -2,12 +2,14 @@
 //
 // Output:
 //   public/video/hero-0N.mp4        H.264 MP4, no audio, moov atom first (plays while it streams)
-//   assets-src/hero-video/hero-0N.jpg  the clip's first frame; scripts/build-images.mjs turns it
+//   public/media/supplier/hero-N.mp4  the Supplier view's three films, the same way
+//   assets-src/hero-video/<key>.jpg  the clip's first frame; scripts/build-images.mjs turns it
 //                                   into the poster set (hero-0N), so the page paints the exact
 //                                   frame the video starts on, before the video has loaded
 //
 // Run by hand with `npm run videos` whenever a source clip changes, and commit the
 // results: the hosting build has no video encoder, so `npm run build` does not run this.
+// `npm run videos -- supplier` builds only the clips whose key contains "supplier".
 //
 // Needs, on this machine:
 //   - ffmpeg for remuxing and frame grabs (FFMPEG env var, or PATH, or a known local copy);
@@ -36,6 +38,22 @@ const OUT = path.join(ROOT, 'public', 'video')
  * keep the full length.
  */
 const CLIPS = [
+  // The Supplier view's films (founder, supplier round), in the founder's order: container
+  // cranes at night, a steel pour with sparks, a machine shop in low sun. The originals are
+  // 4K at 25 to 35 Mbps, so each is re-encoded to 1080p and trimmed to a hero-length
+  // shot (10.6s, 22.9s and 6.4s supplied). Set `duration: 0` to keep a clip's full length.
+  ...[
+    { n: 1, width: 1920, height: 1280, kbps: 7000, fps: [30, 1], duration: 6 }, // 3240x2160 (3:2), 30 fps
+    { n: 2, width: 1920, height: 1080, kbps: 7000, fps: [25, 1], duration: 7 }, // 3840x2160, 25 fps
+    { n: 3, width: 1920, height: 1080, kbps: 7000, fps: [25, 1], duration: 0 }, // 3840x2160, 50 fps, kept whole
+  ].map(({ n, ...enc }) => ({
+    key: `supplier-hero-0${n}`,
+    file: `supplier/supplier-hero-${n}.mp4`,
+    out: path.join('media', 'supplier', `hero-${n}.mp4`),
+    mode: 'encode',
+    start: 0,
+    ...enc,
+  })),
   // Founder: the rocket clip cut to 4s (7.43s source; cut at the end, so the first frame stays)
   { key: 'hero-01', file: 'rocket_hero.mp4', mode: 'copy', duration: 4 },
   { key: 'hero-02', file: 'rocket_hero_final.mp4', mode: 'copy' },
@@ -87,12 +105,13 @@ function probe(file) {
   }
 }
 
-await fs.mkdir(OUT, { recursive: true })
 await fs.mkdir(POSTERS, { recursive: true })
 
-for (const clip of CLIPS) {
+const only = process.argv[2]
+for (const clip of CLIPS.filter((c) => !only || c.key.includes(only))) {
   const input = path.join(SRC, clip.file)
-  const output = path.join(OUT, `${clip.key}.mp4`)
+  const output = clip.out ? path.join(ROOT, 'public', clip.out) : path.join(OUT, `${clip.key}.mp4`)
+  await fs.mkdir(path.dirname(output), { recursive: true })
   const t0 = Date.now()
 
   if (clip.mode === 'copy') {

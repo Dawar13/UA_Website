@@ -30,6 +30,10 @@ const HERO = [
   ['hero-01', 'hero-video/hero-01.jpg'], // rocket engine static fire
   ['hero-02', 'hero-video/hero-02.jpg'], // race cars at night
   ['hero-03', 'hero-video/hero-03.jpg'], // industrial plant at golden hour
+  // The Supplier view's films (founder, supplier round; public/media/supplier/)
+  ['supplier-hero-01', 'hero-video/supplier-hero-01.jpg'], // container cranes at night
+  ['supplier-hero-02', 'hero-video/supplier-hero-02.jpg'], // a steel pour with sparks
+  ['supplier-hero-03', 'hero-video/supplier-hero-03.jpg'], // a machine shop in low sun
 ]
 
 const DRAWINGS = [
@@ -333,6 +337,44 @@ async function buildIcons(manifest) {
   }
 }
 
+// Product renders for the Supplier view's plant architecture (founder, supplier
+// round): the Utopian Edge box and two line cameras, supplied as 2000px PNGs with
+// the object floating in a transparent square. Each is trimmed to the object (plus
+// a small clear margin) so its box is the product and it can be aligned by its
+// edges, then served as WebP with alpha and a PNG fallback.
+const PRODUCTS = [
+  ['utopian-edge-box', 'products/edge-box.png'], // the edge computer, perforated case, open top
+  ['line-camera', 'products/line-camera.png'], // machine vision camera, blue band
+  ['line-camera-2', 'products/line-camera-2.png'], // area camera with a large lens
+]
+const PRODUCT_WIDTHS = [240, 480]
+/** Clear margin round the trimmed object, as a share of its larger side */
+const PRODUCT_PAD = 0.03
+
+async function buildProducts(manifest) {
+  const dir = path.join(PUBLIC, 'images')
+  await fs.rm(dir, { recursive: true, force: true })
+  await ensureDir(dir)
+  for (const [name, file] of PRODUCTS) {
+    const { data, info } = await sharp(path.join(SRC, file)).ensureAlpha().trim({ threshold: 1 }).raw().toBuffer({ resolveWithObject: true })
+    const pad = Math.round(PRODUCT_PAD * Math.max(info.width, info.height))
+    const trimmed = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
+      .extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .png()
+      .toBuffer()
+    const widths = PRODUCT_WIDTHS.filter((w) => w <= info.width + 2 * pad)
+    let outHeight = 0
+    for (const w of widths) {
+      const pipeline = sharp(trimmed).resize({ width: w, kernel: 'lanczos3' })
+      const out = await pipeline.clone().webp({ quality: 88, alphaQuality: 100, effort: 6 }).toFile(path.join(dir, `${name}-${w}.webp`))
+      await pipeline.clone().png({ compressionLevel: 9, palette: false }).toFile(path.join(dir, `${name}-${w}.png`))
+      outHeight = out.height
+    }
+    const largest = widths[widths.length - 1]
+    manifest[name] = { dir: '/images', widths, formats: ['webp', 'png'], width: largest, height: outHeight }
+  }
+}
+
 // Link preview (Open Graph and Twitter cards): the footer photograph, cropped to
 // a 1200x630 band that holds the blueprint tower, the beam, the hanging grab and
 // the lit works beneath, so "blueprint to metal" reads even as a thumbnail. The
@@ -506,6 +548,7 @@ await buildBlueprint(manifest)
 await buildFooter(manifest)
 await buildDeployment(manifest)
 await buildIcons(manifest)
+await buildProducts(manifest)
 await buildShare(manifest)
 await buildLogos(manifest)
 await buildFavicon()

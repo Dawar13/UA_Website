@@ -6,7 +6,8 @@ type Props = {
    * no numeral and no sheet number on the right: a page's own label, such as
    * INTEGRATIONS on the detail page, which is not a numbered sheet.
    */
-  label: { index?: string; text: string }
+  /** `of`: the view's sheet count, when it is not the OEM view's SHEET_COUNT */
+  label: { index?: string; text: string; of?: number }
   tone?: 'light' | 'dark'
   /** id for aria-labelledby when the label is the section's accessible name */
   id?: string
@@ -34,7 +35,7 @@ export function SectionLabel({ label, tone = 'light', id }: Props) {
       </p>
       {index ? (
         <p className={`t-micro hidden md:block ${muted}`} aria-hidden>
-          {site.sheet.word} {index} / {String(SHEET_COUNT).padStart(2, '0')}
+          {site.sheet.word} {index} / {String(label.of ?? SHEET_COUNT).padStart(2, '0')}
         </p>
       ) : null}
     </div>

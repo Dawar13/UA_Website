@@ -5,7 +5,8 @@
 
 import type { LogoKey } from '@/lib/images'
 
-export type SectionLabelData = { index: string; text: string }
+/** `of`: the view's sheet count where it is not the OEM view's SHEET_COUNT (the Supplier view's labels) */
+export type SectionLabelData = { index: string; text: string; of?: number }
 
 export type ImageKey =
   | 'hero-01'
@@ -25,6 +26,14 @@ export type ImageKey =
   /** Engine panel 07: the founder's database and shop floor dashboard icons, white on transparent */
   | 'icon-database'
   | 'icon-monitor'
+  /** The Supplier view's hero film posters (founder, supplier round) */
+  | 'supplier-hero-01'
+  | 'supplier-hero-02'
+  | 'supplier-hero-03'
+  /** Product renders for the Supplier view's plant architecture, transparent, trimmed to the object */
+  | 'utopian-edge-box'
+  | 'line-camera'
+  | 'line-camera-2'
 
 export type DrawingKey =
   | 'drawing-01'
@@ -283,6 +292,77 @@ const integrationLogos: Readonly<Record<string, LogoKey>> = {
   WhatsApp: 'whatsapp',
 }
 
+/**
+ * The Supplier view's integration groups (founder, supplier round): the same
+ * schematic, drawn from this array instead. Five groups, so the wide drawing's
+ * third band holds C alone. Each name is a claim that it works today, as for
+ * the OEM groups (CLAUDE.md section 12).
+ */
+const supplierIntegrationGroups: readonly IntegrationGroup[] = [
+  {
+    tag: 'A',
+    name: 'Drawing and document formats',
+    direction: 'in',
+    side: 'left',
+    systems: ['PDF', 'DWG', 'DXF', 'STEP', 'TIFF', 'JPEG', 'PNG', 'Paper scans', 'Phone photos'],
+  },
+  {
+    tag: 'B',
+    name: 'Machines and controllers',
+    // the Edge reads the machines and acts on them
+    direction: 'both',
+    side: 'left',
+    systems: [
+      'Fanuc CNC',
+      'Siemens CNC',
+      'Mitsubishi CNC',
+      'Haas CNC',
+      'Siemens PLC',
+      'Allen-Bradley PLC',
+      'Mitsubishi PLC',
+      // the protocols the machines are read through, as one row: on their own rows they made
+      // the left column three rows taller and the sheet no longer fitted 1440 by 900
+      'OPC UA, Modbus, MTConnect',
+    ],
+  },
+  {
+    tag: 'C',
+    name: 'Cameras and sensors',
+    direction: 'in',
+    side: 'left',
+    systems: ['Industrial GigE cameras', 'IP cameras', 'Vibration sensors', 'Current sensors'],
+  },
+  {
+    tag: 'D',
+    name: 'ERP and accounts',
+    direction: 'both',
+    side: 'right',
+    systems: [
+      'TallyPrime',
+      'SAP Business One',
+      'SAP S/4HANA',
+      // the same no-break space as the OEM group's, so the name (and its logo key) match
+      'Microsoft Dynamics 365 Business Central',
+      'Oracle NetSuite',
+      'Epicor Kinetic',
+    ],
+  },
+  {
+    tag: 'E',
+    name: 'Everyday tools',
+    direction: 'both',
+    side: 'right',
+    systems: ['Microsoft Excel', 'Google Drive', 'SharePoint', 'Outlook', 'WhatsApp'],
+  },
+]
+
+/** The same marks, by name; Siemens also makes the CNCs and PLCs. No new logos (founder). */
+const supplierIntegrationLogos: Readonly<Record<string, LogoKey>> = {
+  ...integrationLogos,
+  'Siemens CNC': 'siemens',
+  'Siemens PLC': 'siemens',
+}
+
 /** Systems and formats named across all groups: computed, never typed */
 export const INTEGRATION_COUNT = integrationGroups.reduce((n, g) => n + g.systems.length, 0)
 
@@ -308,7 +388,10 @@ export type IntegrationsBlock =
   | { kind: 'cta' }
 
 /** Total number of labelled sheets (sections after the hero). */
-export const SHEET_COUNT = 9
+/** The OEM view's sheets: 01 to 10 (the ROI calculator, supplier round, is 07) */
+export const SHEET_COUNT = 10
+/** The Supplier view's sheets: 01 to 06, then the shared footer as 07 */
+export const SUPPLIER_SHEET_COUNT = 7
 
 /** Demo bookings: the founder's Calendly (30 minutes). Used by the nav's and the footer's button. */
 export const BOOKING_URL = 'https://calendly.com/dawar1/30min'
@@ -354,6 +437,39 @@ export const site = {
       { label: 'Integrations', href: '#integrations' },
       { label: 'Platform', href: '#platform' },
     ],
+    /**
+     * The Supplier view's links (founder, supplier round). The nav shows the set
+     * for the view on screen (data-only), each numbered from its section's label.
+     */
+    supplierLinks: [
+      { label: 'What we do', href: '#supplier-what-we-do' },
+      { label: 'Architecture', href: '#supplier-architecture' },
+      { label: 'How it works', href: '#supplier-flow' },
+      { label: 'ROI', href: '#supplier-roi' },
+      { label: 'Integrations', href: '#supplier-integrations' },
+    ],
+    /**
+     * Products menu (founder, supplier round), first in the nav. Each product opens
+     * its section in the view on screen: in the OEM view the Drawing Intelligence
+     * Engine is the software and Machine vision the hardware on the line.
+     */
+    products: {
+      label: 'Products',
+      items: [
+        {
+          name: 'Utopian AI',
+          kind: 'Software',
+          line: 'Reads your drawings and documents, runs your paperwork.',
+          href: { oem: '#engine', supplier: '#supplier-ai' },
+        },
+        {
+          name: 'Utopian Edge',
+          kind: 'Hardware',
+          line: 'Connects to your machines and cameras, keeps your plant moving.',
+          href: { oem: '#vision', supplier: '#supplier-edge' },
+        },
+      ],
+    },
     /** Opens the founder's Calendly in a new tab (Button adds target and rel for external links) */
     cta: { label: 'Book a demo', href: BOOKING_URL },
     menuOpen: 'Open menu',
@@ -718,7 +834,7 @@ export const site = {
   // Founder: INTEGRATIONS_SECTION.md, home page section 3. Between Deployment and Platform.
   integrations: {
     id: 'integrations',
-    label: { index: '07', text: 'Integrations' } as SectionLabelData,
+    label: { index: '08', text: 'Integrations' } as SectionLabelData,
     heading: 'Works with the systems you already run.',
     subline:
       'Nothing to replace and nothing to move. We read from your PLM, ERP and folders, and write the results back.',
@@ -927,7 +1043,7 @@ export const site = {
 
   platform: {
     id: 'platform',
-    label: { index: '08', text: 'The platform' } as SectionLabelData,
+    label: { index: '09', text: 'The platform' } as SectionLabelData,
     heading: 'One engine. Every function that depends on the drawing.',
     bands: { inputs: 'Inputs', engine: 'Engine', outcomes: 'Outcomes' },
     inputs: [
@@ -955,7 +1071,7 @@ export const site = {
 
   footer: {
     id: 'contact',
-    label: { index: '09', text: 'Start' } as SectionLabelData,
+    label: { index: '10', text: 'Start' } as SectionLabelData,
     statement: 'Start with one drawing.',
     body: 'Send us one difficult drawing, or start a two-week pilot on one part family. We will show you what the engine finds.',
     /** The same booking link as the nav's button: the founder's Calendly, in a new tab */
@@ -990,5 +1106,276 @@ export const site = {
       { label: 'Integrations', href: '#integrations' },
       { label: 'Platform', href: '#platform' },
     ],
+  },
+
+  // -------------------------------------------------------------------------
+  // The OEM / Supplier toggle and the Supplier view (founder, supplier round).
+  // The OEM view is everything above; these blocks are the Supplier view's own.
+  // Every Supplier section id starts with `supplier-` (lib/view.ts).
+  // -------------------------------------------------------------------------
+  viewToggle: {
+    /** The radio group's accessible name */
+    label: 'Show this page for',
+    oem: "I'm an OEM",
+    supplier: "I'm a Supplier / Manufacturer",
+    /** Phones */
+    supplierShort: "I'm a Supplier",
+  },
+
+  supplier: {
+    hero: {
+      id: 'supplier-hero',
+      eyebrow: 'For suppliers and manufacturers',
+      headline: 'Quote right. Recover every rupee. Ship zero rejects.',
+      sub: 'Utopian AI runs your paperwork from enquiry to payment. Utopian Edge watches every machine and every part. Together they protect your margin.',
+      cta: { label: 'Book a demo', href: BOOKING_URL },
+      secondary: { label: 'See how it works', href: '#supplier-flow' },
+      /**
+       * The Supplier view's films, in the founder's order: container cranes at
+       * night, a steel pour with sparks, a machine shop in low sun. Built by
+       * scripts/build-videos.mjs into public/media/supplier/, posters by build-images.
+       */
+      videos: [
+        {
+          poster: 'supplier-hero-01' as ImageKey,
+          src: '/media/supplier/hero-1.mp4',
+          alt: 'Container cranes lit at night over a stacked port',
+          objectPosition: '60% 40%',
+        },
+        { poster: 'supplier-hero-02' as ImageKey, src: '/media/supplier/hero-2.mp4', alt: '', objectPosition: '38% 50%' },
+        { poster: 'supplier-hero-03' as ImageKey, src: '/media/supplier/hero-3.mp4', alt: '', objectPosition: '50% 60%' },
+      ],
+    },
+
+    whatWeDo: {
+      id: 'supplier-what-we-do',
+      label: { index: '01', text: 'What we do', of: SUPPLIER_SHEET_COUNT } as SectionLabelData,
+      statement:
+        'Utopian Autonomy reads your drawings, purchase orders, test certificates and job cards, and connects to the machines and cameras on your floor. It quotes from your real cycle times, checks every incoming material, recovers price increases and deductions you are owed, catches bad parts before they ship, and builds every quality document your customer asks for.',
+      strip: {
+        loss: 'Where you lose money today',
+        change: 'What changes',
+        rows: [
+          { loss: 'Quotes built on guessed cycle times', change: 'Cost built from your own past jobs, out in hours' },
+          { loss: 'Raw-material price increases never claimed', change: 'Every claim prepared with evidence, every quarter' },
+          { loss: 'Customer rejections and debit notes', change: 'Defects caught on the line, not at the customer' },
+          { loss: 'Broken tools and drifting machines', change: 'Machine stopped before the next bad part' },
+        ],
+      },
+      footnote: 'Figures on this page are worked examples, not customer results.',
+    },
+
+    architecture: {
+      id: 'supplier-architecture',
+      label: { index: '02', text: 'The plant we help you build', of: SUPPLIER_SHEET_COUNT } as SectionLabelData,
+      heading: 'One system, from the machine to the invoice.',
+      /**
+       * Bottom to top. `ours` layers are Utopian's (blue); the others are the
+       * customer's existing systems (outlined). An item's `tip` is its one-line
+       * tooltip, from the products' own lines (supplier.products).
+       */
+      layers: [
+        {
+          key: 'floor',
+          tag: 'Layer 1',
+          name: 'Your shop floor',
+          ours: false,
+          items: [{ name: 'CNC & VMC' }, { name: 'Presses' }, { name: 'PLCs' }, { name: 'Sensors' }, { name: 'Line camera', image: 'line-camera' as ImageKey }],
+        },
+        {
+          key: 'edge',
+          tag: 'Layer 2',
+          name: 'Utopian Edge',
+          ours: true,
+          image: 'utopian-edge-box' as ImageKey,
+          note: ['Runs on the shop floor', 'Works offline'],
+          items: [
+            { name: 'Connect', tip: 'Reads CNCs, PLCs, sensors and cameras, including machines with no network today.' },
+            { name: 'Inspect', tip: 'Checks every part on the line against its own drawing: defects, critical dimensions, labels, mixed parts.' },
+            { name: 'Protect', tip: 'Detects tool breakage and abnormal spindle load in milliseconds and holds the machine.' },
+            { name: 'Predict', tip: 'Spots dimensions drifting and machines heading for a stop before it happens.' },
+          ],
+        },
+        {
+          key: 'ai',
+          tag: 'Layer 3',
+          name: 'Utopian AI',
+          ours: true,
+          note: ['Runs on your premises or on our inference cloud'],
+          items: [
+            { name: 'Quotation', tip: 'Reads the enquiry drawing, matches it to your past jobs, estimates cycle times and builds the cost breakup.' },
+            { name: 'Quality documents', tip: 'Balloons drawings, builds inspection reports, control plans and PPAP files, and flags every change.' },
+            { name: 'Purchase & material', tip: 'Checks every test certificate against the ordered grade and matches order, receipt and invoice.' },
+            { name: 'Recovery', tip: 'Prepares raw-material price revision claims and reconciles payments against invoices and debit notes.' },
+            { name: 'Complaint (8D)', tip: 'Pulls job cards, inspection records and machine data for the lot and drafts the 8D report.' },
+          ],
+        },
+        {
+          key: 'business',
+          tag: 'Layer 4',
+          name: 'Your business systems',
+          ours: false,
+          items: [{ name: 'ERP / Tally' }, { name: 'Excel' }, { name: 'Email' }, { name: 'WhatsApp' }, { name: 'Customer portals' }],
+        },
+      ],
+      /** The connectors between layers, bottom to top: what travels on each */
+      links: {
+        floorToEdge: { up: 'Reads', down: 'Acts (feed hold / reject / alert)' },
+        edgeToAi: 'Machine events, inspection results',
+        aiToBusiness: 'Writes results back',
+      },
+      caption: 'Works alongside your existing machines, SCADA and ERP. Nothing is replaced.',
+      /** The drawing's accessible name */
+      diagramLabel:
+        'The plant, in four layers. Your shop floor at the bottom: CNC and VMC machines, presses, PLCs, sensors and a line camera. Utopian Edge reads them and acts on them. Utopian AI above it takes machine events and inspection results. It writes the results back to your business systems at the top: ERP or Tally, Excel, email, WhatsApp and customer portals.',
+    },
+
+    products: {
+      id: 'supplier-products',
+      label: { index: '03', text: 'Products', of: SUPPLIER_SHEET_COUNT } as SectionLabelData,
+      resultLabel: 'Result',
+      edge: {
+        id: 'supplier-edge',
+        kind: 'Hardware on the shop floor',
+        title: 'Utopian Edge keeps your plant moving.',
+        image: 'utopian-edge-box' as ImageKey,
+        imageAlt: 'The Utopian Edge box, a compact computer in a perforated white case',
+        items: [
+          {
+            name: 'Connect',
+            does: 'Reads CNCs, PLCs, sensors and cameras, including machines with no network today.',
+            result: 'Every machine visible without new SCADA.',
+          },
+          {
+            name: 'Inspect',
+            does: 'Checks every part on the line against its own drawing: defects, critical dimensions, labels, mixed parts.',
+            result: 'Rejects caught before dispatch, not at the customer.',
+          },
+          {
+            name: 'Protect',
+            does: 'Detects tool breakage and abnormal spindle load in milliseconds and holds the machine.',
+            result: 'One bad part instead of a bad batch.',
+          },
+          {
+            name: 'Predict',
+            does: 'Spots dimensions drifting and machines heading for a stop before it happens.',
+            result: 'Fewer NCRs, fewer breakdowns.',
+          },
+        ],
+        footnote: "Doesn't duplicate your monitoring. Works without internet. Data stays in your plant.",
+      },
+      ai: {
+        id: 'supplier-ai',
+        kind: 'Software agents',
+        title: 'Utopian AI does the paperwork.',
+        items: [
+          {
+            name: 'Quotation agent',
+            does: 'Reads the enquiry drawing, matches it to your past jobs, estimates cycle times and builds the cost breakup (material, machining, finishing, overheads).',
+            result: 'Quotes out in hours, priced on real costs.',
+          },
+          {
+            name: 'Quality documents agent',
+            does: 'Balloons drawings, builds inspection reports, control plans and PPAP files, and flags every change when a revision arrives.',
+            result: 'Days of document work done in minutes; no wrong-revision parts.',
+          },
+          {
+            name: 'Purchase & material agent',
+            does: 'Checks every test certificate against the ordered grade, matches order, receipt and invoice, and tracks parts sent out for job work.',
+            result: 'Wrong material stopped at the gate; no lost job-work stock or GST surprises.',
+          },
+          {
+            name: 'Recovery agent',
+            does: "Tracks raw-material prices against every part's price and prepares revision claims; reconciles customer payments against invoices and debit notes.",
+            result: 'Money you are owed actually gets claimed.',
+          },
+          {
+            name: 'Complaint (8D) agent',
+            does: 'Pulls job cards, inspection records and machine data for the affected lot and drafts the 8D report.',
+            result: 'Customer complaints answered in hours with evidence.',
+          },
+        ],
+      },
+    },
+
+    flow: {
+      id: 'supplier-flow',
+      label: { index: '04', text: 'From enquiry to payment', of: SUPPLIER_SHEET_COUNT } as SectionLabelData,
+      heading: 'Every step, every document, handled.',
+      /** Accessible name of the list of steps beside the card (the card shows the step it marks) */
+      spineLabel: 'The eleven steps, from enquiry to payment',
+      rows: { document: 'Document', today: 'Today', utopian: 'With Utopian' },
+      steps: [
+        { n: '01', step: 'Enquiry arrives', document: 'RFQ drawing', today: 'Engineer reads it by hand', utopian: 'Drawing read; similar past parts found' },
+        { n: '02', step: 'Quotation', document: 'Cost breakup', today: 'Excel from memory, 2–5 days', utopian: 'Built from your real cycle times, same day' },
+        { n: '03', step: 'Development', document: 'Ballooned drawing, control plan, PPAP', today: 'Hours of typing per drawing', utopian: 'Generated for your approval' },
+        { n: '04', step: 'Buying material', document: 'PO, test certificate, GRN', today: 'Grade checked by eye, if at all', utopian: 'Every certificate checked against the order' },
+        { n: '05', step: 'Job work', document: 'Delivery challan', today: 'Lost track of what came back', utopian: 'Every piece tracked; alerts before GST deadline' },
+        { n: '06', step: 'Production', document: 'Job card, first-off, patrol, SPC', today: 'Paper at the machine', utopian: 'Captured from the machine; drift flagged early (Edge)' },
+        { n: '07', step: 'Final inspection', document: 'PDI report', today: 'Sample of 80 parts', utopian: 'Every part inspected on the line (Edge)' },
+        { n: '08', step: 'Dispatch', document: 'Invoice, e-way bill details, packing list', today: 'Retyped across systems', utopian: 'Prepared from the order; labels verified' },
+        { n: '09', step: 'Payment', document: 'Remittance vs invoices and debit notes', today: 'Days of matching; gaps written off', utopian: 'Matched automatically; disputes listed with evidence' },
+        { n: '10', step: 'Price revision', document: 'Raw-material claim', today: 'Filed late or not at all', utopian: 'Claim prepared every quarter' },
+        { n: '11', step: 'Complaint', document: '8D report', today: 'Days hunting records', utopian: 'Evidence pulled and draft ready in hours' },
+      ],
+      closing: 'One record for every part, from enquiry to payment. Every decision makes the next one faster.',
+    },
+
+    roi: {
+      id: 'supplier-roi',
+      label: { index: '05', text: 'ROI calculator', of: SUPPLIER_SHEET_COUNT } as SectionLabelData,
+    },
+
+    integrations: {
+      id: 'supplier-integrations',
+      label: { index: '06', text: 'Integrations', of: SUPPLIER_SHEET_COUNT } as SectionLabelData,
+      /** The third point (founder); the first two are the OEM view's */
+      startPoint: {
+        title: 'Start in days',
+        body: 'Share one drawing and a purchase export, or put one Edge box on one machine. See results in the first week.',
+      },
+      /** The schematic's groups and logos in this view; the rest of its copy is site.integrations' */
+      groups: supplierIntegrationGroups,
+      logos: supplierIntegrationLogos,
+    },
+
+    /** The shared footer's sheet label in this view */
+    footerLabel: { index: '07', text: 'Start', of: SUPPLIER_SHEET_COUNT } as SectionLabelData,
+  },
+
+  /**
+   * The ROI calculator (founder, supplier round): the same section in both views,
+   * 07 in the OEM view (before Integrations) and 05 in the Supplier view. Agents,
+   * inputs, defaults and formulas are in content/roiConfig.ts.
+   */
+  roi: {
+    id: 'roi',
+    label: { index: '07', text: 'ROI calculator' } as SectionLabelData,
+    heading: 'Pick the agents you need. See what they return.',
+    sub: 'Change any number to match your plant. All figures are annual estimates from your inputs, not guarantees.',
+    cta: { label: 'Discuss these numbers', href: BOOKING_URL },
+    pricingNote: 'Ask us for pricing to see your payback period.',
+    /** The calculator's own strings. `{n}`, `{total}` and `{pct}` are filled in by the component. */
+    ui: {
+      revenue: 'Your annual revenue',
+      revenueUnit: 'crore',
+      /** The slider's spoken value and the quick-pick chips, `{n}` in ₹ crore */
+      revenueSpoken: '₹{n} crore',
+      chip: '₹{n} cr',
+      chipsLabel: 'Quick picks',
+      groups: { ai: 'Utopian AI', edge: 'Utopian Edge' },
+      columns: { select: 'Select', agent: 'Agent', inputs: 'Key inputs', value: 'Annual value' },
+      assumptions: 'Assumptions',
+      adjust: 'Adjust',
+      resetAll: 'Reset all',
+      /** The ↺ control beside an edited input, read aloud: `{label}` is the input's label */
+      resetInput: 'Reset {label} to follow revenue',
+      edited: 'Edited',
+      overlap: 'adjusted for overlap',
+      total: 'Combined annual value',
+      share: '≈ {pct}% of your revenue',
+      selected: '{n} of {total} agents selected',
+      annualValue: 'Annual value',
+    },
   },
 } as const

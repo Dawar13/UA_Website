@@ -311,9 +311,15 @@ export function GroupView({
           {group.tag}
         </text>
         <text x={b.headX} y={headY} className="fill-ink font-mono" style={groupStyle(b.headFs)}>
-          {group.name.toUpperCase()}
+          {b.headLines.length === 1
+            ? b.headLines[0]
+            : b.headLines.map((line, i) => (
+                <tspan key={i} x={b.headX} y={headY + i * S.line}>
+                  {line}
+                </tspan>
+              ))}
         </text>
-        <path d={`M${x0} ${top + S.head - 0.5}H${x1}`} className="stroke-line-strong" />
+        <path d={`M${x0} ${top + b.headH - 0.5}H${x1}`} className="stroke-line-strong" />
       </m.g>
 
       {/* Rows, top to bottom */}

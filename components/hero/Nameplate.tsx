@@ -1,3 +1,4 @@
+import { Arrow, Button } from '@/components/Button'
 import { Chamfer } from '@/components/Chamfer'
 import { site } from '@/content/site'
 
@@ -41,8 +42,16 @@ const NAMEPLATE_CSS = `
  * like a title block drawn on the border, and its padding is one gutter, so the
  * text starts on the content edge with everything below the hero.
  */
-export function Nameplate({ className = '' }: { className?: string }) {
-  const { hero } = site
+type Content = typeof site.hero | typeof site.supplier.hero
+
+/**
+ * The Supplier view's plate (founder, supplier round) adds a sub-line and two
+ * actions under the headline, and sets the headline's three sentences one to
+ * a line ("Quote right." / "Recover every rupee." / "Ship zero rejects.").
+ */
+export function Nameplate({ className = '', content = site.hero, id = 'hero-name' }: { className?: string; content?: Content; id?: string }) {
+  const hero = content
+  const more = 'sub' in hero ? hero : null
   return (
     <>
       <style href="ua-nameplate" precedence="default">
@@ -50,14 +59,37 @@ export function Nameplate({ className = '' }: { className?: string }) {
       </style>
       <div className={className}>
         <Chamfer size="l" className="ua-nameplate bg-blue-night px-[var(--gutter)] py-7 text-on-dark md:pl-8 md:pr-10">
-          <p className="t-label text-balance text-on-dark-muted [text-box:trim-both_cap_alphabetic]">{hero.tagline}</p>
+          <p className="t-label text-balance text-on-dark-muted [text-box:trim-both_cap_alphabetic]">
+            {'tagline' in hero ? hero.tagline : hero.eyebrow}
+          </p>
           <span aria-hidden className="my-5 block h-px w-10 bg-white/30" />
           <h1
-            id="hero-name"
+            id={id}
             className="ua-headline max-w-[10.4em] font-sans font-medium leading-[1.05] tracking-[-0.02em] text-balance [text-box:trim-both_cap_alphabetic]"
           >
-            {hero.headline}
+            {more
+              ? hero.headline.split(/(?<=\.) /).map((line) => (
+                  <span key={line} className="block">
+                    {line}
+                  </span>
+                ))
+              : hero.headline}
           </h1>
+          {more && (
+            <>
+              <p className="t-small measure mt-4 text-pretty text-on-dark-muted md:t-body md:mt-6 md:max-w-[34rem]">{more.sub}</p>
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1 md:mt-7 md:gap-y-3">
+                <Button variant="on-dark" href={more.cta.href} label={more.cta.label} />
+                <a
+                  href={more.secondary.href}
+                  className="group inline-flex min-h-11 items-center gap-3 t-label text-on-dark underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <span>{more.secondary.label}</span>
+                  <Arrow className="rotate-90 transition-transform duration-[var(--t-fast)] ease-out group-hover:translate-y-1" />
+                </a>
+              </div>
+            </>
+          )}
         </Chamfer>
       </div>
     </>

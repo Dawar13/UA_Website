@@ -161,7 +161,13 @@ export function Footer() {
 
         <div className="relative sheet-x" style={{ paddingTop: 'var(--section-pad-top)' }}>
           <div className="absolute inset-x-0 top-0 sheet-x pt-6">
-            <SectionLabel label={f.label} tone="dark" />
+            {/* The same footer in both views; only its sheet number follows the view */}
+            <div data-only="oem">
+              <SectionLabel label={f.label} tone="dark" />
+            </div>
+            <div data-only="supplier">
+              <SectionLabel label={site.supplier.footerLabel} tone="dark" />
+            </div>
           </div>
 
           <div className="sheet-grid">

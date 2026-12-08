@@ -4,6 +4,8 @@ import { Frame } from '@/components/Frame'
 import { Nav } from '@/components/Nav'
 import { Providers } from '@/components/Providers'
 import images from '@/content/images.generated.json'
+import { imageSet, mimeType } from '@/lib/images'
+import { viewScript } from '@/lib/view'
 import { site } from '@/content/site'
 import './globals.css'
 
@@ -20,7 +22,12 @@ const plexMono = IBM_Plex_Mono({
   variable: '--font-plex-mono',
 })
 
-const SCRIPT = `(function(){var d=document.documentElement;d.setAttribute('data-js','');requestAnimationFrame(function(){setTimeout(function(){if(!d.hasAttribute('data-hydrated'))d.setAttribute('data-reveal-failsafe','')},3000)})})()`
+// The Supplier view's first poster, preloaded at high priority only when that view
+// is chosen before paint (lib/view.ts); its <img> is lazy so the OEM view never fetches it.
+const supplierPoster = imageSet(site.supplier.hero.videos[0].poster)
+const VIEW_SCRIPT = viewScript({ srcSet: supplierPoster.srcSet[supplierPoster.formats[0]], type: mimeType(supplierPoster.formats[0]) })
+
+const SCRIPT = `(function(){var d=document.documentElement;d.setAttribute('data-js','');${VIEW_SCRIPT}requestAnimationFrame(function(){setTimeout(function(){if(!d.hasAttribute('data-hydrated'))d.setAttribute('data-reveal-failsafe','')},3000)})})()`
 
 /**
  * Absolute base for the link-preview URLs, which crawlers need in full: `SITE_URL`

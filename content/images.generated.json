@@ -41,6 +41,48 @@
     "height": 1012,
     "sourceWidth": 1920
   },
+  "supplier-hero-01": {
+    "dir": "/hero",
+    "widths": [
+      1600,
+      1920
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1920,
+    "height": 1280,
+    "sourceWidth": 1920
+  },
+  "supplier-hero-02": {
+    "dir": "/hero",
+    "widths": [
+      1600,
+      1920
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1920,
+    "height": 1080,
+    "sourceWidth": 1920
+  },
+  "supplier-hero-03": {
+    "dir": "/hero",
+    "widths": [
+      1600,
+      1920
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1920,
+    "height": 1080,
+    "sourceWidth": 1920
+  },
   "drawing-01": {
     "dir": "/drawings",
     "widths": [
@@ -202,6 +244,45 @@
     ],
     "width": 512,
     "height": 401
+  },
+  "utopian-edge-box": {
+    "dir": "/images",
+    "widths": [
+      240,
+      480
+    ],
+    "formats": [
+      "webp",
+      "png"
+    ],
+    "width": 480,
+    "height": 644
+  },
+  "line-camera": {
+    "dir": "/images",
+    "widths": [
+      240,
+      480
+    ],
+    "formats": [
+      "webp",
+      "png"
+    ],
+    "width": 480,
+    "height": 464
+  },
+  "line-camera-2": {
+    "dir": "/images",
+    "widths": [
+      240,
+      480
+    ],
+    "formats": [
+      "webp",
+      "png"
+    ],
+    "width": 480,
+    "height": 527
   },
   "share": {
     "src": "/og/share-655528e4c5.jpg",
