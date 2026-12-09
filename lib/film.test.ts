@@ -22,6 +22,40 @@ describe('makeTimeline', () => {
   })
 })
 
+describe('makeTimeline with a shape', () => {
+  // another cut of the same three scenes: a hard cut first (frames 12 to 13), then a move
+  const other: Hold[] = [
+    [1, 12],
+    [13, 20],
+    [40, 50],
+  ]
+  const shaped = makeTimeline(other, PACE, HOLDS)
+
+  test('lands on every hold at the same scroll as the shape', () => {
+    assert.equal(shaped.length, tl.length)
+    assert.deepEqual(shaped.starts, tl.starts)
+  })
+  test('a cut in a span measured for a move rests either side and dissolves in the middle', () => {
+    // the span runs 20 to 50; the 10 vh dissolve sits in its middle, 30 to 40
+    assert.equal(frameAt(shaped, 25), 12)
+    assert.equal(frameAt(shaped, 35), 12.5)
+    assert.equal(frameAt(shaped, 45), 13)
+    assert.deepEqual(shotAt(shaped, [12, 13], 35), { a: 12, b: 13, mix: 0.5 })
+  })
+  test('a move in a span measured for a cut runs through its frames in that span', () => {
+    // the span runs 90 to 100
+    assert.equal(frameAt(shaped, 90), 20)
+    assert.equal(frameAt(shaped, 95), 30)
+    assert.equal(frameAt(shaped, 100), 40)
+  })
+  test('the points change at the same scroll', () => {
+    for (const t of [0, 30, 49, 51, 70, 94, 96, 120]) assert.equal(stopAt(shaped, t, 0), stopAt(tl, t, 0))
+  })
+  test('needs a hold for every hold of the shape', () => {
+    assert.throws(() => makeTimeline(other.slice(1), PACE, HOLDS))
+  })
+})
+
 describe('frameAt', () => {
   test('runs through each hold and move in order', () => {
     assert.equal(frameAt(tl, 0), 1)

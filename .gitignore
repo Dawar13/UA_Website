@@ -24,5 +24,9 @@ app/icon1.png
 app/icon2.png
 app/apple-icon.png
 
-# The Products film's source frames (241 JPEGs, 59 MB). The web frames are public/media/products/.
+# The Products film's source frames, both cuts (241 JPEGs each, 59 and 51 MB), and the zips they
+# came in. The web frames are public/media/products/.
 assets-src/video/products/
+assets-src/video/products-portrait/
+/Video frames landscape.zip
+/video frames phone.zip

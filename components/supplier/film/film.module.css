@@ -66,15 +66,22 @@
   }
 }
 
-/* A faint night blue along the foot of the film (founder, after review: the
-   blue 80% lighter, "only just above the lower margin"), so each scene stays
-   almost as filmed. It no longer carries the text's contrast on the bright
-   frames: see CLAUDE.md 6.14 for what was measured. */
+/* Night blue behind the copy (founder: "add a blue gradient in the back to
+   make them legible", with the text larger and bold doing most of the work):
+   below 1024px a band up from the foot, where the copy runs the full width or
+   the right half; from 1024px an ellipse on the corner copy, so the left and
+   top of each scene stay as filmed. Measured against the frames at all nine
+   holds: see CLAUDE.md 6.14. */
 .shade {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to top, rgb(7 25 63 / 0.15) 0%, rgb(7 25 63 / 0.15) 18%, rgb(7 25 63 / 0) 50%);
+  background: linear-gradient(to top, rgb(7 25 63 / 0.72) 0%, rgb(7 25 63 / 0.56) 45%, rgb(7 25 63 / 0) 72%);
+}
+@media (min-width: 64rem) {
+  .shade {
+    background: radial-gradient(ellipse 48% 90% at 84% 78%, rgb(7 25 63 / 0.66) 0%, rgb(7 25 63 / 0.54) 55%, rgb(7 25 63 / 0) 100%);
+  }
 }
 
 /* The copy, in the bottom-right corner (founder: "to a bit of side and
@@ -123,15 +130,17 @@
 
 /* The heading, large, as the reference sets its line */
 .heading {
-  font-weight: 500;
-  font-size: clamp(1.625rem, 2.6vw, 2.75rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-size: clamp(1.75rem, 2.9vw, 3.125rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
 }
 
-/* The point: one short paragraph, its name run in, a step larger than body */
+/* The point: one short paragraph, its name run in, larger than body and set
+   bold and close (founder: "slightly bigger and denser", "bold") */
 .point {
-  font-size: clamp(1rem, 1.5vw, 1.5rem);
-  line-height: 1.4;
-  letter-spacing: -0.005em;
+  font-weight: 500;
+  font-size: clamp(1.0625rem, 1.65vw, 1.625rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }

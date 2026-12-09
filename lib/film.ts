@@ -24,7 +24,12 @@ export type Pace = {
   cut: number
 }
 
-type Span = { hold: boolean; cut: boolean; index: number; from: number; to: number; at: number; len: number }
+/**
+ * One span of scroll. `run` is the part of it that plays: all of it, except
+ * for a cut in a span measured for a move, which dissolves over the cut's
+ * share in the middle and rests on each scene either side.
+ */
+type Span = { hold: boolean; cut: boolean; index: number; from: number; to: number; at: number; len: number; run: number }
 
 export type Timeline = {
   /** Total scroll, in vh */
@@ -34,20 +39,32 @@ export type Timeline = {
   spans: readonly Span[]
 }
 
-export function makeTimeline(holds: readonly Hold[], pace: Pace): Timeline {
+/** A move between two holds is a hard cut when it has no frames of its own */
+const isCut = (to: number, next: number) => next - to <= 1
+
+/**
+ * The timeline of a film's holds. Each span's length comes from `shape`, the
+ * holds of the film whose pacing is shared (by default these holds): another
+ * cut of the same scenes, with its own frames, then lands on every hold at
+ * the same scroll, whatever its own moves and cuts. A move in a span measured
+ * for a cut runs faster; a cut in a span measured for a move still dissolves
+ * over the cut's share.
+ */
+export function makeTimeline(holds: readonly Hold[], pace: Pace, shape: readonly Hold[] = holds): Timeline {
+  if (shape.length !== holds.length) throw new Error(`${holds.length} holds, shaped by ${shape.length}`)
   const spans: Span[] = []
   const starts: number[] = []
   let at = 0
   holds.forEach(([from, to], i) => {
     const len = i === 0 || i === holds.length - 1 ? pace.end : pace.hold
     starts.push(at)
-    spans.push({ hold: true, cut: false, index: i, from, to, at, len })
+    spans.push({ hold: true, cut: false, index: i, from, to, at, len, run: len })
     at += len
     const next = holds[i + 1]
     if (!next) return
-    const cut = next[0] - to <= 1
-    const move = cut ? pace.cut : pace.move
-    spans.push({ hold: false, cut, index: i, from: to, to: next[0], at, len: move })
+    const cut = isCut(to, next[0])
+    const move = isCut(shape[i][1], shape[i + 1][0]) ? pace.cut : pace.move
+    spans.push({ hold: false, cut, index: i, from: to, to: next[0], at, len: move, run: cut ? Math.min(move, pace.cut) : move })
     at += move
   })
   return { length: at, starts, spans }
@@ -60,7 +77,7 @@ function spanAt(tl: Timeline, t: number): { span: Span; k: number } {
   let i = spans.length - 1
   while (i > 0 && t < spans[i].at) i--
   const span = spans[i]
-  return { span, k: clamp01((t - span.at) / span.len) }
+  return { span, k: clamp01((t - span.at - (span.len - span.run) / 2) / span.run) }
 }
 
 /** The source frame at scroll t (vh), fractional between frames */

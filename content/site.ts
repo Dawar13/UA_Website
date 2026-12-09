@@ -1262,6 +1262,32 @@ export const site = {
           [221, 241],
         ] as [number, number][],
         focus: [0.46, 0.45, 0.56, 0.5, 0.5, 0.4, 0.35, 0.55, 0.5],
+        /**
+         * The portrait cut (founder: "video frames phone"), drawn wherever the stage is taller than
+         * it is wide. The same scenes, filmed for a phone, but not frame for frame: the car body
+         * turned in its carrier comes before the car under its carrier; the camera seldom fully
+         * rests, so a hold is the slowest stretch of a scene; the office opens on the whole room,
+         * moves in to the desk group and cuts to the desk close up, and the desk is only seen from
+         * the side in passing, on the way to the team at night. The scroll keeps the landscape
+         * cut's pacing (lib/film.ts, `makeTimeline` with a shape), so every point changes at the
+         * same scroll on every screen.
+         */
+        portrait: {
+          // the car body turned, the car body under its carrier, the gallery, the electronics line;
+          // the room, the desk group, the desk close up, the team at night, the tower. A hold after a
+          // hard cut inside a move starts on the cut's first frame (31, 61, 91, 119, 170).
+          holds: [
+            [1, 13],
+            [31, 37],
+            [61, 65],
+            [91, 96],
+            [119, 120],
+            [135, 146],
+            [147, 158],
+            [170, 186],
+            [224, 241],
+          ] as [number, number][],
+        },
       },
       edge: {
         id: 'supplier-edge',
