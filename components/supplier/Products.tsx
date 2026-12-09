@@ -1,7 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { HydrateWhen } from '@/components/HydrateWhen'
 import { Reveal, RevealGroup, RevealItem } from '@/components/Reveal'
 import { SheetSection } from '@/components/SheetSection'
 import { site } from '@/content/site'
+import { ProductFilm } from './film/ProductFilm'
+import css from './film/film.module.css'
+import { AI_AT, FILM_QUERY, LIST_QUERY } from './film/timeline'
 
 type Item = { readonly name: string; readonly does: string; readonly result: string }
 
@@ -17,7 +21,13 @@ const ROWS: Record<number, string> = { 4: 'lg:row-span-4', 5: 'lg:row-span-5' }
 const COLS = 'grid grid-cols-[2.25rem_minmax(0,1fr)]'
 
 /**
- * Supplier 03 / Products: Utopian Edge (hardware) on the left half, Utopian AI
+ * Supplier 03 / Products. With JavaScript, on screens at least 30rem tall, a
+ * scroll film (film/ProductFilm.tsx; founder: "this video scroll part will
+ * replace" the columns): the founder's frames play as the page scrolls, one
+ * point to a hold, in a card. Elsewhere (no JavaScript, a phone held
+ * landscape) the two columns below stand.
+ *
+ * The columns: Utopian Edge (hardware) on the left half, Utopian AI
  * (software agents) on the right, from 1024px; stacked below.
  *
  * From 1024px the two columns share one grid of rows (subgrid), so their
@@ -36,22 +46,32 @@ const COLS = 'grid grid-cols-[2.25rem_minmax(0,1fr)]'
  * Below that the result runs in after its label. The section's foot is shorter
  * than --section-pad; its top keeps the shared label rhythm.
  *
- * The columns carry the ids the nav's Products menu jumps to. html has
- * scroll-padding-top for the nav, so scroll-mt only adds breathing room.
+ * The nav's Products menu jumps to Utopian AI (#supplier-ai): a marker at the
+ * film's first AI point, or the top of the section where the columns stand.
+ * html has scroll-padding-top for the nav, so the film lands on that point.
  */
 export function Products() {
   const edge = P.edge
   const ai = P.ai
   return (
     <SheetSection id={P.id} labelledBy={`${edge.id}-heading ${ai.id}-heading`} label={P.label} padded={false}>
-      {/* rows: title block, five cards (Edge: four and the footnote) */}
-      <div className="grid pb-12 pt-(--section-pad-top) lg:grid-cols-2 lg:grid-rows-[auto_repeat(5,auto)]">
-        <Column id={edge.id} kind={edge.kind} title={edge.title} items={edge.items} side="left">
-          <Reveal className={`${COLS} border-b border-line py-3.5 lg:pr-6`}>
-            <p className="t-small measure col-start-2 text-pretty text-ink-muted">{edge.footnote}</p>
-          </Reveal>
-        </Column>
-        <Column id={ai.id} kind={ai.kind} title={ai.title} items={ai.items} side="right" />
+      <div className={`relative ${css.anchors}`} style={{ '--ai-at': `${AI_AT}vh` } as CSSProperties}>
+        <span id={ai.id} aria-hidden className={css.aiAnchor} />
+        {/* full bleed: out of the content box to the screen's edges, as the hero */}
+        <HydrateWhen query={FILM_QUERY} className={`-mx-(--content-x) ${css.film}`}>
+          <ProductFilm />
+        </HydrateWhen>
+        <HydrateWhen query={LIST_QUERY} className={css.list}>
+          {/* rows: title block, five cards (Edge: four and the footnote) */}
+          <div className="grid pb-12 pt-(--section-pad-top) lg:grid-cols-2 lg:grid-rows-[auto_repeat(5,auto)]">
+            <Column id={edge.id} kind={edge.kind} title={edge.title} items={edge.items} side="left">
+              <Reveal className={`${COLS} border-b border-line py-3.5 lg:pr-6`}>
+                <p className="t-small measure col-start-2 text-pretty text-ink-muted">{edge.footnote}</p>
+              </Reveal>
+            </Column>
+            <Column id={ai.id} kind={ai.kind} title={ai.title} items={ai.items} side="right" />
+          </div>
+        </HydrateWhen>
       </div>
     </SheetSection>
   )
@@ -77,8 +97,7 @@ function Column({
   const pad = right ? 'lg:pl-6' : 'lg:pr-6'
   return (
     <div
-      id={id}
-      className={`scroll-mt-10 bg-white lg:row-span-6 lg:grid lg:grid-rows-subgrid ${
+      className={`bg-white lg:row-span-6 lg:grid lg:grid-rows-subgrid ${
         right ? 'mt-12 md:mt-16 lg:mt-0 lg:border-l lg:border-line' : ''
       }`}
     >

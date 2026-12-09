@@ -23,3 +23,6 @@ assets-src/video/supplier/
 app/icon1.png
 app/icon2.png
 app/apple-icon.png
+
+# The Products film's source frames (241 JPEGs, 59 MB). The web frames are public/media/products/.
+assets-src/video/products/

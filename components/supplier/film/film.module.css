@@ -1,0 +1,80 @@
+/* Supplier 03 / Products: which layout shows, and the card's layers. */
+
+/* The film is an enhancement: with JavaScript, on screens at least 30rem tall
+   (the card needs the room). Without JavaScript, and on short screens (a phone
+   held landscape), the two columns stand. Kept in step with FILM_QUERY. */
+.film {
+  display: none;
+}
+@media (min-height: 30rem) {
+  :global(html[data-js]) .film {
+    display: block;
+  }
+  :global(html[data-js]) .list {
+    display: none;
+  }
+  /* Utopian AI's first point, for the nav's Products menu (the columns: top of the section) */
+  :global(html[data-js]) .aiAnchor {
+    top: calc(var(--film-top) + var(--ai-at) + 1px);
+  }
+}
+
+/* The space for the section label above the film */
+.film,
+.anchors {
+  --film-top: 4rem;
+}
+.film {
+  padding-top: var(--film-top);
+}
+.aiAnchor {
+  position: absolute;
+  top: 0;
+}
+
+/* Layers that share one grid cell and change by the active point: out up
+   12px, in rising 12px, over --t-fast. Quicker than the engine's --t-base:
+   over the film, which redraws on every scroll frame, a running fade costs
+   frames (measured at 1468x708: 2.5% of frames dropped at --t-base, half that
+   at --t-fast). A layer that has faded out is also hidden, so it is not painted. */
+.layer {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--t-fast) var(--ease-out),
+    transform var(--t-fast) var(--ease-out),
+    visibility 0s linear var(--t-fast);
+}
+.layer[data-state='past'] {
+  transform: translateY(-12px);
+}
+.layer[data-state='on'] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--t-fast) var(--ease-out),
+    transform var(--t-fast) var(--ease-out),
+    visibility 0s linear 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer,
+  .layer[data-state='past'] {
+    transform: none;
+  }
+}
+
+/* The point: one short paragraph, a step larger than body (founder: "slightly big text") */
+.point {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+@media (min-width: 48rem) {
+  .point {
+    font-size: 1.1875rem;
+    line-height: 1.45;
+    letter-spacing: -0.005em;
+  }
+}

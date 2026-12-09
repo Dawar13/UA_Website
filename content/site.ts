@@ -1249,6 +1249,31 @@ export const site = {
       id: 'supplier-products',
       label: { index: '03', text: 'Products', of: SUPPLIER_SHEET_COUNT } as SectionLabelData,
       resultLabel: 'Result',
+      /**
+       * The scroll film (founder: "this video scroll part will replace" the two columns;
+       * CLAUDE.md 6.14). Frames come from scripts/build-film.mjs into `path`/<width>/fNNN.webp.
+       * One hold per point, in order: the four Edge items on the factory floor (the car body
+       * on its hanger, turned for inspection, the machine hall, the assembly lines), then the
+       * five AI agents in the office (the empty desk, the desk close up, the desk from the
+       * side, the team at their screens, the lit office block). Each hold is its first and
+       * last source frame with the camera at rest; `focus` is how far across each scene's
+       * subject sits, which holds it in view where a narrow screen crops the sides.
+       */
+      film: {
+        path: '/media/products',
+        holds: [
+          [1, 16],
+          [31, 48],
+          [61, 79],
+          [96, 120],
+          [121, 144],
+          [155, 162],
+          [172, 183],
+          [184, 199],
+          [221, 241],
+        ] as [number, number][],
+        focus: [0.46, 0.45, 0.56, 0.5, 0.5, 0.4, 0.35, 0.55, 0.5],
+      },
       edge: {
         id: 'supplier-edge',
         kind: 'Hardware on the shop floor',
