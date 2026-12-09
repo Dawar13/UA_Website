@@ -24,7 +24,7 @@ const COLS = 'grid grid-cols-[2.25rem_minmax(0,1fr)]'
  * Supplier 03 / Products. With JavaScript, on screens at least 30rem tall, a
  * scroll film (film/ProductFilm.tsx; founder: "this video scroll part will
  * replace" the columns): the founder's frames play as the page scrolls, one
- * point to a hold, in a card. Elsewhere (no JavaScript, a phone held
+ * point to a hold, set on the film. Elsewhere (no JavaScript, a phone held
  * landscape) the two columns below stand.
  *
  * The columns: Utopian Edge (hardware) on the left half, Utopian AI

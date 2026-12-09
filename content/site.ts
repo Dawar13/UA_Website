@@ -1157,17 +1157,6 @@ export const site = {
       label: { index: '01', text: 'What we do', of: SUPPLIER_SHEET_COUNT } as SectionLabelData,
       statement:
         'Utopian Autonomy reads your documents and connects to your machines. You quote from real cycle times, recover what you are owed and catch bad parts before they ship.',
-      strip: {
-        loss: 'Where you lose money today',
-        change: 'What changes',
-        rows: [
-          { loss: 'Quotes built on guessed cycle times', change: 'Cost built from your own past jobs, out in hours' },
-          { loss: 'Raw-material price increases never claimed', change: 'Every claim prepared with evidence, every quarter' },
-          { loss: 'Customer rejections and debit notes', change: 'Defects caught on the line, not at the customer' },
-          { loss: 'Broken tools and drifting machines', change: 'Machine stopped before the next bad part' },
-        ],
-      },
-      footnote: 'Figures on this page are worked examples, not customer results.',
     },
 
     architecture: {

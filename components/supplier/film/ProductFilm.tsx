@@ -1,7 +1,7 @@
 'use client'
 
 import { useMotionValueEvent, useScroll } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import film from '@/content/film.generated.json'
 import { site } from '@/content/site'
 import { focusAt, nearest, shotAt, stopAt } from '@/lib/film'
@@ -66,6 +66,8 @@ export function ProductFilm() {
   const track = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const poster = useRef<HTMLImageElement>(null)
+  const head = useRef<HTMLDivElement>(null)
+  const points = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const [active, setActive] = useState(0)
 
@@ -204,6 +206,22 @@ export function ProductFilm() {
     }
   }, [reduced])
 
+  // Each point is set on the foot of the shared cell, so every one ends in the corner. The heading rides on
+  // the active point's top (a transform, measured), so it stays just above it as the points change length.
+  useLayoutEffect(() => {
+    const box = points.current
+    const h = head.current
+    if (!box || !h) return
+    const place = () => {
+      const layer = box.children[active] as HTMLElement | undefined
+      if (layer) h.style.transform = `translateY(${box.clientHeight - layer.offsetHeight}px)`
+    }
+    place()
+    const ro = new ResizeObserver(place)
+    ro.observe(box)
+    return () => ro.disconnect()
+  }, [active])
+
   const product = POINTS[active].product
 
   return (
@@ -241,30 +259,31 @@ export function ProductFilm() {
           ))}
         </div>
 
-        {/* Night blue under the copy, so white text holds over the bright plant and office */}
+        {/* A faint night blue along the foot, under the copy (founder: 80% lighter, only above the lower margin) */}
         <div aria-hidden className={css.shade} />
 
         {/*
-          The copy, set straight on the film (founder: like the reference, no card): the product's line as the
-          heading, then the point as one paragraph with its name run in, and its number at the end. Each part's
-          layers share one cell, so the heading never moves; a point is top-aligned under it.
+          The copy, set straight on the film in the bottom-right corner (founder: like the reference, no card; a
+          narrow column): the product's line as the heading, then the point as one paragraph with its name run
+          in, and its number at the end. The headings share one cell and the points another, each layer on the
+          cell's foot.
         */}
         <div aria-hidden className={css.copy}>
-          <div className="grid">
+          <div ref={head} className={`grid ${css.head}`}>
             {PRODUCTS.map((p) => (
               <p key={p.key} className={`text-balance ${css.layer} ${css.heading}`} data-state={p.key === product ? 'on' : p.key === 'edge' ? 'past' : 'before'}>
                 {p.title}
               </p>
             ))}
           </div>
-          <div className="mt-4 grid md:mt-5">
+          <div ref={points} className={`mt-4 grid md:mt-5 ${css.points}`}>
             {POINTS.map((pt, i) => (
               <div key={pt.name} className={css.layer} data-state={stateOf(i, active)}>
                 <p className={`text-pretty ${css.point}`}>
                   <span className="font-medium">{pt.name}.</span> {pt.does} {pt.result}
                 </p>
-                <p className="t-numeral mt-4 text-on-dark-muted md:mt-5">
-                  <span className="text-on-dark">{String(pt.n).padStart(2, '0')}</span> / {TOTAL}
+                <p className="t-numeral mt-4 md:mt-5">
+                  {String(pt.n).padStart(2, '0')} / {TOTAL}
                 </p>
               </div>
             ))}

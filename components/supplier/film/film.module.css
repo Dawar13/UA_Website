@@ -66,26 +66,22 @@
   }
 }
 
-/* Night blue under the copy (founder: text straight on the film, like the
-   reference). Deepest under the copy, at the foot and on the right from
-   768px, so the rest of each scene stays as filmed. */
+/* A faint night blue along the foot of the film (founder, after review: the
+   blue 80% lighter, "only just above the lower margin"), so each scene stays
+   almost as filmed. It no longer carries the text's contrast on the bright
+   frames: see CLAUDE.md 6.14 for what was measured. */
 .shade {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to top, rgb(7 25 63 / 0.86) 0%, rgb(7 25 63 / 0.72) 38%, rgb(7 25 63 / 0) 72%);
-}
-@media (min-width: 48rem) {
-  .shade {
-    background:
-      linear-gradient(to top, rgb(7 25 63 / 0.62) 0%, rgb(7 25 63 / 0.4) 40%, rgb(7 25 63 / 0) 72%),
-      linear-gradient(to left, rgb(7 25 63 / 0.62) 0%, rgb(7 25 63 / 0.48) 48%, rgb(7 25 63 / 0) 78%);
-  }
+  background: linear-gradient(to top, rgb(7 25 63 / 0.15) 0%, rgb(7 25 63 / 0.15) 18%, rgb(7 25 63 / 0) 50%);
 }
 
-/* The copy: on phones from frame line to frame line, 32px above the foot;
-   from 768px in the right half, on the content edge 48px above the frame's
-   bottom line; from 1024px on columns 6 to 12, like the reference. */
+/* The copy, in the bottom-right corner (founder: "to a bit of side and
+   corner", "less in width, more in vertical length"): on phones from content
+   edge to content edge, 32px above the foot; from 768px the right half, its
+   foot 48px above the frame's bottom line; columns 8 to 12 from 1024px and 9
+   to 12 from 1440px, ending on the content edge. */
 .copy {
   position: absolute;
   left: var(--content-x);
@@ -101,7 +97,27 @@
 }
 @media (min-width: 64rem) {
   .copy {
-    left: calc(var(--content-x) + (100% - 2 * var(--content-x) + var(--gutter)) * 5 / 12);
+    left: calc(var(--content-x) + (100% - 2 * var(--content-x) + var(--gutter)) * 7 / 12);
+  }
+}
+@media (min-width: 90rem) {
+  .copy {
+    left: calc(var(--content-x) + (100% - 2 * var(--content-x) + var(--gutter)) * 8 / 12);
+  }
+}
+
+/* Every layer sits on its cell's foot, so each point ends in the corner; the
+   heading is moved down onto the active point (ProductFilm) */
+.head > .layer,
+.points > .layer {
+  align-self: end;
+}
+.head {
+  transition: transform var(--t-fast) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .head {
+    transition: none;
   }
 }
 
@@ -115,8 +131,7 @@
 
 /* The point: one short paragraph, its name run in, a step larger than body */
 .point {
-  max-width: 34em;
-  font-size: clamp(1rem, 1.5vw, 1.375rem);
+  font-size: clamp(1rem, 1.5vw, 1.5rem);
   line-height: 1.4;
   letter-spacing: -0.005em;
 }
