@@ -313,3 +313,18 @@
     margin-block: calc((2.75rem - 0.9rem) / -2);
   }
 }
+
+/* ---- The currency toggle (RoiSection) ------------------------------------
+   Below 1024px it has its own row under the sub-line. From 1024px it sits in
+   the empty quarter beside the heading, centred on the heading's first line
+   (36px tall; 44px on touch). */
+@media (min-width: 64rem) {
+  .currency {
+    margin-top: max(0px, calc((var(--t-heading-size) * 1.2 - 2.25rem) / 2));
+  }
+}
+@media (min-width: 64rem) and (pointer: coarse) {
+  .currency {
+    margin-top: max(0px, calc((var(--t-heading-size) * 1.2 - 2.75rem) / 2));
+  }
+}

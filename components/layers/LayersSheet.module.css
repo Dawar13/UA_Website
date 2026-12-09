@@ -1,40 +1,40 @@
 /*
  * 02 / Architecture as one composed drawing sheet (CLAUDE.md 6.3, 11a).
  *
+ * Founder, Architecture round: the heading is the sheet's headline, across
+ * the top under the label row, its last line finished by a band of blue
+ * section hatching (HatchedHeadline); the exploded drawing takes the columns
+ * the heading used to hold.
+ *
  * Pinned (JavaScript; 1024px up and at least 35rem tall, or 768px up in
  * portrait; keep in step with LAYERS_PINNED_QUERY in stage.ts): the whole sheet,
- * label row, heading, intro, exploded drawing, readout, layer text and rail,
+ * label row, headline, intro, exploded drawing, layer text, readout and rail,
  * sticks inside the frame, from the nav line to the bottom frame line, while
  * the track scrolls past it. Every element has a fixed grid area, so changing
  * layers moves nothing. The text is top-aligned in its area and the drawing
  * is sized from its area (container units), never from its content. The
- * heading's box top sits --section-pad-top below the section rule, as in
- * every section, and the layer text shares that top line.
+ * headline keeps the section's distance below the rule where the screen is
+ * tall enough (--section-pad-top) and comes closer on a laptop, so the
+ * drawing keeps the height.
  *
  * Arrangements, all on the sheet grid:
- *   stack  768px up, portrait: heading, drawing, text in one column, with the
- *          readout under the drawing from 75rem tall
- *   top    1024px up, landscape: heading over the drawing on columns 1 to 7,
- *          text on 8 to 12
- *   side   1280px up, landscape: heading | drawing | text, the readout under
- *          heading and drawing; columns 3 | 5 | 4 to 1439px; from 1440px the
- *          heading area is 4 columns with its type held to 3.5 (intro 3) and
- *          the drawing takes columns 4 to 8 from half a column in
- *   tall   1280px up, landscape, 52.5rem tall: drawing on 1 to 7 with the
- *          readout under it, heading over the text on 8 to 12
+ *   wide   1024px up, landscape: headline across columns 1 to 12; the drawing
+ *          on 1 to 7 for the rest of the height; on 8 to 12 the intro, the
+ *          layer text and, where it fits, the readout
+ *   stack  768px up, portrait: headline, intro, drawing, text, and the
+ *          readout where it fits, in one column
  *
- * Measured fallbacks (LayersStage), so the sheet holds at any size: if the
- * heading would run into the readout, the readout is set aside (data-noread
- * on the grid) and the drawing takes the height; if the longest layer would
- * run past its area, or the drawing would drop below 15rem, the text turns
- * dense (data-dense on the text area); then, in the side arrangement, the
- * text takes a column from the drawing (data-wide on the grid); last, on very
- * short screens, the heading and text start just under the label row
- * (data-compact on the grid), the one departure from the section spacing.
+ * Measured fallbacks (LayersStage), so the sheet holds at any size: the
+ * readout is set only where the text and drawing still fit with it (else it
+ * stays for screen readers); if the longest layer would run past its area, or
+ * the drawing would drop below 15rem, the text turns dense (data-dense on the
+ * text area and the grid); then, in landscape, the text takes a column from
+ * the drawing (data-wide); last, on very short screens, the headline sits
+ * closer under the label row (data-compact).
  *
  * Phones, landscape tablets narrower than 1024px (their text column would be
- * too narrow), screens under 35rem tall and no JavaScript: the sheet flows as a normal section
- * (label, heading, intro) and the stacked layout follows it.
+ * too narrow), screens under 35rem tall and no JavaScript: the sheet flows as
+ * a normal section (label, headline, intro) and the stacked layout follows it.
  */
 
 /* ---------- flowing sheet (stacked layout) ---------- */
@@ -63,6 +63,24 @@
   min-height: 0;
 }
 
+/* The headline row: a white ground from edge to edge of the content, so the
+   construction lines stop at the title strip and resume below it */
+.headline {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  background: var(--white);
+}
+
+.intro {
+  justify-self: start;
+  width: fit-content;
+  max-width: calc(60ch + 1.5rem);
+  margin-top: 1.25rem;
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  background: var(--white);
+}
+
 .pinned {
   display: none;
 }
@@ -78,16 +96,75 @@
   }
 }
 
-@media (min-width: 64rem) {
-  .head {
-    grid-column: 1 / span 7;
+/* ---------- the headline's hatched band (HatchedHeadline) ---------- */
+
+.headlineBox {
+  position: relative;
+}
+
+/* Placed by script from the last line box: cap line to baseline, one gutter
+   after the text, to the content edge. Not shown until it is placed. */
+.band {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.band[data-placed] {
+  opacity: 1;
+}
+
+.bandHatch {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--blue-signal);
+  --hatch-ink: var(--blue-signal);
+  --hatch-gap: 6px;
+  --hatch-angle: -45deg;
+}
+
+/* A white cover slides off to the right: the hatching is revealed from the text outwards */
+.bandCover {
+  position: absolute;
+  inset: 0;
+  background: var(--white);
+  transform: translateX(0);
+  transition: transform 900ms var(--ease-out) 150ms;
+}
+
+.band[data-in] .bandCover {
+  transform: translateX(101%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandCover {
+    transition: none;
+  }
+}
+
+/* Phones: a strip of the same hatching under the headline, one gutter below it */
+@media not all and (min-width: 48rem) {
+  .band {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 0.625rem;
+    margin-top: 1rem;
+    opacity: 1;
+  }
+
+  :global(html:not([data-js])) .bandCover {
+    display: none;
   }
 }
 
 /* ---------- pinned sheet ---------- */
 
 @media (min-width: 64rem) and (min-height: 35rem), (min-width: 48rem) and (orientation: portrait) {
-  /* After the track, the readout's last row stands --section-pad above the next rule, as in every section */
+  /* After the track, the sheet's last line stands --section-pad above the next rule, as in every section */
   :global(html[data-js]) .section {
     padding-bottom: calc(var(--section-pad) - var(--margin) - 1.25rem);
   }
@@ -109,17 +186,28 @@
   }
 
   :global(html[data-js]) .grid {
-    /* how far an area may rise towards the label row where nothing sits above it */
-    --lift: calc(var(--section-pad-top) - 1.5rem);
+    /* The headline's box top: the section rhythm where the screen is tall
+       enough, closer under the label row on a laptop (3.5rem at 708px) */
+    --head-top: clamp(3.5rem, calc(100svh - 44rem), var(--section-pad-top));
+    /* headline to the drawing and text */
+    --below-head: clamp(1.5rem, calc(1.5rem + (100svh - 44rem) * 0.25), 3rem);
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
-    /* the heading's box top, as in every section */
-    padding-top: var(--section-pad-top);
-    /* the readout's last row stops just above the bottom frame line */
+    padding-top: var(--head-top);
+    /* the last line stops just above the bottom frame line */
     padding-bottom: 1.25rem;
-    row-gap: 1.5rem;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  }
+
+  :global(html[data-js]) .head {
+    display: contents;
+  }
+
+  :global(html[data-js]) .headline {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-bottom: var(--below-head);
   }
 
   :global(html[data-js]) .pinned {
@@ -130,20 +218,22 @@
     display: none;
   }
 
-  /* stack: heading, drawing, text */
-  :global(html[data-js]) .head {
+  /* stack: headline, intro, drawing, text, readout */
+  :global(html[data-js]) .intro {
     grid-column: 1 / -1;
-    grid-row: 1;
+    grid-row: 2;
+    margin-top: 0;
   }
 
   :global(html[data-js]) .draw {
     grid-column: 1 / -1;
-    grid-row: 2;
+    grid-row: 3;
+    margin-block: 1.5rem;
   }
 
   :global(html[data-js]) .text {
     grid-column: 1 / -1;
-    grid-row: 3;
+    grid-row: 4;
   }
 
   :global(html[data-js]) .divider {
@@ -158,209 +248,145 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-}
 
-/* Very short screens, the last fallback: heading and text start just under the label row */
-@media (min-width: 64rem) and (min-height: 35rem), (min-width: 48rem) and (orientation: portrait) {
-  :global(html[data-js]) .grid[data-compact] {
-    padding-top: 4rem;
-    --lift: 2.5rem;
-  }
-}
-
-/* stack on a tall portrait screen: the readout fits under the drawing */
-@media (min-width: 48rem) and (min-height: 75rem) and (orientation: portrait) {
-  :global(html[data-js]) .grid {
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-  }
-
-  :global(html[data-js]) .read {
+  :global(html[data-js]) .grid[data-read] .read {
     position: static;
     width: auto;
     height: auto;
     overflow: visible;
     clip-path: none;
     grid-column: 1 / -1;
-    grid-row: 3;
+    grid-row: 5;
+    margin-top: 1.5rem;
   }
 
-  :global(html[data-js]) .text {
-    grid-row: 4;
+  /* dense: the intro in Small, as the layer body */
+  :global(html[data-js]) .grid[data-dense] .intro {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  /* Very short screens, the last fallback: the headline sits closer under the label row */
+  :global(html[data-js]) .grid[data-compact] {
+    --head-top: 2.875rem;
+    --below-head: 1.25rem;
   }
 }
 
-/* top: heading over the drawing on columns 1 to 7, text on 8 to 12 */
+/* wide: headline across the top, drawing on 1 to 7, intro, text and readout on 8 to 12 */
 @media (min-width: 64rem) and (min-height: 35rem) and (orientation: landscape) {
   :global(html[data-js]) .grid {
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
   }
 
-  :global(html[data-js]) .head,
   :global(html[data-js]) .draw {
     grid-column: 1 / span 7;
-  }
-
-  :global(html[data-js]) .draw {
-    grid-row: 2;
-  }
-
-  :global(html[data-js]) .text {
-    grid-column: 8 / -1;
-    grid-row: 1 / -1;
+    grid-row: 2 / -1;
+    margin-block: 0;
   }
 
   :global(html[data-js]) .divider {
     display: block;
     grid-column: 7;
-    grid-row: 1 / -1;
-  }
-}
-
-/* side: heading | drawing | text, readout under heading and drawing */
-@media (min-width: 80rem) and (min-height: 35rem) and (orientation: landscape) {
-  :global(html[data-js]) .grid {
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-row: 2 / -1;
   }
 
-  :global(html[data-js]) .head {
-    grid-column: 1 / span 3;
-    grid-row: 1;
+  :global(html[data-js]) .intro,
+  :global(html[data-js]) .text,
+  :global(html[data-js]) .grid[data-read] .read {
+    grid-column: 8 / -1;
   }
 
-  :global(html[data-js]) .draw {
-    grid-column: 4 / span 5;
-    grid-row: 1;
-    /* nothing sits above the drawing here, so it may rise to the label row */
-    margin-top: calc(-1 * var(--lift));
+  /* the intro leads the text column, closed by a hairline */
+  :global(html[data-js]) .intro {
+    position: relative;
+    grid-row: 2;
+    max-width: none;
+    width: auto;
+    justify-self: stretch;
+    padding-bottom: 1.25rem;
+  }
+
+  :global(html[data-js]) .intro::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0.75rem;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
   }
 
   :global(html[data-js]) .text {
-    grid-column: 9 / -1;
-    grid-row: 1 / -1;
+    grid-row: 3;
+    padding-top: 1.25rem;
   }
 
-  :global(html[data-js]) .divider {
-    grid-column: 8;
+  :global(html[data-js]) .grid[data-dense] .intro {
+    padding-bottom: 1rem;
   }
 
-  :global(html[data-js]) .read {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    grid-column: 1 / span 8;
-    grid-row: 2;
+  :global(html[data-js]) .grid[data-dense] .text {
+    padding-top: 1rem;
   }
 
-  /* The heading would run into the readout: set it aside, the drawing takes the height */
-  :global(html[data-js]) .grid[data-noread] .read {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  :global(html[data-js]) .grid[data-read] .read {
+    grid-row: 4;
   }
 
-  :global(html[data-js]) .grid[data-noread] .head,
-  :global(html[data-js]) .grid[data-noread] .draw {
-    grid-row: 1 / -1;
+  /* The text takes a column from the drawing */
+  :global(html[data-js]) .grid[data-wide] .draw {
+    grid-column: 1 / span 6;
+  }
+
+  :global(html[data-js]) .grid[data-wide] .divider {
+    grid-column: 6;
+  }
+
+  :global(html[data-js]) .grid[data-wide] .intro,
+  :global(html[data-js]) .grid[data-wide] .text,
+  :global(html[data-js]) .grid[data-wide][data-read] .read {
+    grid-column: 7 / -1;
   }
 }
 
 /*
- * From 1440px: the heading area takes columns 1 to 4, but its type stays
- * within 3.5 columns (three lines) and the intro within 3, so the drawing can
- * take columns 4 to 8 from half a column in. The drawing is width-bound here,
- * so that extra width is what lets it grow.
+ * 1024 to 1279px, landscape: the text column is too narrow to hold the intro
+ * and the longest layer, while the drawing (width-bound here) has height to
+ * spare, so the intro sits over the drawing on columns 1 to 7 and the text
+ * takes the column's full height.
  */
-@media (min-width: 90rem) and (min-height: 35rem) and (orientation: landscape) {
-  :global(html[data-js]) .head {
-    grid-column: 1 / span 4;
+@media (min-width: 64rem) and (max-width: 79.99rem) and (min-height: 35rem) and (orientation: landscape) {
+  :global(html[data-js]) .intro {
+    grid-column: 1 / span 7;
+    padding-bottom: 0;
   }
 
-  /* 3.5 of the area's 4 columns: 0.875 of it, plus the part of a gutter that falls inside */
-  :global(html[data-js]) .head .title {
-    max-width: calc(87.5% + 0.375 * var(--gutter));
-  }
-
-  /* 3 of its 4 columns */
-  :global(html[data-js]) .head .intro {
-    max-width: calc(75% - 0.25 * var(--gutter));
+  :global(html[data-js]) .intro::after {
+    display: none;
   }
 
   :global(html[data-js]) .draw {
-    grid-column: 4 / span 5;
-    /* half a column and half a gutter clear of the heading: 0.5c + 0.5g of a 5c + 4g area */
-    padding-left: calc(10% + 0.1 * var(--gutter));
-  }
-}
-
-/* Short screens: the text takes a fifth column from the drawing */
-@media (min-width: 80rem) and (min-height: 35rem) and (orientation: landscape) {
-  :global(html[data-js]) .grid[data-wide] .draw {
-    grid-column: 4 / span 4;
+    grid-row: 3 / -1;
   }
 
-  :global(html[data-js]) .grid[data-wide] .text {
-    grid-column: 8 / -1;
-  }
-
-  :global(html[data-js]) .grid[data-wide] .divider {
-    grid-column: 7;
-  }
-}
-
-@media (min-width: 90rem) and (min-height: 35rem) and (orientation: landscape) {
-  /* the same clearance: 0.5c + 0.5g of a 4c + 3g area */
-  :global(html[data-js]) .grid[data-wide] .draw {
-    padding-left: calc(12.5% + 0.125 * var(--gutter));
-  }
-}
-
-/* tall: drawing on 1 to 7 with the readout under it, heading over the text on 8 to 12 */
-@media (min-width: 80rem) and (min-height: 52.5rem) and (orientation: landscape) {
-  :global(html[data-js]) .grid {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-  }
-
-  :global(html[data-js]) .draw,
-  :global(html[data-js]) .grid[data-noread] .draw,
-  :global(html[data-js]) .grid[data-wide] .draw {
-    grid-column: 1 / span 7;
-    grid-row: 1 / 3;
-    padding-left: 0;
-  }
-
-  /* back to the type's own widths (the intro keeps its measure) */
-  :global(html[data-js]) .head .title,
-  :global(html[data-js]) .head .intro {
-    max-width: revert-layer;
-  }
-
-  :global(html[data-js]) .read {
-    grid-column: 1 / span 7;
-    grid-row: 3;
-  }
-
-  :global(html[data-js]) .head,
-  :global(html[data-js]) .grid[data-noread] .head {
-    grid-column: 8 / -1;
-    grid-row: 1;
-    /* with the row gap, a clear break between the intro and the layer text */
-    padding-bottom: 1rem;
-  }
-
-  :global(html[data-js]) .text,
-  :global(html[data-js]) .grid[data-wide] .text {
-    grid-column: 8 / -1;
+  :global(html[data-js]) .text {
     grid-row: 2 / 4;
+    padding-top: 0;
   }
 
-  :global(html[data-js]) .divider,
-  :global(html[data-js]) .grid[data-wide] .divider {
-    grid-column: 7;
+  :global(html[data-js]) .grid[data-dense] .text {
+    padding-top: 0;
   }
+
+  :global(html[data-js]) .grid[data-wide] .intro {
+    grid-column: 1 / span 6;
+  }
+}
+
+/* While LayersStage measures the fallbacks, nothing in the sheet transitions */
+.grid[data-fitting],
+.grid[data-fitting] * {
+  transition: none !important;
 }
 
 /* ---------- areas ---------- */
@@ -387,10 +413,12 @@
 }
 
 .divider {
+  /* over the white grounds of the intro and text, which reach into the gutter */
+  position: relative;
+  z-index: 1;
   width: 1px;
   justify-self: end;
   margin-right: calc(var(--gutter) / -2 - 0.5px);
-  margin-top: calc(-1 * var(--lift, 0px));
   background: var(--line);
 }
 

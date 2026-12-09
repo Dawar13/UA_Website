@@ -38,6 +38,8 @@ export type ImageKey =
   | 'plant-sky'
   | 'plant-sky-tall'
   | 'flow-glow'
+  /** The OEM Engine section's halftone sky, behind the pinned stage's drawing frame (founder, Engine round) */
+  | 'engine-sky'
 
 export type DrawingKey =
   | 'drawing-01'
@@ -1415,11 +1417,25 @@ export const site = {
     /** The calculator's own strings. `{n}`, `{total}` and `{pct}` are filled in by the component. */
     ui: {
       revenue: 'Your annual revenue',
-      revenueUnit: 'crore',
-      /** The slider's spoken value and the quick-pick chips, `{n}` in ₹ crore */
-      revenueSpoken: '₹{n} crore',
-      chip: '₹{n} cr',
+      /** The revenue field's unit in each currency (₹ crore, $ million, ¥ billion; content/roiConfig.ts) */
+      revenueUnit: { INR: 'crore', USD: 'million', JPY: 'billion' },
+      /** The slider's spoken value, `{n}` in the field's unit */
+      revenueSpoken: { INR: '₹{n} crore', USD: '${n} million', JPY: '¥{n} billion' },
+      /** The quick-pick chips: `{n}` in ₹ crore, or a compact amount with its M or B (`$1B`, `¥500M`) */
+      chip: { INR: '₹{n} cr', USD: '${n}', JPY: '¥{n}' },
       chipsLabel: 'Quick picks',
+      /**
+       * The currency toggle (founder: "a currency toggle in blue"). Each option
+       * shows its symbol and code; `names` is read after the code. `rate` is the
+       * note shown with USD or JPY, `{inr}` and `{cur}` filled from the rate in
+       * content/roiConfig.ts: "Converted at ₹92 = $1" (no-break spaces keep the
+       * rate on one line where the note wraps beside the toggle on phones).
+       */
+      currency: {
+        label: 'Currency',
+        names: { INR: 'Indian rupee', USD: 'US dollar', JPY: 'Japanese yen' },
+        rate: 'Converted at {inr} = {cur}',
+      },
       groups: { ai: 'Utopian AI', edge: 'Utopian Edge' },
       /** Column heads over the matrix, from 1440px (every input is shown; founder: no hidden assumptions) */
       columns: { agent: 'Agent', inputs: 'Inputs', value: 'Annual value' },

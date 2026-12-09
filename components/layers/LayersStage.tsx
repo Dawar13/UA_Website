@@ -10,6 +10,7 @@ import { LayersDrawing, type LayerState } from './LayersDrawing'
 import css from './LayersSheet.module.css'
 import { LayerText } from './LayerText'
 import { Readout } from './Readout'
+import { useSeparation } from './useSeparation'
 
 /** Progress at which the planes reach full separation (the second layer starts at 0.25) */
 const SEPARATE_BY = 0.2
@@ -21,6 +22,8 @@ const RAIL_ROW = 28
 const NAV_H = 72
 /** Smallest height the drawing's area may keep before the text gives way (px) */
 const MIN_DRAW = 240
+/** The readout is set only where the drawing keeps at least this height beside or above it (px) */
+const MIN_DRAW_READ = 380
 
 const S = site.layers
 const COUNT = S.layers.length
@@ -46,15 +49,16 @@ const vbRatio = { '--vb-ratio': (G.VBW / G.VBH).toFixed(4) } as CSSProperties
 /**
  * The pinned stage: the drawing, readout, layer text, divider and rail, set
  * as areas of the sheet grid in LayersSection (this renders inside a
- * `display: contents` wrapper). Scroll progress through the track separates
- * the planes (scrubbed, transform only) and selects the active layer (state
- * changes only when the index does).
+ * `display: contents` wrapper, beside the headline and intro). Scroll
+ * progress through the track opens the stack (smoothed, transform only) and
+ * selects the active layer (state changes only when the index does).
  */
 export function LayersStage() {
   const trackRef = useRef<HTMLElement | null>(null)
   const drawRef = useRef<HTMLDivElement>(null)
   const paneRef = useRef<HTMLDivElement>(null)
   const stackRef = useRef<HTMLDivElement>(null)
+  const readRef = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
 
   // The track belongs to the server-rendered sheet; find it before useScroll reads the ref.
@@ -82,52 +86,74 @@ export function LayersStage() {
 
   // Measured fallbacks, so the sheet holds at any size (LayersSheet.module.css).
   // From the most generous setting down, the first that fits is kept:
-  //   0  as designed
-  //   1  dense text: body in Small, a tighter rhythm
-  //   2  dense text, and in the side arrangement the text takes a column from the drawing
-  //   3  as 2, and heading and text start just under the label row (the one
-  //      departure from the section spacing, for very short screens)
-  // At every level, where the heading sits above the readout and would run
-  // into it, the readout is set aside and the drawing takes the height.
+  //   readout  as designed, with the readout under the layer text (or under
+  //            the drawing, in portrait), where the drawing keeps MIN_DRAW_READ
+  //   0        as designed, the readout set aside (kept for screen readers)
+  //   1        dense text: intro and body in Small, a tighter rhythm
+  //   2        dense, and in landscape the text takes a column from the drawing
+  //   3        as 2, and the headline sits closer under the label row
   // The text is top-aligned in its area; it fits when the longest layer ends
   // inside it, and the drawing when its area keeps at least MIN_DRAW.
   useIsoLayoutEffect(() => {
     const pane = paneRef.current
     const stack = stackRef.current
     const draw = drawRef.current
+    const read = readRef.current
     const grid = pane?.closest<HTMLElement>('[data-layers-grid]')
-    const head = grid?.querySelector<HTMLElement>('[data-layers-head]')
-    if (!pane || !stack || !draw || !grid || !head) return
+    if (!pane || !stack || !draw || !read || !grid) return
     const flag = (el: HTMLElement, name: string, on: boolean) => {
       if (on) el.setAttribute(`data-${name}`, '')
       else el.removeAttribute(`data-${name}`)
     }
+    const steps = [
+      { read: true, level: 0 },
+      { read: false, level: 0 },
+      { read: false, level: 1 },
+      { read: false, level: 2 },
+      { read: false, level: 3 },
+    ]
+    // Transitions are suspended while measuring: with reduced motion every
+    // property carries a 0.01ms transition (app/globals.css), so a size read
+    // straight after a flag changes would still be the old one.
     const fit = () => {
-      for (let level = 0; level <= 3; level++) {
-        flag(pane, 'dense', level >= 1)
-        flag(grid, 'wide', level >= 2)
-        flag(grid, 'compact', level >= 3)
-        flag(grid, 'noread', false)
-        flag(grid, 'noread', head.scrollHeight > head.clientHeight + 0.5)
-        if (stack.offsetHeight <= pane.clientHeight + 0.5 && draw.clientHeight >= MIN_DRAW) return
+      grid.setAttribute('data-fitting', '')
+      try {
+        for (const s of steps) {
+          flag(grid, 'read', s.read)
+          flag(pane, 'dense', s.level >= 1)
+          flag(grid, 'dense', s.level >= 1)
+          flag(grid, 'wide', s.level >= 2)
+          flag(grid, 'compact', s.level >= 3)
+          const textFits = stack.offsetHeight <= pane.clientHeight + 0.5
+          const room = s.read ? MIN_DRAW_READ : MIN_DRAW
+          if (textFits && draw.clientHeight >= room && (!s.read || read.offsetHeight > 2)) return
+        }
+      } finally {
+        grid.removeAttribute('data-fitting')
       }
     }
     fit()
+    // The grid's own size, and the text's: a web font that arrives after the
+    // first fit changes the text's height but not the grid's. fit() always
+    // starts from the top, so running it again settles on the same result.
     const ro = new ResizeObserver(fit)
     ro.observe(grid)
+    ro.observe(stack)
+    const intro = grid.querySelector<HTMLElement>('[data-layers-intro]')
+    if (intro) ro.observe(intro)
     document.fonts?.ready.then(fit).catch(() => {})
-    return () => ro.disconnect()
+    document.fonts?.addEventListener('loadingdone', fit)
+    return () => {
+      ro.disconnect()
+      document.fonts?.removeEventListener('loadingdone', fit)
+    }
   }, [])
 
-  // Plane separation, scrubbed. The stack opens about its centre.
-  const sep = useTransform(scrollYProgress, [0, SEPARATE_BY], [G.SEP_MIN, G.SEP_MAX])
-  const o0 = useTransform(sep, (s) => 1.5 * (s - G.SEP_MAX))
-  const o1 = useTransform(sep, (s) => 0.5 * (s - G.SEP_MAX))
-  const o2 = useTransform(sep, (s) => -0.5 * (s - G.SEP_MAX))
-  const o3 = useTransform(sep, (s) => -1.5 * (s - G.SEP_MAX))
+  // The stack opens over the start of the track, smoothed and eased (useSeparation)
+  const run = useTransform(scrollYProgress, (p) => Math.min(1, Math.max(0, p / SEPARATE_BY)))
+  const { offsets, labelDetail } = useSeparation(run)
   // A function transform, so Motion keeps it on the main thread with the
   // track's own offsets (an accelerated scroll timeline ignores them here).
-  const labelDetail = useTransform(sep, (s) => Math.min(1, Math.max(0, (s - 34) / 16)))
   const hint = useTransform(scrollYProgress, (p) => Math.max(0, 1 - p / HINT_FADE))
 
   const states: LayerState[] = S.layers.map((_, i) =>
@@ -139,9 +165,9 @@ export function LayersStage() {
     if (!el) return
     const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || NAV_H
     const top = el.getBoundingClientRect().top + window.scrollY - navH
-    const run = el.offsetHeight - (window.innerHeight - navH)
+    const span = el.offsetHeight - (window.innerHeight - navH)
     const p = i === 0 ? 0 : (i + 0.4) / COUNT
-    window.scrollTo({ top: top + run * p, behavior: reduced ? 'auto' : 'smooth' })
+    window.scrollTo({ top: top + span * p, behavior: reduced ? 'auto' : 'smooth' })
   }
 
   return (
@@ -151,13 +177,13 @@ export function LayersStage() {
         <div className={css.drawing} style={vbRatio}>
           <LayersDrawing
             states={states}
-            offsets={reduced ? undefined : [o0, o1, o2, o3]}
+            offsets={reduced ? undefined : offsets}
             labelDetail={reduced ? undefined : labelDetail}
             reduced={reduced}
           />
           {/* With reduced motion the planes start apart, so there is nothing to separate.
               Bottom right of the drawing, under the plane labels: empty while the planes are
-              stacked (the only time it shows), and clear of the readout title at the left. */}
+              stacked (the only time it shows). */}
           {reduced ? null : (
             <m.p
               aria-hidden
@@ -169,12 +195,6 @@ export function LayersStage() {
             </m.p>
           )}
         </div>
-      </div>
-
-      {/* what the semantic layer read from the sheet; its title sits in the row gap above it,
-          and the white ground masks the construction lines */}
-      <div data-layers-read className={css.read}>
-        <Readout shown={inView && index >= 1} reduced={reduced} title="above" className="-mx-3 bg-white px-3" />
       </div>
 
       <div aria-hidden className={css.divider} />
@@ -195,7 +215,7 @@ export function LayersStage() {
               <LayerText
                 layer={l}
                 titleAs="p"
-                titleClass="t-title mt-3"
+                titleClass="t-title mt-3 group-data-dense/pane:mt-2"
                 bodyClass="t-body mt-3 group-data-dense/pane:t-small group-data-dense/pane:mt-2"
                 specsClass="mt-6 group-data-dense/pane:mt-4"
                 rowClass="py-2.5 group-data-dense/pane:py-2"
@@ -203,6 +223,12 @@ export function LayersStage() {
             </m.div>
           ))}
         </div>
+      </div>
+
+      {/* what the semantic layer read from the sheet, where there is room for it;
+          the white ground masks the construction lines */}
+      <div ref={readRef} data-layers-read className={css.read}>
+        <Readout shown={inView && index >= 1} reduced={reduced} className="-mx-3 bg-white px-3" />
       </div>
 
       <nav aria-label={S.railLabel} className={css.rail}>

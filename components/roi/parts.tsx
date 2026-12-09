@@ -2,7 +2,17 @@
 
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { UNIT_TEXT } from '@/content/roiConfig'
-import { formatField, inrParts, parseNumber, type InputDef } from '@/lib/roi'
+import {
+  fieldFromShown,
+  fieldToShown,
+  formatFieldIn,
+  isMoneyUnit,
+  moneyParts,
+  parseNumber,
+  type CurrencyDef,
+  type InputDef,
+  type UnitKey,
+} from '@/lib/roi'
 import { useReducedMotion } from '@/lib/useReducedMotion'
 import styles from './roi.module.css'
 
@@ -17,7 +27,15 @@ export const COUNT_MS = 300
 function useCountUp(value: number, write: (n: number) => void) {
   const reduced = useReducedMotion()
   const shown = useRef(value)
+  // A new `write` (another currency) rewrites the number on screen at once
+  const written = useRef(write)
   useLayoutEffect(() => {
+    if (written.current === write) return
+    written.current = write
+    write(shown.current)
+  }, [write])
+  useLayoutEffect(() => {
+    const write = written.current
     const from = shown.current
     if (reduced || from === value) {
       shown.current = value
@@ -33,34 +51,56 @@ function useCountUp(value: number, write: (n: number) => void) {
       if (t < 1) raf = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(raf)
-    // `write` only touches refs and pure formatters
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // `written` is a ref; `write` only touches refs and pure formatters
   }, [value, reduced])
 }
 
 /**
- * A rupee amount, `₹8.5 lakh` or `₹2.7 crore`, counting up on change. The text
- * React renders is frozen at the first value (the server's), so React never
- * writes over the count; the hook owns the text after that.
+ * A money amount in the chosen currency, `₹8.5 lakh`, `₹2.7 crore`, `$1.4M`
+ * or `¥690K`, counting up on change (the value is always rupees). The text
+ * React renders is frozen at the first value (the server's, in INR), so React
+ * never writes over the count; the hook owns the text after that, and a change
+ * of currency rewrites it at once. The unit is set in `unitClassName`, after a
+ * space for lakh and crore and straight after the number for K, M and B.
  */
-export function CountInr({ value, unitClassName = '' }: { value: number; unitClassName?: string }) {
+export function CountMoney({
+  value,
+  currency,
+  unitClassName = '',
+}: {
+  value: number
+  currency: CurrencyDef
+  unitClassName?: string
+}) {
   const amountRef = useRef<HTMLSpanElement>(null)
+  const gapRef = useRef<HTMLSpanElement>(null)
   const unitRef = useRef<HTMLSpanElement>(null)
-  const [first] = useState(() => inrParts(value))
-  const write = useCallback((n: number) => {
-    const p = inrParts(n)
-    if (amountRef.current) amountRef.current.textContent = `${p.sign}₹${p.amount}`
-    if (unitRef.current) unitRef.current.textContent = p.unit
-  }, [])
+  const [first] = useState(() => moneyParts(value, currency))
+  const write = useCallback(
+    (n: number) => {
+      const p = moneyParts(n, currency)
+      if (amountRef.current) amountRef.current.textContent = `${p.sign}${p.symbol}${p.amount}`
+      if (gapRef.current) gapRef.current.textContent = p.gap
+      if (unitRef.current) unitRef.current.textContent = p.unit
+    },
+    [currency],
+  )
   useCountUp(value, write)
   return (
     <>
-      <span ref={amountRef}>{`${first.sign}₹${first.amount}`}</span>{' '}
+      <span ref={amountRef}>{`${first.sign}${first.symbol}${first.amount}`}</span>
+      <span ref={gapRef}>{first.gap}</span>
       <span ref={unitRef} className={unitClassName}>
         {first.unit}
       </span>
     </>
   )
+}
+
+/** How a unit shows in a field in this currency: before and after the number, and read aloud */
+export function unitText(unit: UnitKey, currency: CurrencyDef): { prefix?: string; suffix?: string; spoken: string } {
+  const own = isMoneyUnit(unit) ? currency.fields?.[unit] : undefined
+  return own ? { prefix: currency.symbol, suffix: own.suffix, spoken: own.spoken } : UNIT_TEXT[unit]
 }
 
 /** Any number as text, counting up on change */
@@ -86,7 +126,9 @@ export function CountText({ value, format }: { value: number; format: (n: number
  * A labelled number field with its unit: a micro label over a 32px box (44px on
  * touch), on the row's track grid (`span` tracks from 1024px). While the visitor
  * types, the field keeps their text and every valid number goes straight to the
- * formula; on leaving it shows the value in Indian grouping. An edited field has
+ * formula; on leaving it shows the value in Indian grouping. A money field shows
+ * the chosen currency's unit (`$ 3.26 M` for ₹30 crore): `value` and what
+ * `onCommit` receives stay in the input's ₹ unit. An edited field has
  * a signal-blue outline, and a 5px blue square and the reset control at the
  * box's left end, so the right-aligned number never moves. In an unchecked row
  * the label and number turn muted and the outline fades to the faint hairline.
@@ -95,6 +137,7 @@ export function InputField({
   id,
   def,
   value,
+  currency,
   edited,
   dim,
   span,
@@ -105,7 +148,9 @@ export function InputField({
 }: {
   id: string
   def: InputDef
+  /** In the input's own unit (₹ crore, ₹ lakh, rupees, percent...) */
   value: number
+  currency: CurrencyDef
   edited: boolean
   dim: boolean
   span: number
@@ -116,7 +161,7 @@ export function InputField({
 }) {
   const [text, setText] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const unit = UNIT_TEXT[def.unit]
+  const unit = unitText(def.unit, currency)
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') e.currentTarget.blur()
   }
@@ -166,11 +211,11 @@ export function InputField({
           inputMode="decimal"
           autoComplete="off"
           spellCheck={false}
-          value={text ?? formatField(value)}
+          value={text ?? formatFieldIn(fieldToShown(value, def.unit, currency), def.unit, currency)}
           onChange={(e) => {
             setText(e.target.value)
             const n = parseNumber(e.target.value)
-            if (n !== null) onCommit(n)
+            if (n !== null) onCommit(fieldFromShown(n, def.unit, currency))
           }}
           onBlur={() => setText(null)}
           onKeyDown={onKeyDown}

@@ -582,6 +582,104 @@ const BAYER8 = [
 ]
 const FLOW_GLOW = { file: 'backdrops/flow-gradient.jpg', widths: [1000, 1600], aspect: 1034 / 1600, grain: 22 }
 
+// engine-sky: the OEM Engine section's ground (founder, Engine round), behind the
+// pinned stage's drawing frame. The supplied halftone cloud (engine-cloud.png, a 3000px
+// square) is an enlarged web image whose dots are soft, so like the plant sky it is used
+// for its tones only: blurred at its own size until its dots are gone, sampled once per
+// dot of a new screen (`dots` across the square), and set again as a clustered-dot
+// halftone at the output size: round dots on a square grid (the Euclidean spot
+// function), hard-edged, in three colours. Where the source is sky, --blue-night carries
+// pale blue dots; where it is cloud, a blue-white carries --blue-night dots, so the
+// clouds stay white and grey as in the picture, their shadows in the site's night blue
+// rather than black (the picture's black dots read dirty beside the deep blue section).
+// The pitch is a whole number of pixels at every width (6, 8, 12 and 16), so every dot
+// has the same shape, and three colours in a regular pattern compress to little
+// (lossless WebP, about 10 to 80 KB). Served smooth, not pixelated: the browser only
+// ever scales it down, which keeps the dots round.
+const ENGINE_SKY = {
+  file: 'backdrops/engine-cloud.png',
+  sets: [['engine-sky', [900, 1200, 1800, 2400], 150]],
+  /** Blur at the source's size, in px: its dots repeat about every 18px */
+  blur: 7,
+  // [paper, ink] where the source is cloud, and where it is sky
+  cloud: [[0xec, 0xf3, 0xfa], [0x07, 0x19, 0x3f]], // the plant sky's blue-white; --blue-night
+  sky: [[0x78, 0xaa, 0xeb], [0x07, 0x19, 0x3f]], // the plant sky's pale blue; --blue-night
+  /** Sky where the source's blue exceeds its grey by this share (0 to 1), between the two */
+  skyAt: [0.09, 0.14],
+  /** Tone levels: source luma L0..L1 becomes O0..O1 */
+  levels: [0.115, 0.92, 0.15, 0.97],
+  /** The sky keeps at least this much ink, so its edge never fringes in pale blue */
+  skyFloor: 0.62,
+}
+
+/** The Euclidean spot function on a cell's coordinates (-1 to 1): low at the centre, where ink starts */
+function spot(x, y) {
+  const ax = Math.abs(x)
+  const ay = Math.abs(y)
+  return ax + ay > 1 ? 1 - ((ax - 1) ** 2 + (ay - 1) ** 2) : ax * ax + ay * ay
+}
+
+async function halftoneSky(spec, W, dots) {
+  const src = path.join(SRC, spec.file)
+  // sharp blurs after it resizes, so the blur at the source's own size is a pass of its own
+  const blurred = await sharp(src).flatten({ background: '#ffffff' }).removeAlpha().blur(spec.blur).raw().toBuffer({ resolveWithObject: true })
+  const H = Math.round((W * blurred.info.height) / blurred.info.width)
+  const q = W / dots
+  const cw = Math.round(W / q)
+  const ch = Math.round(H / q)
+  const { data } = await sharp(blurred.data, { raw: blurred.info }).resize(cw, ch, { kernel: 'cubic', fit: 'fill' }).raw().toBuffer({ resolveWithObject: true })
+
+  const luma = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255
+  const [L0, L1, O0, O1] = spec.levels
+  const [s0, s1] = spec.skyAt
+  const sky = new Float32Array(cw * ch)
+  const cover = new Float32Array(cw * ch)
+  for (let i = 0; i < cw * ch; i++) {
+    const r = data[i * 3]
+    const g = data[i * 3 + 1]
+    const b = data[i * 3 + 2]
+    const t = Math.min(1, Math.max(0, ((b - (r + g) / 2) / 255 - s0) / (s1 - s0)))
+    const w = t * t * (3 - 2 * t)
+    sky[i] = w
+    // The dot area that gives the cell its tone between its paper and its ink
+    const lp = luma(spec.cloud[0]) + (luma(spec.sky[0]) - luma(spec.cloud[0])) * w
+    const li = luma(spec.cloud[1]) + (luma(spec.sky[1]) - luma(spec.cloud[1])) * w
+    const L = Math.min(1, Math.max(0, O0 + ((luma([r, g, b]) - L0) * (O1 - O0)) / (L1 - L0)))
+    const a = Math.min(1, Math.max(0, (lp - L) / (lp - li)))
+    cover[i] = w >= 0.5 ? Math.max(spec.skyFloor, a) : a
+  }
+  // Bilinear between cell centres, so dot sizes and the sky's edge follow the tones smoothly
+  const at = (f, px, py) => {
+    const fx = Math.min(cw - 1, Math.max(0, px / q - 0.5))
+    const fy = Math.min(ch - 1, Math.max(0, py / q - 0.5))
+    const x0 = Math.min(cw - 2, Math.floor(fx))
+    const y0 = Math.min(ch - 2, Math.floor(fy))
+    const tx = fx - x0
+    const ty = fy - y0
+    const k = y0 * cw + x0
+    return (f[k] * (1 - tx) + f[k + 1] * tx) * (1 - ty) + (f[k + cw] * (1 - tx) + f[k + cw + 1] * tx) * ty
+  }
+  // The cell's own pixels ranked by the spot function: coverage a inks the first a x q x q of them
+  const spots = []
+  for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) spots.push(spot(((i + 0.5) / q) * 2 - 1, ((j + 0.5) / q) * 2 - 1))
+  const ranked = [...spots].sort((a, b) => a - b)
+  const threshold = (a) => (a <= 0 ? -Infinity : ranked[Math.min(ranked.length - 1, Math.ceil(a * ranked.length) - 1)])
+
+  const out = Buffer.alloc(W * H * 3)
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const inked = spots[(y % q) * q + (x % q)] <= threshold(at(cover, x + 0.5, y + 0.5))
+      const [paper, ink] = at(sky, x + 0.5, y + 0.5) >= 0.5 ? spec.sky : spec.cloud
+      const c = inked ? ink : paper
+      const o = (y * W + x) * 3
+      out[o] = c[0]
+      out[o + 1] = c[1]
+      out[o + 2] = c[2]
+    }
+  }
+  return { img: sharp(out, { raw: { width: W, height: H, channels: 3 } }), height: H }
+}
+
 async function ditherSky(file, W, H, cell, top) {
   const src = path.join(SRC, file)
   const meta = await sharp(src).metadata()
@@ -655,6 +753,17 @@ async function buildBackdrops(manifest) {
     height = h
   }
   manifest['flow-glow'] = { dir: '/backdrops', widths, formats: ['avif', 'jpg'], width: widths[widths.length - 1], height }
+
+  for (const [name, sizes, dots] of ENGINE_SKY.sets) {
+    let h = 0
+    for (const w of sizes) {
+      const { img, height } = await halftoneSky(ENGINE_SKY, w, dots)
+      await img.clone().webp({ lossless: true, effort: 6 }).toFile(path.join(dir, `${name}-${w}.webp`))
+      await img.clone().png({ palette: true, colours: 3, compressionLevel: 9, effort: 10 }).toFile(path.join(dir, `${name}-${w}.png`))
+      h = height
+    }
+    manifest[name] = { dir: '/backdrops', widths: sizes, formats: ['webp', 'png'], width: sizes[sizes.length - 1], height: h }
+  }
 }
 
 const manifest = {}

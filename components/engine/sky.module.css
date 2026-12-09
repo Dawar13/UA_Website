@@ -1,0 +1,98 @@
+/* 04 / Drawing Intelligence Engine: the pinned stage's halftone sky (founder, Engine round).
+
+   The visual pane is a zone of the sheet filled with the founder's cloud picture,
+   re-halftoned (scripts/build-images.mjs, engine-sky), with the drawing frame
+   floating on it, as the Supplier plant diagram floats on its dithered sky.
+
+   From 1024px, and on landscape tablets, the zone is bounded by sheet lines on
+   every side: the frame's left line, the nav line, the frame's bottom line and
+   the column-8 divider. The sky is positioned against the stage, so the plate
+   that holds the frame stays static there. The frame is centred in the zone,
+   at least --sky-mx from its sides and --reserve / 2 from its top and bottom.
+
+   On portrait tablets the panes stack: the plate wraps the frame in a band of
+   sky from frame line to frame line, --sky-pad deep. Phones use the stacked
+   list and take no sky. */
+
+.plate {
+  --fit: calc((100svh - var(--nav-h) - var(--margin) - var(--reserve)) * 4 / 3);
+  --sky-mx: 32px;
+  --sky-pad: 32px;
+}
+@media (min-width: 1280px) {
+  .plate {
+    --sky-mx: 48px;
+  }
+}
+
+/* Width of the frame where no sky applies: the column, never taller than the stage allows */
+.frame {
+  width: min(100%, var(--fit));
+}
+
+/* The zone: hidden until a layout below places it */
+.sky {
+  display: none;
+}
+
+/* Desktop: visual on columns 1 to 7, the divider in the middle of column 8 */
+@media (min-width: 1024px) {
+  .sky {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(-1 * var(--gutter));
+    width: calc((100% - 11 * var(--gutter)) / 12 * 7.5 + 8 * var(--gutter));
+  }
+  .frame {
+    /* The plate is the 7-column span: one column, then the zone from the frame line to the divider */
+    --col: calc((100% - 6 * var(--gutter)) / 7);
+    --zone: calc(7.5 * var(--col) + 8 * var(--gutter));
+    --fw: min(calc(var(--zone) - 2 * var(--sky-mx)), var(--fit));
+    width: var(--fw);
+    margin-left: calc((var(--zone) - var(--fw)) / 2 - var(--gutter));
+  }
+}
+
+/* Landscape tablet: visual on columns 1 to 5 of 8, the divider in the next gutter */
+@media (min-width: 768px) and (max-width: 1023.98px) and (orientation: landscape) {
+  .sky {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(-1 * var(--gutter));
+    width: calc((100% - 7 * var(--gutter)) / 8 * 5 + 5.5 * var(--gutter));
+  }
+  .frame {
+    --col: calc((100% - 4 * var(--gutter)) / 5);
+    --zone: calc(5 * var(--col) + 5.5 * var(--gutter));
+    --fw: min(calc(var(--zone) - 2 * var(--sky-mx)), var(--fit));
+    width: var(--fw);
+    margin-left: calc((var(--zone) - var(--fw)) / 2 - var(--gutter));
+  }
+}
+
+/* Portrait tablet: a band of sky round the frame, from frame line to frame line */
+@media (min-width: 768px) and (max-width: 1023.98px) and (orientation: portrait) {
+  .plate {
+    position: relative;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: var(--sky-pad);
+  }
+  .sky {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+  .frame {
+    width: min(100%, calc(var(--fit) - 2 * var(--sky-pad) * 4 / 3));
+    margin-inline: auto;
+  }
+}
+
+/* The halftone keeps its dots: the browser only ever scales it down (srcset), so it stays smooth */
+.image {
+  object-fit: cover;
+}

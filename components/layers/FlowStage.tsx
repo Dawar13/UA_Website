@@ -9,6 +9,7 @@ import { LayersDrawing, type LayerState } from './LayersDrawing'
 import css from './LayersSheet.module.css'
 import { LayerText } from './LayerText'
 import { Readout } from './Readout'
+import { useSeparation } from './useSeparation'
 
 const S = site.layers
 const COUNT = S.layers.length
@@ -43,11 +44,7 @@ export function FlowStage() {
 
   // Plane separation, scrubbed from the moment the pane sticks
   const { scrollYProgress } = useScroll({ target: stageRef, offset: [`start ${NAV_H}px`, `start ${SEPARATE_OVER}`] })
-  const sep = useTransform(scrollYProgress, [0, 1], [G.SEP_MIN, G.SEP_MAX])
-  const o0 = useTransform(sep, (s) => 1.5 * (s - G.SEP_MAX))
-  const o1 = useTransform(sep, (s) => 0.5 * (s - G.SEP_MAX))
-  const o2 = useTransform(sep, (s) => -0.5 * (s - G.SEP_MAX))
-  const o3 = useTransform(sep, (s) => -1.5 * (s - G.SEP_MAX))
+  const { offsets } = useSeparation(scrollYProgress)
   const hint = useTransform(scrollYProgress, (p) => Math.max(0, 1 - p / 0.15))
 
   // The active layer: the last text whose top has passed the reading line.
@@ -115,7 +112,7 @@ export function FlowStage() {
           <div className={css.drawing}>
             <LayersDrawing
               states={states}
-              offsets={reduced ? undefined : [o0, o1, o2, o3]}
+              offsets={reduced ? undefined : offsets}
               compact
               reduced={reduced}
             />

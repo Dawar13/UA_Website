@@ -2,7 +2,9 @@ import { RevealGroup, RevealItem } from '@/components/Reveal'
 import { SheetSection } from '@/components/SheetSection'
 import { site } from '@/content/site'
 import type { View } from '@/lib/view'
+import { CurrencyToggle } from './CurrencyToggle'
 import { RoiCalculator } from './RoiCalculator'
+import styles from './roi.module.css'
 
 /**
  * The ROI calculator (founder, supplier round): sheet 07 in the OEM view, before
@@ -14,6 +16,9 @@ import { RoiCalculator } from './RoiCalculator'
  * the site's distance below its label (`--section-pad-top`), the gaps under it
  * are tight, and the bottom padding is reduced like Integrations' (96, 72 and
  * 56px), the totals bar closing the section.
+ *
+ * The currency toggle (INR, USD, JPY; founder: "in blue") takes the empty
+ * quarter beside the heading from 1024px, so the section is no taller there.
  */
 export function RoiSection({ view }: { view: View }) {
   const s = site.roi
@@ -30,8 +35,13 @@ export function RoiSection({ view }: { view: View }) {
               {s.heading}
             </h2>
           </RevealItem>
-          <RevealItem as="p" className="t-body measure col-span-full mt-2 bg-white text-ink-muted md:col-span-6 md:mt-3 lg:col-span-7">
+          <RevealItem as="p" className="t-body measure col-span-full mt-2 bg-white text-ink-muted md:col-span-6 md:mt-3 lg:col-span-7 lg:col-start-1 lg:row-start-2">
             {s.sub}
+          </RevealItem>
+          {/* The currency toggle: under the sub-line below 1024px; from 1024px at the
+              top right, centred on the heading's first line, over the quick picks */}
+          <RevealItem className={`${styles.currency} col-span-full hidden js:block mt-4 md:mt-5 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:justify-self-end`}>
+            <CurrencyToggle id={`${id}-currency`} />
           </RevealItem>
         </RevealGroup>
         <RoiCalculator view={supplier ? 'supplier' : 'oem'} idBase={id} />

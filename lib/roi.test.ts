@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { ROI_CONFIG } from '../content/roiConfig.ts'
+import { CURRENCIES, RATES, ROI_CONFIG } from '../content/roiConfig.ts'
 import {
   bookingHref,
   clearOverride,
@@ -26,6 +26,22 @@ import {
   SLIDER_STEPS,
   type RoiState,
   type ViewConfig,
+} from './roi.ts'
+import {
+  CURRENCY_KEYS,
+  fieldFromShown,
+  fieldToShown,
+  formatChip,
+  formatFieldIn,
+  formatMoney,
+  formatRevenue,
+  moneyParts,
+  rateParts,
+  revenueDefIn,
+  revenueFromShown,
+  revenueToShown,
+  spokenMoney,
+  type CurrencyDef,
 } from './roi.ts'
 
 const SUPPLIER: ViewConfig = ROI_CONFIG.supplier
@@ -352,4 +368,250 @@ test('value table at the quick-pick revenues (every agent selected)', () => {
     config.revenue.chips.map((r) => formatInr(computeView(config, { ...initialState(config), revenue: r }).total))
   assert.deepEqual(totals(SUPPLIER), ['₹55.6 lakh', '₹2.2 crore', '₹10.9 crore'])
   assert.deepEqual(totals(OEM), ['₹3.3 crore', '₹13.1 crore', '₹65.6 crore'])
+})
+
+/* ------------------------------------------------------------------------
+   Currencies (founder: "a currency toggle ... INR, USD, JPY"). The engine
+   stays in rupees; these check how money is shown and read back.
+   ------------------------------------------------------------------------ */
+
+const INR = CURRENCIES.INR
+const USD = CURRENCIES.USD
+const JPY = CURRENCIES.JPY
+
+describe('currencies: rates', () => {
+  test('the founder-editable rates drive the currencies', () => {
+    assert.equal(RATES.INR, 1)
+    assert.equal(USD.rupees, RATES.USD)
+    assert.equal(JPY.rupees, RATES.JPY)
+    assert.deepEqual(Object.keys(CURRENCIES), [...CURRENCY_KEYS])
+  })
+
+  test('the rate note reads ₹92 = $1 and ₹58 = ¥100', () => {
+    assert.deepEqual(rateParts(USD), { inr: '₹92', cur: '$1' })
+    assert.deepEqual(rateParts(JPY), { inr: '₹58', cur: '¥100' })
+  })
+})
+
+describe('currencies: values and totals', () => {
+  test('INR is exactly the Indian notation it always was', () => {
+    for (const r of [0, 4_000, 8_50_000, 8_85_000, 99_99_999, 1_00_00_000, 2_70_00_000, 1240_00_00_000, -50_00_000]) {
+      assert.equal(formatMoney(r, INR), formatInr(r))
+    }
+    assert.equal(spokenMoney(2_70_00_000, INR), '₹2.7 crore')
+  })
+
+  test('USD: whole dollars, then K, M and B, three figures', () => {
+    const $ = (d: number) => formatMoney(d * RATES.USD, USD)
+    assert.equal($(450), '$450')
+    assert.equal($(999), '$999')
+    assert.equal($(999.6), '$1.0K') // rounds up to 1,000: the next step
+    assert.equal($(1_000), '$1.0K')
+    assert.equal($(54_000), '$54.0K')
+    assert.equal($(99_940), '$99.9K')
+    assert.equal($(99_960), '$100K') // 100 of a step and up: whole
+    assert.equal($(270_000), '$270K')
+    assert.equal($(999_990), '$1.0M') // not $1,000K
+    assert.equal($(1_300_000), '$1.3M')
+    assert.equal($(65_600_000), '$65.6M')
+    assert.equal($(262_400_000), '$262M')
+    assert.equal($(2_500_000_000), '$2.5B')
+    assert.equal($(-54_000), '−$54.0K')
+    assert.equal(spokenMoney(1_300_000 * RATES.USD, USD), '$1.3 million')
+    assert.equal(spokenMoney(450 * RATES.USD, USD), '$450')
+  })
+
+  test('JPY: whole yen, whole thousands, then M and B', () => {
+    const y = (n: number) => formatMoney(n * RATES.JPY, JPY)
+    assert.equal(y(450), '¥450')
+    assert.equal(y(999.7), '¥1K')
+    assert.equal(y(25_862), '¥26K')
+    assert.equal(y(690_000), '¥690K')
+    assert.equal(y(999_600), '¥1.0M') // not ¥1,000K
+    assert.equal(y(43_600_000), '¥43.6M')
+    assert.equal(y(262_400_000), '¥262M')
+    assert.equal(y(1_300_000_000), '¥1.3B')
+    assert.equal(spokenMoney(690_000 * RATES.JPY, JPY), '¥690 thousand')
+  })
+
+  test('moneyParts splits the unit off for the count-up', () => {
+    assert.deepEqual(moneyParts(2_70_00_000, INR), { sign: '', symbol: '₹', amount: '2.7', gap: ' ', unit: 'crore', spoken: 'crore' })
+    assert.deepEqual(moneyParts(1_300_000 * RATES.USD, USD), { sign: '', symbol: '$', amount: '1.3', gap: '', unit: 'M', spoken: 'million' })
+  })
+})
+
+describe('currencies: input fields', () => {
+  test('money units show in the currency, other units pass through', () => {
+    assert.equal(formatFieldIn(fieldToShown(30, 'crore', USD), 'crore', USD), '3.26') // ₹30 cr = $3.26M
+    assert.equal(formatFieldIn(fieldToShown(1.5, 'crore', USD), 'crore', USD), '0.163')
+    assert.equal(formatFieldIn(fieldToShown(600, 'crore', USD), 'crore', USD), '65.2')
+    assert.equal(formatFieldIn(fieldToShown(3, 'lakh', USD), 'lakh', USD), '3.26') // ₹3 lakh = $3.26K
+    assert.equal(formatFieldIn(fieldToShown(500, 'rupee', USD), 'rupee', USD), '5.43') // to the cent
+    assert.equal(formatFieldIn(fieldToShown(40_000, 'rupee', USD), 'rupee', USD), '435')
+    assert.equal(formatFieldIn(fieldToShown(30, 'crore', JPY), 'crore', JPY), '517') // ¥517M
+    assert.equal(formatFieldIn(fieldToShown(3, 'lakh', JPY), 'lakh', JPY), '517') // ¥517K
+    assert.equal(formatFieldIn(fieldToShown(40_000, 'rupee', JPY), 'rupee', JPY), '68,966') // whole yen
+    assert.equal(formatFieldIn(fieldToShown(1.5, 'rupee', JPY), 'rupee', JPY), '3')
+    for (const c of [USD, JPY]) {
+      assert.equal(fieldToShown(15, 'percent', c), 15)
+      assert.equal(fieldFromShown(15, 'percent', c), 15)
+      assert.equal(fieldToShown(2000, 'count', c), 2000)
+      assert.equal(formatFieldIn(20000, 'count', c), '20,000')
+    }
+    // INR is untouched: Indian grouping, the input's own ₹ unit
+    assert.equal(fieldToShown(1_23_456, 'rupee', INR), 1_23_456)
+    assert.equal(formatFieldIn(1_23_456, 'rupee', INR), '1,23,456')
+    assert.equal(formatFieldIn(1.5, 'lakh', INR), '1.5')
+  })
+
+  test('what is typed in another currency is stored in the input’s ₹ unit', () => {
+    assert.equal(fieldFromShown(5, 'crore', USD), 46) // $5M = ₹46 crore
+    assert.equal(fieldFromShown(2, 'lakh', USD), 1.84) // $2K = ₹1.84 lakh
+    assert.equal(fieldFromShown(10, 'rupee', USD), 920)
+    assert.equal(fieldFromShown(100, 'crore', JPY), 5.8) // ¥100M = ₹5.8 crore
+    assert.equal(fieldFromShown(100, 'lakh', JPY), 0.58) // ¥100K = ₹0.58 lakh
+    assert.equal(fieldFromShown(1_000, 'rupee', JPY), 580)
+  })
+
+  test('round trips: ₹ unit to the field and back is exact', () => {
+    for (const c of [USD, JPY]) {
+      for (const [v, unit] of [[30, 'crore'], [1.5, 'crore'], [0.163, 'crore'], [3, 'lakh'], [3.6, 'lakh'], [500, 'rupee'], [40_000, 'rupee']] as const) {
+        assert.equal(fieldFromShown(fieldToShown(v, unit, c), unit, c), v, `${c.code} ${v} ${unit}`)
+      }
+    }
+  })
+
+  test('typed figures parse with $, ¥ and Western grouping', () => {
+    assert.equal(parseNumber('$1,250.5'), 1250.5)
+    assert.equal(parseNumber('¥ 68,966'), 68966)
+    assert.equal(parseNumber('$-3'), null)
+  })
+
+  test('an edit in USD gives the same value as the same rupees typed in INR', () => {
+    const typedUsd = setOverride({}, 'benchmark', 'spend', fieldFromShown(60, 'crore', USD)) // $60M
+    const typedInr = setOverride({}, 'benchmark', 'spend', 552) // ₹552 crore
+    const s = initialState(OEM)
+    near(valueOf(OEM, { ...s, overrides: typedUsd }, 'benchmark'), valueOf(OEM, { ...s, overrides: typedInr }, 'benchmark'))
+    near(valueOf(OEM, { ...s, overrides: typedUsd }, 'benchmark'), 552e7 * 0.3 * 0.03)
+    // And it reads back as $60M
+    assert.equal(formatFieldIn(fieldToShown(typedUsd.benchmark.spend, 'crore', USD), 'crore', USD), '60')
+  })
+})
+
+describe('currencies: revenue', () => {
+  test('₹ crore to $ million and ¥ billion and back', () => {
+    assert.equal(revenueToShown(92, USD), 10)
+    assert.equal(revenueFromShown(10, USD), 92)
+    assert.equal(revenueFromShown(200, USD), 1840)
+    assert.equal(revenueFromShown(2, JPY), 116)
+    assert.equal(revenueFromShown(0.5, JPY), 29)
+    assert.equal(revenueToShown(2000, INR), 2000)
+    assert.equal(formatRevenue(revenueToShown(2000, USD), USD), '217')
+    assert.equal(formatRevenue(0.5, USD), '0.5')
+    assert.equal(formatRevenue(1000, USD), '1,000')
+    assert.equal(formatRevenue(10000, INR), '10,000')
+  })
+
+  test('each view has a round range and chips in every currency, near the ₹ range', () => {
+    for (const config of [SUPPLIER, OEM]) {
+      assert.equal(revenueDefIn(config, INR), config.revenue)
+      for (const c of [USD, JPY]) {
+        const r = revenueDefIn(config, c)
+        assert.equal(r, config.revenueIn?.[c.code])
+        assert.ok(r.chips.includes(r.default))
+        for (const v of [r.min, r.max, r.default, ...r.chips]) assert.equal(roundSig(v, 1), v, `${c.code} ${v} is round`)
+        const ratio = (shown: number, crore: number) => revenueFromShown(shown, c) / crore
+        for (const [shown, crore] of [[r.min, config.revenue.min], [r.max, config.revenue.max]]) {
+          const k = ratio(shown, crore)
+          assert.ok(k > 0.8 && k < 1.25, `${c.code} range end ${shown} vs ₹${crore} cr`)
+        }
+      }
+    }
+  })
+
+  test('chips land exactly on the slider in every currency, and read $3M, $1B, ¥500M', () => {
+    for (const config of [SUPPLIER, OEM]) {
+      for (const c of [INR, USD, JPY]) {
+        const r = revenueDefIn(config, c)
+        assert.equal(positionToRevenue(r, 0), r.min)
+        assert.equal(positionToRevenue(r, SLIDER_STEPS), r.max)
+        for (const chip of r.chips) assert.equal(positionToRevenue(r, revenueToPosition(r, chip)), chip)
+      }
+    }
+    const chips = (config: ViewConfig, c: CurrencyDef) => revenueDefIn(config, c).chips.map((v) => formatChip(v, c))
+    assert.deepEqual(chips(SUPPLIER, INR), ['25', '100', '500'])
+    assert.deepEqual(chips(SUPPLIER, USD), ['3M', '10M', '50M'])
+    assert.deepEqual(chips(SUPPLIER, JPY), ['500M', '2B', '10B'])
+    assert.deepEqual(chips(OEM, INR), ['500', '2,000', '10,000'])
+    assert.deepEqual(chips(OEM, USD), ['50M', '200M', '1B'])
+    assert.deepEqual(chips(OEM, JPY), ['10B', '40B', '200B'])
+  })
+
+  test('the slider and arrow keys give round values in the shown currency', () => {
+    for (const config of [SUPPLIER, OEM]) {
+      for (const c of [USD, JPY]) {
+        const r = revenueDefIn(config, c)
+        for (let p = 0; p <= SLIDER_STEPS; p += 37) {
+          const v = positionToRevenue(r, p)
+          assert.equal(roundSig(v, 2), v, `${c.code} position ${p}: ${v}`)
+        }
+        const up = nudgeRevenue(r, r.default, 1)
+        const down = nudgeRevenue(r, r.default, -1)
+        assert.ok(up > r.default && down < r.default)
+        assert.equal(roundSig(up, 2), up)
+        assert.equal(roundSig(down, 2), down)
+      }
+    }
+    assert.equal(nudgeRevenue(revenueDefIn(SUPPLIER, USD), 10, 1), 11)
+    assert.equal(nudgeRevenue(revenueDefIn(SUPPLIER, USD), 10, -1), 9.9)
+    assert.equal(nudgeRevenue(revenueDefIn(SUPPLIER, JPY), 2, 1), 2.1)
+    // From a converted revenue that is not round ($217.4M), the keys land on round values
+    assert.equal(nudgeRevenue(revenueDefIn(OEM, USD), revenueToShown(2000, USD), 1), 220)
+    assert.equal(nudgeRevenue(revenueDefIn(OEM, USD), revenueToShown(2000, USD), -1), 210)
+  })
+})
+
+describe('currencies: totals at the quick picks and the booking link', () => {
+  const totals = (config: ViewConfig, c: CurrencyDef) =>
+    revenueDefIn(config, c).chips.map((chip) =>
+      formatMoney(computeView(config, { ...initialState(config), revenue: revenueFromShown(chip, c) }).total, c),
+    )
+
+  test('INR totals are the founder’s (CLAUDE.md 6.15)', () => {
+    assert.deepEqual(totals(SUPPLIER, INR), ['₹55.6 lakh', '₹2.2 crore', '₹10.9 crore'])
+    assert.deepEqual(totals(OEM, INR), ['₹3.3 crore', '₹13.1 crore', '₹65.6 crore'])
+  })
+
+  test('USD and JPY totals at their own chips', () => {
+    const lines = [SUPPLIER, OEM].flatMap((config, i) =>
+      [USD, JPY].map((c) => `${i ? 'OEM' : 'Supplier'} ${c.code}: ${totals(config, c).join(', ')}`),
+    )
+    console.log(lines.join('\n'))
+    assert.deepEqual(totals(SUPPLIER, USD), ['$66.2K', '$219K', '$1.1M'])
+    assert.deepEqual(totals(SUPPLIER, JPY), ['¥11.0M', '¥43.6M', '¥218M'])
+    assert.deepEqual(totals(OEM, USD), ['$328K', '$1.3M', '$6.6M'])
+    assert.deepEqual(totals(OEM, JPY), ['¥65.6M', '¥262M', '¥1.3B'])
+  })
+
+  test('switching currency changes only how a total is shown', () => {
+    const r = computeView(OEM, initialState(OEM)) // ₹2,000 crore
+    assert.equal(formatMoney(r.total, INR), '₹13.1 crore')
+    assert.equal(formatMoney(r.total, USD), formatMoney((r.total / RATES.USD) * RATES.USD, USD))
+    assert.equal(formatMoney(r.total, USD), '$1.4M') // ₹13.1 crore ÷ 92
+    assert.equal(formatMoney(r.total, JPY), '¥226M') // ₹13.1 crore ÷ 0.58
+  })
+
+  test('the booking link keeps ₹ crore and adds the currency', () => {
+    const href = bookingHref('https://calendly.com/dawar1/30min', {
+      agents: ['quotation', 'recovery'],
+      total: 2_18_60_880,
+      revenue: revenueFromShown(10, USD),
+      view: 'supplier',
+      currency: 'USD',
+    })
+    assert.equal(href, 'https://calendly.com/dawar1/30min?agents=quotation%2Crecovery&total=2.19&revenue=92&view=supplier&currency=USD')
+    // A revenue converted from another currency is sent to two decimals of a crore
+    const jpy = bookingHref('https://x.test/a?b=1', { agents: [], total: 0, revenue: 101.20000000000002, view: 'oem', currency: 'JPY' })
+    assert.equal(jpy, 'https://x.test/a?b=1&agents=&total=0&revenue=101.2&view=oem&currency=JPY')
+  })
 })

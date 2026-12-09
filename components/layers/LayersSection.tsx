@@ -4,6 +4,7 @@ import { SectionLabel } from '@/components/SectionLabel'
 import { SheetSection } from '@/components/SheetSection'
 import { site } from '@/content/site'
 import { FlowStage } from './FlowStage'
+import { HatchedHeadline } from './HatchedHeadline'
 import { LayersStage } from './LayersStage'
 import css from './LayersSheet.module.css'
 import { LayerText } from './LayerText'
@@ -17,13 +18,15 @@ const NO_JS = '#architecture [data-draw]{stroke-dasharray:none!important;stroke-
  * 02 / Architecture (CLAUDE.md 6.3): an exploded axonometric drawing of the
  * four layers of the system.
  *
- * One sheet carries the label, heading and intro. With JavaScript, where it
- * pins (LAYERS_PINNED_QUERY) the stage fills its other areas (drawing,
- * readout, layer text, rail) for the length of the track; see
- * LayersSheet.module.css for the arrangements. Elsewhere with JavaScript the
- * sheet flows as a normal section and the flow stage follows it (a sticky
- * drawing pane over the layer texts). Without JavaScript the static stacked
- * layout follows it. The heading exists once, in every layout.
+ * One sheet carries the label, the headline (across the sheet, its last line
+ * finished by a band of blue section hatching) and the intro. With
+ * JavaScript, where it pins (LAYERS_PINNED_QUERY) the stage fills its other
+ * areas (drawing, layer text, readout, rail) for the length of the track and
+ * the intro joins the text column; see LayersSheet.module.css for the
+ * arrangements. Elsewhere with JavaScript the sheet flows as a normal section
+ * and the flow stage follows it (a sticky drawing pane over the layer texts).
+ * Without JavaScript the static stacked layout follows it. The heading exists
+ * once, in every layout.
  */
 export function LayersSection() {
   const s = site.layers
@@ -42,13 +45,13 @@ export function LayersSection() {
 
           <div data-layers-grid className={css.grid}>
             <div data-layers-head className={css.head}>
-              {/* white ground stops the quarter construction lines at the text */}
-              <div className="-mx-3 bg-white px-3">
-                <h2 id="layers-heading" className={`t-heading text-balance ${css.title}`}>
-                  {s.heading}
-                </h2>
-                <p className={`t-body measure mt-5 text-balance text-ink-muted ${css.intro}`}>{s.intro}</p>
+              {/* white grounds stop the quarter construction lines at the text */}
+              <div className={css.headline}>
+                <HatchedHeadline id="layers-heading" text={s.heading} className="t-heading text-pretty" />
               </div>
+              <p data-layers-intro className={`t-body text-pretty text-ink-muted ${css.intro}`}>
+                {s.intro}
+              </p>
             </div>
 
             {/* Both layouts are server-rendered; only the one shown here is hydrated */}

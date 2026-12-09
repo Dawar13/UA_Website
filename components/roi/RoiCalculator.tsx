@@ -2,33 +2,39 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Button } from '@/components/Button'
-import { ROI_CONFIG, type RoiView } from '@/content/roiConfig'
+import { CURRENCIES, ROI_CONFIG, type RoiView } from '@/content/roiConfig'
 import { site } from '@/content/site'
 import {
   bookingHref,
   clampRevenue,
   clearOverride,
   computeView,
-  formatCrore,
-  formatInr,
+  formatChip,
   formatPct,
+  formatRevenue,
   hasOverrides,
   initialState,
   isOverridden,
   nudgeRevenue,
   parseNumber,
   positionToRevenue,
+  revenueDefIn,
+  revenueFromShown,
   revenueToPosition,
+  revenueToShown,
   scaleMarks,
   setOverride,
   SLIDER_STEPS,
+  spokenMoney,
   type AgentDef,
   type AgentResult,
+  type CurrencyDef,
   type InputDef,
   type RevenueDef,
   type RoiState,
 } from '@/lib/roi'
-import { CountInr, CountText, InputField, ResetIcon } from './parts'
+import { readCurrency, useCurrency } from './currency'
+import { CountMoney, CountText, InputField, ResetIcon } from './parts'
 import styles from './roi.module.css'
 
 const ui = site.roi.ui
@@ -73,17 +79,31 @@ function fieldSpans(inputs: readonly InputDef[], tracks: number): number[] {
  * totals bar that stays at the foot of the screen while the calculator is on
  * it. All state is here; nothing is mirrored to the URL (the view switch uses
  * the hash).
+ *
+ * The currency (CurrencyToggle, shared by both views) only changes how money is
+ * shown and read back: the state keeps revenue in ₹ crore and every input in
+ * its ₹ unit, so switching keeps the visitor's numbers and edits.
  */
 export function RoiCalculator({ view, idBase }: { view: RoiView; idBase: string }) {
   const config = ROI_CONFIG[view]
   const [state, setState] = useState<RoiState>(() => initialState(config))
   const result = useMemo(() => computeView(config, state), [config, state])
   const n = config.agents.length
+  const cur = CURRENCIES[useCurrency()]
 
   const byId = useMemo(() => new Map(result.agents.map((a) => [a.id, a])), [result])
   const edited = hasOverrides(state.overrides)
 
   const setRevenue = (revenue: number) => setState((s) => ({ ...s, revenue }))
+
+  // A visitor who arrives with USD or JPY chosen starts at that currency's round
+  // default ($10M, ¥2B), not at ₹100 crore converted; later switches convert only
+  useEffect(() => {
+    const c = CURRENCIES[readCurrency()]
+    if (c.code === 'INR') return
+    const start = revenueFromShown(revenueDefIn(config, c).default, c)
+    setState((s) => (s.revenue === config.revenue.default ? { ...s, revenue: start } : s))
+  }, [config])
 
   const resetAll = (
     <button
@@ -99,7 +119,7 @@ export function RoiCalculator({ view, idBase }: { view: RoiView; idBase: string 
 
   return (
     <div className="mt-6 md:mt-8">
-      <RevenueControl revenue={state.revenue} r={config.revenue} idBase={idBase} onChange={setRevenue} />
+      <RevenueControl revenue={state.revenue} r={revenueDefIn(config, cur)} cur={cur} idBase={idBase} onChange={setRevenue} />
 
       <div className="mt-6 bg-white">
         {GROUPS.map((group, gi) => {
@@ -137,6 +157,7 @@ export function RoiCalculator({ view, idBase }: { view: RoiView; idBase: string 
                         agent={agent}
                         res={byId.get(agent.id)!}
                         swatch={tint(i, n)}
+                        cur={cur}
                         idBase={`${idBase}-${agent.id}`}
                         overrides={state.overrides[agent.id] ?? {}}
                         onSelect={(on) => setState((s) => ({ ...s, selected: { ...s.selected, [agent.id]: on } }))}
@@ -154,7 +175,7 @@ export function RoiCalculator({ view, idBase }: { view: RoiView; idBase: string 
         })}
       </div>
 
-      <TotalsBar view={view} state={state} agents={config.agents} results={result.agents} total={result.total} share={result.share} count={result.selectedCount} />
+      <TotalsBar view={view} state={state} cur={cur} agents={config.agents} results={result.agents} total={result.total} share={result.share} count={result.selectedCount} />
     </div>
   )
 }
@@ -166,16 +187,25 @@ export function RoiCalculator({ view, idBase }: { view: RoiView; idBase: string 
 function RevenueControl({
   revenue,
   r,
+  cur,
   idBase,
   onChange,
 }: {
+  /** ₹ crore */
   revenue: number
+  /** Range and chips in the currency's revenue unit */
   r: RevenueDef
+  cur: CurrencyDef
   idBase: string
+  /** ₹ crore */
   onChange: (revenue: number) => void
 }) {
   const [text, setText] = useState<string | null>(null)
-  const pos = revenueToPosition(r, revenue)
+  // Everything here works in the shown unit (₹ crore, $ million, ¥ billion), so
+  // the slider's steps, arrow keys, chips and scale are round in that currency
+  const shown = revenueToShown(revenue, cur)
+  const set = (v: number) => onChange(revenueFromShown(v, cur))
+  const pos = revenueToPosition(r, shown)
   const marks = useMemo(() => scaleMarks(r), [r])
   const labelId = `${idBase}-revenue-label`
   const fieldId = `${idBase}-revenue`
@@ -183,7 +213,7 @@ function RevenueControl({
 
   const commitText = () => {
     const v = text === null ? null : parseNumber(text)
-    if (v !== null && v > 0) onChange(clampRevenue(r, v))
+    if (v !== null && v > 0) set(clampRevenue(r, v))
     setText(null)
   }
 
@@ -191,10 +221,10 @@ function RevenueControl({
     const step: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 100, PageDown: -100 }
     if (e.key in step) {
       e.preventDefault()
-      onChange(nudgeRevenue(r, revenue, step[e.key]))
+      set(nudgeRevenue(r, shown, step[e.key]))
     } else if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault()
-      onChange(e.key === 'Home' ? r.min : r.max)
+      set(e.key === 'Home' ? r.min : r.max)
     }
   }
 
@@ -216,7 +246,7 @@ function RevenueControl({
       <div className={styles.revenueField}>
         <div className="flex h-11 w-[12.5rem] items-center gap-2 border border-ink bg-white px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-signal lg:w-full">
           <span aria-hidden className="t-title text-ink-muted">
-            ₹
+            {cur.symbol}
           </span>
           <input
             id={fieldId}
@@ -225,11 +255,11 @@ function RevenueControl({
             autoComplete="off"
             spellCheck={false}
             aria-describedby={unitId}
-            value={text ?? formatCrore(revenue)}
+            value={text ?? formatRevenue(shown, cur)}
             onChange={(e) => {
               setText(e.target.value)
               const v = parseNumber(e.target.value)
-              if (v !== null && v >= r.min && v <= r.max) onChange(v)
+              if (v !== null && v >= r.min && v <= r.max) set(v)
             }}
             onBlur={commitText}
             onKeyDown={(e) => {
@@ -238,7 +268,7 @@ function RevenueControl({
             className="h-full w-full min-w-0 bg-transparent text-right t-title tabular-nums text-ink outline-none"
           />
           <span id={unitId} className="t-small text-ink-muted">
-            {ui.revenueUnit}
+            {ui.revenueUnit[cur.code]}
           </span>
         </div>
       </div>
@@ -264,8 +294,8 @@ function RevenueControl({
             step={1}
             value={pos}
             aria-labelledby={labelId}
-            aria-valuetext={fill(ui.revenueSpoken, { n: formatCrore(revenue) })}
-            onChange={(e) => onChange(positionToRevenue(r, Number(e.target.value)))}
+            aria-valuetext={fill(ui.revenueSpoken[cur.code], { n: formatRevenue(shown, cur) })}
+            onChange={(e) => set(positionToRevenue(r, Number(e.target.value)))}
             onKeyDown={onSliderKey}
             className={styles.range}
           />
@@ -279,7 +309,7 @@ function RevenueControl({
                 className={`absolute top-0 whitespace-nowrap ${edge} ${nearEnd(m) ? 'hidden' : phoneLabel(m) ? '' : 'max-md:hidden lg:max-xl:hidden'}`}
                 style={{ left: `${at(m) * 100}%` }}
               >
-                {formatCrore(m)}
+                {formatRevenue(m, cur)}
               </span>
             )
           })}
@@ -288,18 +318,18 @@ function RevenueControl({
 
       <div role="group" aria-label={ui.chipsLabel} className={`${styles.revenueChips} grid grid-cols-3 gap-2 md:flex`}>
         {r.chips.map((c) => {
-          const on = c === revenue
+          const on = Math.abs(shown - c) <= c * 1e-9
           return (
             <button
               key={c}
               type="button"
               aria-pressed={on}
-              onClick={() => onChange(c)}
+              onClick={() => set(c)}
               className={`min-h-11 whitespace-nowrap border px-1 t-label transition-colors max-md:tracking-[0.04em] md:px-3 duration-[var(--t-fast)] ${
                 on ? 'border-blue-signal text-blue-signal' : 'border-line-strong text-ink hover:border-ink'
               }`}
             >
-              {fill(ui.chip, { n: formatCrore(c) })}
+              {fill(ui.chip[cur.code], { n: formatChip(c, cur) })}
             </button>
           )
         })}
@@ -316,6 +346,7 @@ function AgentRow({
   agent,
   res,
   swatch,
+  cur,
   idBase,
   overrides,
   onSelect,
@@ -325,6 +356,7 @@ function AgentRow({
   agent: AgentDef
   res: AgentResult
   swatch: string
+  cur: CurrencyDef
   idBase: string
   overrides: Readonly<Record<string, number>>
   onSelect: (on: boolean) => void
@@ -375,9 +407,11 @@ function AgentRow({
             className="size-2 flex-none self-center border transition-colors duration-[var(--t-fast)]"
             style={dim ? { borderColor: 'var(--line-strong)' } : { background: swatch, borderColor: swatch }}
           />
-          <span className="sr-only">{ui.annualValue}: </span>
-          <span className="whitespace-nowrap">
-            <CountInr value={res.value} unitClassName="text-[0.875rem] font-normal tracking-normal text-ink-muted" />
+          <span className="sr-only">
+            {ui.annualValue}: {spokenMoney(res.value, cur)}
+          </span>
+          <span aria-hidden className="whitespace-nowrap">
+            <CountMoney value={res.value} currency={cur} unitClassName="text-[0.875rem] font-normal tracking-normal text-ink-muted" />
           </span>
         </p>
         {res.adjusted ? <p className="t-micro mt-1 text-blue-signal">{ui.overlap}</p> : null}
@@ -392,6 +426,7 @@ function AgentRow({
               id={`${idBase}-${def.key}`}
               def={def}
               value={res.inputs[def.key]}
+              currency={cur}
               edited={edited}
               dim={dim}
               span={spans[k]}
@@ -414,6 +449,7 @@ function AgentRow({
 function TotalsBar({
   view,
   state,
+  cur,
   agents,
   results,
   total,
@@ -422,6 +458,7 @@ function TotalsBar({
 }: {
   view: RoiView
   state: RoiState
+  cur: CurrencyDef
   agents: readonly AgentDef[]
   results: AgentResult[]
   total: number
@@ -433,7 +470,7 @@ function TotalsBar({
   const shareText = (x: number) => fill(ui.share, { pct: formatPct(x) })
 
   // Announced politely, once the numbers settle (a slider drag is one message)
-  const spoken = `${ui.total}: ${formatInr(total)}, ${shareText(share)}`
+  const spoken = `${ui.total}: ${spokenMoney(total, cur)}, ${shareText(share)}`
   const [announce, setAnnounce] = useState(spoken)
   useEffect(() => {
     const t = setTimeout(() => setAnnounce(spoken), 700)
@@ -445,6 +482,7 @@ function TotalsBar({
     total,
     revenue: state.revenue,
     view,
+    currency: cur.code,
   })
 
   // While the bar is stuck on the frame line (tablets up), a white band fills the
@@ -502,7 +540,7 @@ function TotalsBar({
 
           <div aria-hidden className={`${styles.totValue} mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5`}>
             <span className="whitespace-nowrap text-[1.5rem] font-medium leading-[1.15] tracking-[-0.015em] tabular-nums text-ink md:text-[1.75rem]">
-              <CountInr value={total} unitClassName="text-[1.0625rem] font-normal tracking-normal text-ink-muted" />
+              <CountMoney value={total} currency={cur} unitClassName="text-[1.0625rem] font-normal tracking-normal text-ink-muted" />
             </span>
             <span className="t-small text-ink-muted">
               <CountText value={share} format={shareText} />

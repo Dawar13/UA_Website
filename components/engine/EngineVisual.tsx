@@ -388,6 +388,9 @@ export function StageVisual({ active }: { active: number }) {
               state={{ built, play: layer.panels.includes(active), natural: 'full' }}
             />
             {glows(layer.visual) ? <GlowLayer /> : null}
+            {/* On the sky a white sheet needs its own edge, or it melts into a white cloud: a
+                night-blue hairline, which dissolves with its layer */}
+            {isBlue(layer.visual) ? null : <ChamferStroke colour="var(--blue-night)" />}
           </m.div>
         )
       })}

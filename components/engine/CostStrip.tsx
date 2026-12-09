@@ -1,14 +1,29 @@
 'use client'
 
 import { m } from 'motion/react'
+import type { CSSProperties } from 'react'
 import { EASE_OUT, T_BASE } from '@/components/Reveal'
 import { site } from '@/content/site'
 
 // Panel 05: a cost build-up strip beneath the drawing. Proportions only, no
 // figures. Each segment carries its number; a legend below names them. The
 // legend wraps like text, so labels can never collide at any width.
+//
+// Founder, Engine round: the segments are section hatching in blue, as five
+// parts cut on one section: neighbours run in opposite directions, and the
+// hatch opens up from part to part, so no two read as the same part. Each
+// numeral sits on a white plate so the lines never run through it.
 
 const num = (i: number) => String(i + 1).padStart(2, '0')
+
+/** Hatch spacing by part, in px: dense for the first (the largest share), opening up after it */
+const GAPS = [4, 5, 6, 5, 7] as const
+
+const hatchOf = (i: number) =>
+  ({
+    '--hatch-ink': 'var(--blue-signal)',
+    '--hatch-gap': `${GAPS[i % GAPS.length]}px`,
+  }) as CSSProperties
 
 export function CostStrip({ play }: { play: boolean }) {
   const { label, items } = site.engine.costStrip
@@ -28,29 +43,37 @@ export function CostStrip({ play }: { play: boolean }) {
       <p className="t-micro mb-2 hidden whitespace-nowrap text-ink-muted @min-[300px]:block">{label}</p>
 
       <div className="relative h-4">
+        {/* Each part wipes in from the left: the clipping window slides in while the hatch slides
+            the other way by as much, so the lines stand still (a scale would shear them). With
+            transforms cleared (no JavaScript, the reveal failsafe) both rest in place, shown. */}
         {items.map((it, i) => (
           <m.div
             key={it.label}
             data-reveal
-            className={`absolute inset-y-0 ${i % 2 === 0 ? 'bg-line-strong' : 'bg-line'}`}
-            style={{
-              left: `${starts[i] * 100}%`,
-              width: `calc(${(it.share / total) * 100}% - 2px)`,
-              transformOrigin: '0% 50%',
-            }}
+            className="absolute inset-y-0 overflow-hidden"
+            style={{ left: `${starts[i] * 100}%`, width: `calc(${(it.share / total) * 100}% - 2px)` }}
             initial={false}
-            animate={{ scaleX: play ? 1 : 0 }}
+            animate={{ x: play ? '0%' : '-100%' }}
             transition={show(0.25 + i * 0.07)}
-          />
+          >
+            <m.div
+              data-reveal
+              className={`hatch absolute inset-0 border border-blue-signal ${i % 2 ? 'hatch-reverse' : ''}`}
+              style={hatchOf(i)}
+              initial={false}
+              animate={{ x: play ? '0%' : '100%' }}
+              transition={show(0.25 + i * 0.07)}
+            />
+          </m.div>
         ))}
-        {/* numerals sit on their own layer so the segments' scale never distorts them */}
+        {/* numerals sit on their own layer, each on a white plate inside its part */}
         {items.map((it, i) => (
           <m.span
             key={it.label}
             data-reveal
             aria-hidden
-            className="t-micro absolute inset-y-0 flex items-center pl-[3px] text-ink"
-            style={{ left: `${starts[i] * 100}%` }}
+            className="t-micro absolute inset-y-px flex items-center bg-white px-[3px] text-ink"
+            style={{ left: `calc(${starts[i] * 100}% + 1px)` }}
             initial={false}
             animate={{ opacity: play ? 1 : 0 }}
             transition={show(0.55 + i * 0.07)}

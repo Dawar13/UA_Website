@@ -35,10 +35,31 @@
  *   quick-pick revenues; update the expected values there when a default
  *   changes (`npm test`).
  *
+ * Currencies (founder: "a currency toggle in blue ... INR, USD, JPY"). Write
+ * every money default in rupees, as now: the formulas and the tests only ever
+ * see rupees. The toggle changes how money is shown and read back:
+ * - RATES below: rupees for one dollar and for one yen. Change them here.
+ * - Money inputs show in the visitor's currency, one unit for each ₹ unit, chosen
+ *   so the defaults read as short numbers (CURRENCIES, `fields`):
+ *     ₹ crore  ->  $ million (₹30 cr is $3.26M)   ¥ million (¥517M)
+ *     ₹ lakh   ->  $ thousand (₹3 lakh is $3.26K) ¥ thousand (¥517K)
+ *     ₹ (rupee)->  $, to the cent (₹500 is $5.43) ¥, whole yen (¥862)
+ *   Million and thousand yen are how Japanese accounts state amounts (百万円, 千円).
+ * - Values and totals: INR in lakh and crore, one decimal, as before; USD in
+ *   K, M and B, one decimal up to 99.9 and whole from 100 ($60.4K, $270K,
+ *   $1.4M); JPY the same in M and B, and in whole thousands below ¥1M (¥690K)
+ *   (CURRENCIES, `scale`); amounts under 1,000 in whole dollars or yen. The
+ *   chips read $3M, $1B, ¥500M.
+ * - The revenue field shows ₹ crore, $ million or ¥ billion. Each view's range,
+ *   default and chips are given in each currency, as round numbers in it
+ *   (`revenueIn` at the foot of this file); the revenue the visitor has chosen is
+ *   kept in ₹ crore, so switching currency changes only how it is shown. A
+ *   visitor who arrives with USD or JPY chosen starts at that currency's default.
+ *
  * The engine (scaling, overrides, totals, formatting) is lib/roi.ts. Only type
  * imports here, so `node --test` can load this file as it is.
  */
-import type { AgentDef, UnitKey, ViewConfig } from '../lib/roi'
+import type { AgentDef, CurrencyDef, CurrencyKey, UnitKey, ViewConfig } from '../lib/roi'
 
 /** How each unit is shown in a field: before and after the number, and read aloud */
 export const UNIT_TEXT: Record<UnitKey, { prefix?: string; suffix?: string; spoken: string }> = {
@@ -50,6 +71,70 @@ export const UNIT_TEXT: Record<UnitKey, { prefix?: string; suffix?: string; spok
   count: { spoken: '' },
   hours: { suffix: 'h', spoken: 'hours' },
   minutes: { suffix: 'min', spoken: 'minutes' },
+}
+
+/* ------------------------------------------------------------------------
+   Currencies: rates, and how money shows in each
+   ------------------------------------------------------------------------ */
+
+/**
+ * Rupees for one unit of each currency. As of December 2026; check before
+ * launch (CLAUDE.md section 12). The note under the toggle states the rate used.
+ */
+export const RATES: Record<CurrencyKey, number> = {
+  INR: 1,
+  USD: 92,
+  JPY: 0.58,
+}
+
+export const CURRENCIES: Record<CurrencyKey, CurrencyDef> = {
+  INR: {
+    code: 'INR',
+    symbol: '₹',
+    rupees: RATES.INR,
+    notation: 'indian',
+    locale: 'en-IN',
+    revenueUnit: 1e7, // crore
+  },
+  USD: {
+    code: 'USD',
+    symbol: '$',
+    rupees: RATES.USD,
+    notation: 'international',
+    scale: [
+      { from: 1e9, div: 1e9, unit: 'B', spoken: 'billion', decimals: 1 },
+      { from: 1e6, div: 1e6, unit: 'M', spoken: 'million', decimals: 1 },
+      { from: 1e3, div: 1e3, unit: 'K', spoken: 'thousand', decimals: 1 },
+      { from: 0, div: 1, unit: '', spoken: '', decimals: 0 },
+    ],
+    locale: 'en-US',
+    revenueUnit: 1e6, // million
+    fields: {
+      crore: { per: 1e6, suffix: 'M', spoken: 'million dollars' },
+      lakh: { per: 1e3, suffix: 'K', spoken: 'thousand dollars' },
+      rupee: { per: 1, spoken: 'dollars', decimals: 2 },
+    },
+  },
+  JPY: {
+    code: 'JPY',
+    symbol: '¥',
+    rupees: RATES.JPY,
+    quote: 100,
+    notation: 'international',
+    scale: [
+      { from: 1e9, div: 1e9, unit: 'B', spoken: 'billion', decimals: 1 },
+      { from: 1e6, div: 1e6, unit: 'M', spoken: 'million', decimals: 1 },
+      { from: 1e3, div: 1e3, unit: 'K', spoken: 'thousand', decimals: 0 },
+      { from: 0, div: 1, unit: '', spoken: '', decimals: 0 },
+    ],
+    locale: 'en-US',
+    revenueUnit: 1e9, // billion
+    fields: {
+      crore: { per: 1e6, suffix: 'M', spoken: 'million yen' },
+      lakh: { per: 1e3, suffix: 'K', spoken: 'thousand yen' },
+      rupee: { per: 1, spoken: 'yen', decimals: 0 },
+    },
+  },
 }
 
 /* ------------------------------------------------------------------------
@@ -285,15 +370,25 @@ const OEM_AGENTS: readonly AgentDef[] = [
    The two views
    ------------------------------------------------------------------------ */
 
+// `revenue` in ₹ crore; `revenueIn` the same in $ million and ¥ billion, round in
+// that currency. The ₹ equivalents at today's rates are in the comments.
 export const ROI_CONFIG = {
   supplier: {
     reference: 100,
     revenue: { min: 5, max: 10000, default: 100, chips: [25, 100, 500] },
+    revenueIn: {
+      USD: { min: 0.5, max: 1000, default: 10, chips: [3, 10, 50] }, // ₹4.6 cr to ₹9,200 cr; chips ₹27.6, 92, 460 cr
+      JPY: { min: 0.1, max: 200, default: 2, chips: [0.5, 2, 10] }, // ₹5.8 cr to ₹11,600 cr; chips ₹29, 116, 580 cr
+    },
     agents: SUPPLIER_AGENTS,
   },
   oem: {
     reference: 2000,
     revenue: { min: 100, max: 50000, default: 2000, chips: [500, 2000, 10000] },
+    revenueIn: {
+      USD: { min: 10, max: 5000, default: 200, chips: [50, 200, 1000] }, // ₹92 cr to ₹46,000 cr; chips ₹460, 1,840, 9,200 cr
+      JPY: { min: 2, max: 1000, default: 40, chips: [10, 40, 200] }, // ₹116 cr to ₹58,000 cr; chips ₹580, 2,320, 11,600 cr
+    },
     agents: OEM_AGENTS,
   },
 } as const satisfies Record<'supplier' | 'oem', ViewConfig>

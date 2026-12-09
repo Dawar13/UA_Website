@@ -4,9 +4,11 @@ import { m, useMotionValueEvent, useScroll } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EASE_IN_OUT, EASE_OUT, T_BASE } from '@/components/Reveal'
 import { site } from '@/content/site'
+import { EngineSky } from './EngineSky'
 import { StageText } from './EngineText'
 import { StageVisual } from './EngineVisual'
 import { StageProgressContext } from './stageProgress'
+import styles from './sky.module.css'
 
 // Pinned scroll controller (CLAUDE.md 6.5). The stage is PANELS x 90vh tall
 // with a sticky, full-height inner container. Scroll progress through the
@@ -27,6 +29,8 @@ const END_DWELL = 0.04
 const STAGE_PULL = '40px'
 /** Rail pitch in px: one numeral per row */
 const RAIL_ROW = 28
+/** Where the square sky is anchored as it covers the zone: the band that rings the frame with cloud */
+const SKY_FOCUS = '50% 0%'
 
 const panels = site.engine.panels
 const PANELS = panels.length
@@ -107,9 +111,15 @@ export function EngineStage() {
           <div className="flex h-full items-center">
             <div className="sheet-grid w-full items-start gap-y-10">
               <div className="col-span-8 lg:col-span-7 landscape:max-lg:col-span-5">
-                {/* Never taller than the space between the nav and the bottom frame line allows */}
-                <div style={{ width: 'min(100%, calc((100svh - var(--nav-h) - var(--margin) - var(--reserve)) * 4 / 3))' }}>
-                  <StageVisual active={active} />
+                {/* The frame floats on the halftone sky (founder, Engine round). From 1024px and on
+                    landscape tablets the sky fills the visual pane's zone, from the frame line to the
+                    divider and from the nav line to the bottom frame line, and the frame is centred in
+                    it; on portrait tablets it is a band round the frame. Never taller than the stage allows. */}
+                <div className={styles.plate}>
+                  <EngineSky focus={SKY_FOCUS} />
+                  <div className={styles.frame}>
+                    <StageVisual active={active} />
+                  </div>
                 </div>
               </div>
               <div className="col-span-8 lg:col-span-4 lg:col-start-9 landscape:max-lg:col-span-3 landscape:max-lg:col-start-6">

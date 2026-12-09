@@ -22,7 +22,7 @@ const m = (x: number, y: number): Pt => [x / GRID, y / GRID]
 // Dimetric view: the sheet turned PHI in its own plane and seen from an
 // elevation whose sine is K. Wide, flat parallelograms like the reference.
 const PHI = (30 * Math.PI) / 180
-const K = 0.45
+const K = 0.4
 /** viewBox units per unit of sheet depth */
 const SCALE = 250
 const UX = Math.cos(PHI) * SCALE
@@ -30,12 +30,21 @@ const UY = K * Math.sin(PHI) * SCALE
 const VX = -Math.sin(PHI) * SCALE
 const VY = K * Math.cos(PHI) * SCALE
 
+// Founder, Architecture round: the drawing takes the columns the heading left.
+// On a laptop that area is wide and short, so the stack is kept low: the
+// planes sit a little flatter (K 0.4, 0.45 before) and part by about 0.43 of
+// their own projected height (0.65 before), near the proportion of the
+// reference, so the drawing grows with the area instead of being held by it.
 /** Vertical distance between planes when fully separated (viewBox units) */
-export const SEP_MAX = 108
+export const SEP_MAX = 68
 /** Distance between planes at the start of the stage, nearly stacked */
-export const SEP_MIN = 18
+export const SEP_MIN = 14
+/** Thickness of each plane, drawn as a thin slab under its front edges */
+export const SLAB = 6
+/** How far the active plane rises out of the stack */
+export const LIFT = 6
 
-const TOP = 14
+const TOP = 12
 const OX = 132
 /** x where plane label leaders end (the 5px square sits here) */
 export const LABEL_X = Math.round(OX + ASPECT * UX + 40)
@@ -43,7 +52,7 @@ export const LABEL_TEXT_X = LABEL_X + 12
 
 /** Room for the longest label line (17 mono characters at the largest text scale) */
 export const VBW = LABEL_TEXT_X + 146
-export const VBH = Math.ceil(TOP + 3 * SEP_MAX + ASPECT * UY + VY + 12)
+export const VBH = Math.ceil(TOP + 3 * SEP_MAX + ASPECT * UY + VY + SLAB + 8)
 /** Compact (mobile) view: same drawing, label column trimmed to numbers */
 export const VBW_COMPACT = LABEL_TEXT_X + 26
 
@@ -111,6 +120,7 @@ function seeded(seed: number) {
    ------------------------------------------------------------------------ */
 
 export const PLANE_COUNT = 4
+export const PLANE_IDS = [0, 1, 2, 3] as const
 /** Static vertical position of plane i (0 = data, bottom) at full separation */
 export const planeBaseY = (i: number) => (PLANE_COUNT - 1 - i) * SEP_MAX
 
@@ -123,6 +133,42 @@ const corners: Pt[] = [
 export const PLANE_OUTLINE = poly(corners, true)
 /** Right-hand corner, where the plane label leader starts */
 export const PLANE_TR = project([ASPECT, 0])
+
+// The slab: the two side faces that show under the front edges, left corner
+// to front corner and front corner to right corner, SLAB deep.
+const [CA, CB, CC, CD] = corners.map(project)
+const down = ([x, y]: Pt): Pt => [x, r2(y + SLAB)]
+const loop = (pts: Pt[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${fmt(p)}`).join('') + 'Z'
+/** Both visible side faces, as one closed path (filled white so they hide what lies behind) */
+export const SLAB_FACES = loop([CD, CC, CB, down(CB), down(CC), down(CD)])
+/** The slab's lower edges */
+export const SLAB_BOTTOM = `M${fmt(down(CD))}L${fmt(down(CC))}L${fmt(down(CB))}`
+/** The slab's three upright edges, at the left, front and right corners */
+export const SLAB_UPRIGHTS = [CD, CC, CB].map((p) => `M${fmt(p)}L${fmt(down(p))}`).join('')
+/** Box around the side faces, swept by the hatching when the plane becomes active */
+export const SLAB_BOX = {
+  x: Math.floor(CD[0]) - 1,
+  y: Math.floor(Math.min(CD[1], CB[1])) - 1,
+  w: Math.ceil(CB[0] - CD[0]) + 2,
+  h: Math.ceil(CC[1] + SLAB - Math.min(CD[1], CB[1])) + 2,
+}
+
+/**
+ * Alignment lines between one plane and the next, as in an exploded assembly:
+ * from each corner of the upper plane (under its slab where it has one) down
+ * to the same corner of the plane beneath. Left, front, right, then the back
+ * corner, which is seen through the planes and drawn fainter.
+ */
+export const ALIGN: { x: number; y: number; back: boolean }[] = [
+  { x: CD[0], y: CD[1] + SLAB, back: false },
+  { x: CC[0], y: CC[1] + SLAB, back: false },
+  { x: CB[0], y: CB[1] + SLAB, back: false },
+  { x: CA[0], y: CA[1], back: true },
+]
+
+/** Data plane scan: the sheet's back edge, moved across the sheet by SCAN_STEP */
+export const SCAN_LINE = `M${fmt(CA)}L${fmt(CB)}`
+export const SCAN_STEP: Pt = [r2(VX), r2(VY)]
 
 /** The data plane image: affine matrix that maps a 1 x 1 box onto the sheet */
 export const IMAGE_MATRIX = [ASPECT * UX, ASPECT * UY, VX, VY, OX, TOP].map(r2).join(' ')
@@ -287,21 +333,30 @@ export const AGENT_NODES: AgentNode[] = Object.entries(AGENT_POS).map(([id, c]) 
   return { id, centre, d: rect(c, NODE, NODE), label: [r2(centre[0] - 11), r2(centre[1] + 3.5)] }
 })
 
-/** Orthogonal links in plane space: a shared bus with a stub to each node */
-export const AGENT_LINKS: string[] = (() => {
+/**
+ * Orthogonal links in plane space: a shared bus, drawn out from its middle in
+ * both directions, then a stub from the bus to each node.
+ */
+export const AGENT_BUS: string[] = (() => {
   const xs = Object.values(AGENT_POS).map((p) => p[0])
-  const bus = poly([
-    [Math.min(...xs), BUS_V],
-    [Math.max(...xs), BUS_V],
-  ])
-  const stubs = Object.values(AGENT_POS).map(([u, v]) =>
+  const mid = (Math.min(...xs) + Math.max(...xs)) / 2
+  return [
     poly([
-      [u, v + (v < BUS_V ? NODE / 2 : -NODE / 2)],
-      [u, BUS_V],
+      [mid, BUS_V],
+      [Math.min(...xs), BUS_V],
     ]),
-  )
-  return [bus, ...stubs]
+    poly([
+      [mid, BUS_V],
+      [Math.max(...xs), BUS_V],
+    ]),
+  ]
 })()
+export const AGENT_STUBS: string[] = Object.values(AGENT_POS).map(([u, v]) =>
+  poly([
+    [u, BUS_V],
+    [u, v + (v < BUS_V ? NODE / 2 : -NODE / 2)],
+  ]),
+)
 
 /** Junction points on the bus (screen space) */
 export const AGENT_JUNCTIONS: Pt[] = Object.values(AGENT_POS).map(([u]) => project([u, BUS_V]))
@@ -333,7 +388,7 @@ export const AGENT_LEADERS: { agent: string; d: string }[] = Object.entries(AGEN
    ------------------------------------------------------------------------ */
 
 const TERMINAL_U = ASPECT + 0.045
-const TERMINAL_V = [0.2, 0.4, 0.6, 0.8]
+const TERMINAL_V = [0.12, 0.28, 0.44, 0.6]
 const BUNDLE = 0.03
 /** Spacing between lines where they leave an agent */
 const COMB = 0.028

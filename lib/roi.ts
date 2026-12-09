@@ -68,19 +68,132 @@ export type AgentDef = {
 }
 
 export type RevenueDef = {
-  /** ₹ crore */
+  /** In the revenue field's unit: ₹ crore (or, per currency, that currency's revenue unit) */
   min: number
   max: number
   default: number
-  /** One-click values, ₹ crore */
+  /** One-click values, in the same unit */
   chips: readonly number[]
 }
 
 export type ViewConfig = {
   /** The revenue the input defaults are written at, ₹ crore */
   reference: number
+  /** In ₹ crore */
   revenue: RevenueDef
+  /** The same, in each other currency's revenue unit ($ million, ¥ billion), round in that currency */
+  revenueIn?: Readonly<Partial<Record<CurrencyKey, RevenueDef>>>
   agents: readonly AgentDef[]
+}
+
+/* ------------------------------------------------------------------------
+   Currencies (founder: "a currency toggle ... INR, USD, JPY"). The engine
+   works in rupees throughout; a currency only changes how money is shown and
+   read back. Inputs and overrides stay in their ₹ unit (crore, lakh, rupees).
+   ------------------------------------------------------------------------ */
+
+export type CurrencyKey = 'INR' | 'USD' | 'JPY'
+export const CURRENCY_KEYS: readonly CurrencyKey[] = ['INR', 'USD', 'JPY']
+
+/** The units a money input is written in */
+export type MoneyUnit = 'crore' | 'lakh' | 'rupee'
+
+export function isMoneyUnit(unit: UnitKey): unit is MoneyUnit {
+  return unit === 'crore' || unit === 'lakh' || unit === 'rupee'
+}
+
+/** How a ₹ money input shows in another currency */
+export type FieldUnitDef = {
+  /** Currency units in one shown unit: 1e6 for $ million, 1e3 for ¥ thousand, 1 for whole dollars */
+  per: number
+  /** After the number: `M`, `K` (none for whole units) */
+  suffix?: string
+  /** Read after the field's label: `million dollars` */
+  spoken: string
+  /** At most this many decimals in the field (whole yen: 0); otherwise three significant figures below 100, whole numbers from 100 */
+  decimals?: number
+}
+
+/** One step of the international notation: amounts from `from` are shown in `div`s */
+export type ScaleStep = { from: number; div: number; unit: string; spoken: string; decimals: number }
+
+export type CurrencyDef = {
+  code: CurrencyKey
+  symbol: string
+  /** Rupees for one unit of the currency (INR: 1) */
+  rupees: number
+  /** The rate note quotes this many units (¥100 = ₹58 reads better than ¥1 = ₹0.58) */
+  quote?: number
+  /** Values and totals: Indian (lakh, crore) or international (K, M, B, by `scale`) */
+  notation: 'indian' | 'international'
+  /** International notation, largest step first */
+  scale?: readonly ScaleStep[]
+  /** Grouping for fields and revenue */
+  locale: 'en-IN' | 'en-US'
+  /** The revenue field's unit, in currency units (₹ crore 1e7, $ million 1e6, ¥ billion 1e9) */
+  revenueUnit: number
+  /** Money inputs in this currency; absent for INR, whose inputs show in their own ₹ unit */
+  fields?: Readonly<Record<MoneyUnit, FieldUnitDef>>
+}
+
+/** Strip float noise from a conversion (27.599999999999998 to 27.6) */
+function tidy(n: number): number {
+  return Number.isFinite(n) && n !== 0 ? Number(n.toPrecision(12)) : n
+}
+
+/** Shown revenue units per ₹ crore (exactly 1 for INR) */
+function revenueRatio(c: CurrencyDef): number {
+  return UNITS.crore.factor / (c.rupees * c.revenueUnit)
+}
+
+/** ₹ crore to the currency's revenue unit */
+export function revenueToShown(crore: number, c: CurrencyDef): number {
+  const k = revenueRatio(c)
+  return k === 1 ? crore : crore * k
+}
+
+/** The currency's revenue unit back to ₹ crore, the state's unit */
+export function revenueFromShown(shown: number, c: CurrencyDef): number {
+  const k = revenueRatio(c)
+  return k === 1 ? shown : tidy(shown / k)
+}
+
+/**
+ * The revenue range and chips in the currency's unit: the view's own
+ * (`revenueIn`), else the ₹ range converted to two significant figures.
+ */
+export function revenueDefIn(config: ViewConfig, c: CurrencyDef): RevenueDef {
+  if (revenueRatio(c) === 1) return config.revenue
+  const own = config.revenueIn?.[c.code]
+  if (own) return own
+  const to = (v: number) => roundSig(revenueToShown(v, c), 2)
+  const r = config.revenue
+  return { min: to(r.min), max: to(r.max), default: to(r.default), chips: r.chips.map(to) }
+}
+
+/** An input's value (in its ₹ unit) as the field shows it in this currency */
+export function fieldToShown(value: number, unit: UnitKey, c: CurrencyDef): number {
+  if (!c.fields || !isMoneyUnit(unit)) return value
+  return (value * UNITS[unit].factor) / (c.rupees * c.fields[unit].per)
+}
+
+/** A number typed in the field, back to the input's ₹ unit (what the state keeps) */
+export function fieldFromShown(shown: number, unit: UnitKey, c: CurrencyDef): number {
+  if (!c.fields || !isMoneyUnit(unit)) return shown
+  return tidy((shown * c.rupees * c.fields[unit].per) / UNITS[unit].factor)
+}
+
+/**
+ * A converted number rounded for display: whole numbers from 100; below that
+ * at most `decimals` places if given, else three significant figures.
+ */
+export function roundShown(n: number, decimals?: number): number {
+  if (Math.abs(n) >= 100) return Math.round(n)
+  if (decimals !== undefined) {
+    const p = Math.pow(10, decimals)
+    return Math.round(tidy(n * p)) / p
+  }
+  return roundSig(tidy(n), 3)
 }
 
 /** A visitor's hand-edited inputs: agent id, then input key, in display units */
@@ -328,9 +441,110 @@ export function formatPct(share: number): string {
   return pct > 0 && pct < 0.1 ? TWO_DECIMALS.format(pct) : ONE_DECIMAL.format(pct)
 }
 
-/** Parse a typed number: Indian or Western grouping, spaces, a leading ₹ */
+/* ------------------------------------------------------------------------
+   Formatting in a currency: INR exactly as above; USD and JPY in K, M and B
+   ------------------------------------------------------------------------ */
+
+const NUMBER_FORMATS = new Map<string, Intl.NumberFormat>()
+function numberFormat(locale: string, min: number, max: number): Intl.NumberFormat {
+  const key = `${locale}|${min}|${max}`
+  let f = NUMBER_FORMATS.get(key)
+  if (!f) NUMBER_FORMATS.set(key, (f = new Intl.NumberFormat(locale, { minimumFractionDigits: min, maximumFractionDigits: max })))
+  return f
+}
+
+/** A money amount in parts: `${sign}${symbol}${amount}${gap}${unit}`, as `₹2.7 crore` or `$1.4M` */
+export type MoneyParts = { sign: string; symbol: string; amount: string; gap: string; unit: string; spoken: string }
+
+/**
+ * Rupees as the currency shows them. INR: lakh below ₹1 crore, crore from it
+ * (inrParts). International: the largest `scale` step the amount reaches (K,
+ * M, B; whole units below 1,000), to that step's decimals below 100 of it and
+ * whole from 100, so about three figures show: $54.0K, $270K, $1.3M. An amount
+ * that rounds up to 1,000 of a step moves to the next: $999,990 reads $1.0M.
+ */
+export function moneyParts(rupees: number, c: CurrencyDef): MoneyParts {
+  if (c.notation === 'indian' || !c.scale?.length) {
+    const p = inrParts(rupees)
+    return { sign: p.sign, symbol: c.symbol, amount: p.amount, gap: ' ', unit: p.unit, spoken: p.unit }
+  }
+  const value = rupees / c.rupees
+  const abs = Math.abs(value)
+  const scale = c.scale
+  let at = scale.findIndex((s) => abs >= s.from)
+  if (at < 0) at = scale.length - 1
+  const fit = (i: number) => {
+    const step = scale[i]
+    const round = (d: number) => Math.round(tidy((abs / step.div) * Math.pow(10, d))) / Math.pow(10, d)
+    let decimals = step.decimals
+    let rounded = round(decimals)
+    if (rounded >= 100 && decimals > 0) rounded = round((decimals = 0))
+    return { step, decimals, rounded }
+  }
+  let f = fit(at)
+  // Rounded up to 1,000 of this step: the next step up (scale is largest first)
+  if (f.rounded >= 1000 && at > 0) f = fit(at - 1)
+  return {
+    sign: value < 0 && f.rounded > 0 ? '−' : '',
+    symbol: c.symbol,
+    amount: numberFormat('en-US', f.decimals, f.decimals).format(f.rounded),
+    gap: '',
+    unit: f.step.unit,
+    spoken: f.step.spoken,
+  }
+}
+
+/** e.g. `₹2.7 crore`, `$1.4M`, `¥690K` */
+export function formatMoney(rupees: number, c: CurrencyDef): string {
+  const p = moneyParts(rupees, c)
+  return `${p.sign}${p.symbol}${p.amount}${p.gap}${p.unit}`
+}
+
+/** For screen readers: `₹2.7 crore`, `$1.4 million`, `¥690 thousand` */
+export function spokenMoney(rupees: number, c: CurrencyDef): string {
+  const p = moneyParts(rupees, c)
+  return `${p.sign}${p.symbol}${p.amount}${p.spoken ? ` ${p.spoken}` : ''}`
+}
+
+/** A field's shown value: INR as formatField; other currencies rounded (roundShown) in Western grouping */
+export function formatFieldIn(shown: number, unit: UnitKey, c: CurrencyDef): string {
+  if (!c.fields || !isMoneyUnit(unit)) return formatField(shown)
+  return numberFormat('en-US', 0, 3).format(roundShown(shown, c.fields[unit].decimals))
+}
+
+/**
+ * A revenue in the currency's unit, for the field, the chips and the scale: INR
+ * as formatCrore; other currencies rounded (roundShown) in Western grouping.
+ */
+export function formatRevenue(shown: number, c: CurrencyDef): string {
+  if (revenueRatio(c) === 1) return formatCrore(shown)
+  return numberFormat(c.locale, 0, 3).format(roundShown(shown))
+}
+
+/**
+ * A quick-pick chip's number: INR in crore as formatRevenue (`2,000`, set as
+ * `₹2,000 cr`); other currencies compact by the scale steps, so $1,000 million
+ * is `1B` and ¥0.5 billion `500M` (set as `$1B`, `¥500M`).
+ */
+export function formatChip(shown: number, c: CurrencyDef): string {
+  if (revenueRatio(c) === 1 || !c.scale?.length) return formatRevenue(shown, c)
+  const units = shown * c.revenueUnit
+  const step = c.scale.find((s) => units >= s.from) ?? c.scale[c.scale.length - 1]
+  return `${numberFormat('en-US', 0, 2).format(roundSig(tidy(units / step.div), 3))}${step.unit}`
+}
+
+/** The rate note's two sides: `₹92` and `$1`, or `₹58` and `¥100` */
+export function rateParts(c: CurrencyDef): { inr: string; cur: string } {
+  const quote = c.quote ?? 1
+  return {
+    inr: `₹${numberFormat('en-IN', 0, 2).format(roundSig(c.rupees * quote, 6))}`,
+    cur: `${c.symbol}${numberFormat('en-US', 0, 2).format(quote)}`,
+  }
+}
+
+/** Parse a typed number: Indian or Western grouping, spaces, a leading ₹, $ or ¥ */
 export function parseNumber(text: string): number | null {
-  const clean = text.replace(/[₹,\s]/g, '')
+  const clean = text.replace(/[₹$¥,\s]/g, '')
   if (!/^\d*\.?\d+$|^\d+\.$/.test(clean)) return null
   const n = Number(clean)
   return Number.isFinite(n) ? n : null
@@ -342,18 +556,20 @@ export function parseNumber(text: string): number | null {
 
 /**
  * The booking URL with the selection as query parameters, e.g.
- * `?agents=quotation,recovery&total=2.19&revenue=100&view=supplier`;
- * total and revenue in ₹ crore.
+ * `?agents=quotation,recovery&total=2.19&revenue=100&view=supplier&currency=USD`;
+ * total and revenue always in ₹ crore, whatever the visitor was shown, so every
+ * link reads the same; `currency` says which currency they had chosen.
  */
 export function bookingHref(
   base: string,
-  p: { agents: readonly string[]; total: number; revenue: number; view: string },
+  p: { agents: readonly string[]; total: number; revenue: number; view: string; currency?: CurrencyKey },
 ): string {
   const q = new URLSearchParams({
     agents: p.agents.join(','),
     total: String(Math.round((p.total / UNITS.crore.factor) * 100) / 100),
-    revenue: String(p.revenue),
+    revenue: String(Math.round(p.revenue * 100) / 100),
     view: p.view,
   })
+  if (p.currency) q.set('currency', p.currency)
   return `${base}${base.includes('?') ? '&' : '?'}${q.toString()}`
 }
