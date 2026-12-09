@@ -2,10 +2,9 @@
 
 import { useMotionValueEvent, useScroll } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { Chamfer } from '@/components/Chamfer'
 import film from '@/content/film.generated.json'
 import { site } from '@/content/site'
-import { focusAt, nearest, shotAt, stopAt, stopFill } from '@/lib/film'
+import { focusAt, nearest, shotAt, stopAt } from '@/lib/film'
 import { useReducedMotion } from '@/lib/useReducedMotion'
 import css from './film.module.css'
 import { TIMELINE } from './timeline'
@@ -30,8 +29,8 @@ const POINTS: Point[] = [
 ]
 const TOTAL = String(POINTS.length).padStart(2, '0')
 const PRODUCTS = [
-  { key: 'edge' as const, kind: P.edge.kind, title: P.edge.title, count: P.edge.items.length },
-  { key: 'ai' as const, kind: P.ai.kind, title: P.ai.title, count: P.ai.items.length },
+  { key: 'edge' as const, kind: P.edge.kind, title: P.edge.title },
+  { key: 'ai' as const, kind: P.ai.kind, title: P.ai.title },
 ]
 
 const src = (width: number, n: number) => `${F.path}/${width}/f${String(n).padStart(3, '0')}.webp`
@@ -55,8 +54,8 @@ const stateOf = (i: number, active: number): State => (i === active ? 'on' : i <
  * scrolls, drawn on a canvas under a sticky stage from the nav line to the
  * foot of the screen: four holds on the factory floor for Utopian Edge's four
  * points, a cut, then five in the office for Utopian AI's five agents. During
- * a hold the camera barely moves; between holds it moves, and the card's
- * point changes as it lands.
+ * a hold the camera barely moves; between holds it moves, and the point set
+ * on the film changes as it lands.
  *
  * The two hard cuts (factory to office, desk to team) dissolve; everywhere
  * else the nearest frame is drawn alone. With reduced motion the stage shows each point's still, switched
@@ -67,7 +66,6 @@ export function ProductFilm() {
   const track = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const poster = useRef<HTMLImageElement>(null)
-  const fills = useRef<(HTMLSpanElement | null)[]>([])
   const reduced = useReducedMotion()
   const [active, setActive] = useState(0)
 
@@ -139,11 +137,6 @@ export function ProductFilm() {
       L.active = next
       setActive(next)
     }
-    fills.current.forEach((el, i) => {
-      if (!el) return
-      const k = L.reduced ? (i <= L.active ? 1 : 0) : stopFill(TIMELINE, i, L.t)
-      el.style.transform = `scaleX(${k})`
-    })
     schedule()
   }
 
@@ -216,7 +209,7 @@ export function ProductFilm() {
   return (
     <div ref={track} className="relative" style={{ height: `calc(${TIMELINE.length}vh + 100svh - ${NAV_H}px)` }}>
       <div data-surface="dark" className="sticky top-(--nav-h) h-[calc(100svh-var(--nav-h))] overflow-hidden bg-blue-night">
-        {/* The first frame, until the canvas has one (decorative: the card carries the content) */}
+        {/* The first frame, until the canvas has one (decorative: the copy carries the content) */}
         <img
           ref={poster}
           aria-hidden
@@ -231,7 +224,7 @@ export function ProductFilm() {
         />
         <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
 
-        {/* For screen readers: the two products in order, each heading over its points (the card below is visual) */}
+        {/* For screen readers: the two products in order, each heading over its points (the copy below is visual) */}
         <div className="sr-only">
           {PRODUCTS.map((p) => (
             <div key={p.key}>
@@ -248,69 +241,34 @@ export function ProductFilm() {
           ))}
         </div>
 
+        {/* Night blue under the copy, so white text holds over the bright plant and office */}
+        <div aria-hidden className={css.shade} />
+
         {/*
-          The card: bottom-left on the content edge, 48px above the frame's bottom line, as the hero's nameplate.
-          Every layer shares its cell, so the card keeps one size: the longest point sets it, and a shorter one
-          leaves its space above the progress line at the foot.
+          The copy, set straight on the film (founder: like the reference, no card): the product's line as the
+          heading, then the point as one paragraph with its name run in, and its number at the end. Each part's
+          layers share one cell, so the heading never moves; a point is top-aligned under it.
         */}
-        <div aria-hidden className="absolute bottom-(--content-x) left-(--margin) right-(--margin) md:bottom-[calc(var(--margin)+48px)] md:left-(--content-x) md:right-auto md:w-[28rem] xl:w-[30rem]">
-          <Chamfer size="m" className="bg-blue-night px-(--gutter) pb-5 pt-5 text-on-dark md:pb-7 md:pl-8 md:pr-10 md:pt-7">
-            {/* Which product, then its line */}
-            <div className="grid">
-              {PRODUCTS.map((p) => (
-                <p key={p.key} className={`t-label text-on-dark-muted ${css.layer}`} data-state={p.key === product ? 'on' : p.key === 'edge' ? 'past' : 'before'}>
-                  {p.kind}
-                </p>
-              ))}
-            </div>
-            <div className="mt-2 grid">
-              {PRODUCTS.map((p) => (
-                <p key={p.key} className={`t-title text-balance ${css.layer}`} data-state={p.key === product ? 'on' : p.key === 'edge' ? 'past' : 'before'}>
-                  {p.title}
-                </p>
-              ))}
-            </div>
-
-            {/* The point: one paragraph, its name run in */}
-            <div className="mt-4 grid border-t border-line-on-dark pt-4 md:mt-5 md:pt-5">
-              {POINTS.map((pt, i) => (
-                <p key={pt.name} className={`text-pretty ${css.layer} ${css.point}`} data-state={stateOf(i, active)}>
-                  <span className="font-medium text-on-dark">{pt.name}.</span>{' '}
-                  <span className="text-on-dark-muted">{pt.does}</span> <span className="text-on-dark">{pt.result}</span>
-                </p>
-              ))}
-            </div>
-
-            {/* Progress: one hairline per point, Edge's four and AI's five, each filling through its share of the
-                scroll; the point's number at the end */}
-            <div className="mt-5 flex items-center gap-3 md:mt-6">
-              {PRODUCTS.map((p, g) => (
-                <div key={p.key} className="flex gap-1" style={{ flex: p.count }}>
-                  {Array.from({ length: p.count }, (_, k) => {
-                    const i = g === 0 ? k : P.edge.items.length + k
-                    return (
-                      <span key={k} className="relative h-px flex-1 bg-line-on-dark">
-                        <span
-                          ref={(el) => {
-                            fills.current[i] = el
-                          }}
-                          className="absolute inset-0 origin-left bg-on-dark"
-                          style={{ transform: 'scaleX(0)' }}
-                        />
-                      </span>
-                    )
-                  })}
-                </div>
-              ))}
-              <p className="t-numeral ml-2 grid shrink-0 text-on-dark-muted">
-                {POINTS.map((pt, i) => (
-                  <span key={pt.name} className={css.layer} data-state={stateOf(i, active)}>
-                    <span className="text-on-dark">{String(pt.n).padStart(2, '0')}</span> / {TOTAL}
-                  </span>
-                ))}
+        <div aria-hidden className={css.copy}>
+          <div className="grid">
+            {PRODUCTS.map((p) => (
+              <p key={p.key} className={`text-balance ${css.layer} ${css.heading}`} data-state={p.key === product ? 'on' : p.key === 'edge' ? 'past' : 'before'}>
+                {p.title}
               </p>
-            </div>
-          </Chamfer>
+            ))}
+          </div>
+          <div className="mt-4 grid md:mt-5">
+            {POINTS.map((pt, i) => (
+              <div key={pt.name} className={css.layer} data-state={stateOf(i, active)}>
+                <p className={`text-pretty ${css.point}`}>
+                  <span className="font-medium">{pt.name}.</span> {pt.does} {pt.result}
+                </p>
+                <p className="t-numeral mt-4 text-on-dark-muted md:mt-5">
+                  <span className="text-on-dark">{String(pt.n).padStart(2, '0')}</span> / {TOTAL}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

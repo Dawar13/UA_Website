@@ -1,7 +1,7 @@
-/* Supplier 03 / Products: which layout shows, and the card's layers. */
+/* Supplier 03 / Products: which layout shows, and the copy set on the film. */
 
 /* The film is an enhancement: with JavaScript, on screens at least 30rem tall
-   (the card needs the room). Without JavaScript, and on short screens (a phone
+   (the copy needs the room). Without JavaScript, and on short screens (a phone
    held landscape), the two columns stand. Kept in step with FILM_QUERY. */
 .film {
   display: none;
@@ -66,15 +66,57 @@
   }
 }
 
-/* The point: one short paragraph, a step larger than body (founder: "slightly big text") */
-.point {
-  font-size: 1rem;
-  line-height: 1.45;
+/* Night blue under the copy (founder: text straight on the film, like the
+   reference). Deepest under the copy, at the foot and on the right from
+   768px, so the rest of each scene stays as filmed. */
+.shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(7 25 63 / 0.86) 0%, rgb(7 25 63 / 0.72) 38%, rgb(7 25 63 / 0) 72%);
 }
 @media (min-width: 48rem) {
-  .point {
-    font-size: 1.1875rem;
-    line-height: 1.45;
-    letter-spacing: -0.005em;
+  .shade {
+    background:
+      linear-gradient(to top, rgb(7 25 63 / 0.62) 0%, rgb(7 25 63 / 0.4) 40%, rgb(7 25 63 / 0) 72%),
+      linear-gradient(to left, rgb(7 25 63 / 0.62) 0%, rgb(7 25 63 / 0.48) 48%, rgb(7 25 63 / 0) 78%);
   }
+}
+
+/* The copy: on phones from frame line to frame line, 32px above the foot;
+   from 768px in the right half, on the content edge 48px above the frame's
+   bottom line; from 1024px on columns 6 to 12, like the reference. */
+.copy {
+  position: absolute;
+  left: var(--content-x);
+  right: var(--content-x);
+  bottom: 32px;
+  color: var(--on-dark);
+}
+@media (min-width: 48rem) {
+  .copy {
+    left: calc(50% + var(--gutter) / 2);
+    bottom: calc(var(--margin) + 48px);
+  }
+}
+@media (min-width: 64rem) {
+  .copy {
+    left: calc(var(--content-x) + (100% - 2 * var(--content-x) + var(--gutter)) * 5 / 12);
+  }
+}
+
+/* The heading, large, as the reference sets its line */
+.heading {
+  font-weight: 500;
+  font-size: clamp(1.625rem, 2.6vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* The point: one short paragraph, its name run in, a step larger than body */
+.point {
+  max-width: 34em;
+  font-size: clamp(1rem, 1.5vw, 1.375rem);
+  line-height: 1.4;
+  letter-spacing: -0.005em;
 }

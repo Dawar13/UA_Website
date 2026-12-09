@@ -3,7 +3,7 @@
  */
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { between, focusAt, frameAt, makeTimeline, nearest, shotAt, stopAt, stopFill, type Hold } from './film.ts'
+import { between, focusAt, frameAt, makeTimeline, nearest, shotAt, stopAt, type Hold } from './film.ts'
 
 // three holds: a camera move (frames 11 to 19) then a hard cut (30 to 31)
 const HOLDS: Hold[] = [
@@ -52,16 +52,6 @@ describe('stopAt', () => {
   test('arriving mid-move from elsewhere, the nearer end', () => {
     assert.equal(stopAt(tl, 25, 2), 0)
     assert.equal(stopAt(tl, 45, 2), 1)
-  })
-})
-
-describe('stopFill', () => {
-  test("runs through each point's hold and the move after it", () => {
-    assert.equal(stopFill(tl, 0, 0), 0)
-    assert.equal(stopFill(tl, 0, 25), 0.5)
-    assert.equal(stopFill(tl, 0, 60), 1)
-    assert.equal(stopFill(tl, 1, 25), 0)
-    assert.equal(stopFill(tl, 2, 120), 1)
   })
 })
 

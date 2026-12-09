@@ -82,13 +82,6 @@ export function stopAt(tl: Timeline, t: number, current: number): number {
   return k < 0.5 ? span.index : span.index + 1
 }
 
-/** How far through point i's share of the scroll (its hold and the move after it) t is, 0 to 1 */
-export function stopFill(tl: Timeline, i: number, t: number): number {
-  const start = tl.starts[i]
-  const end = tl.starts[i + 1] ?? tl.length
-  return clamp01((t - start) / (end - start))
-}
-
 /** The horizontal focal point at t: each hold's own, eased across the move between them */
 export function focusAt(tl: Timeline, focus: readonly number[], t: number): number {
   const { span, k } = spanAt(tl, t)
