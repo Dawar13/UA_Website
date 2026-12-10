@@ -49,7 +49,7 @@ const vbRatio = { '--vb-ratio': (G.VBW / G.VBH).toFixed(4) } as CSSProperties
 /**
  * The pinned stage: the drawing, readout, layer text, divider and rail, set
  * as areas of the sheet grid in LayersSection (this renders inside a
- * `display: contents` wrapper, beside the headline and intro). Scroll
+ * `display: contents` wrapper, beside the headline). Scroll
  * progress through the track opens the stack (smoothed, transform only) and
  * selects the active layer (state changes only when the index does).
  */
@@ -89,7 +89,7 @@ export function LayersStage() {
   //   readout  as designed, with the readout under the layer text (or under
   //            the drawing, in portrait), where the drawing keeps MIN_DRAW_READ
   //   0        as designed, the readout set aside (kept for screen readers)
-  //   1        dense text: intro and body in Small, a tighter rhythm
+  //   1        dense text: body in Small, a tighter rhythm
   //   2        dense, and in landscape the text takes a column from the drawing
   //   3        as 2, and the headline sits closer under the label row
   // The text is top-aligned in its area; it fits when the longest layer ends
@@ -139,8 +139,6 @@ export function LayersStage() {
     const ro = new ResizeObserver(fit)
     ro.observe(grid)
     ro.observe(stack)
-    const intro = grid.querySelector<HTMLElement>('[data-layers-intro]')
-    if (intro) ro.observe(intro)
     document.fonts?.ready.then(fit).catch(() => {})
     document.fonts?.addEventListener('loadingdone', fit)
     return () => {

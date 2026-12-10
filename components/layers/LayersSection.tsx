@@ -19,10 +19,9 @@ const NO_JS = '#architecture [data-draw]{stroke-dasharray:none!important;stroke-
  * four layers of the system.
  *
  * One sheet carries the label, the headline (across the sheet, its last line
- * finished by a band of blue section hatching) and the intro. With
- * JavaScript, where it pins (LAYERS_PINNED_QUERY) the stage fills its other
- * areas (drawing, layer text, readout, rail) for the length of the track and
- * the intro joins the text column; see LayersSheet.module.css for the
+ * finished by a band of blue section hatching). With JavaScript, where it
+ * pins (LAYERS_PINNED_QUERY) the stage fills its other areas (drawing, layer
+ * text, readout, rail) for the length of the track; see LayersSheet.module.css for the
  * arrangements. Elsewhere with JavaScript the sheet flows as a normal section
  * and the flow stage follows it (a sticky drawing pane over the layer texts).
  * Without JavaScript the static stacked layout follows it. The heading exists
@@ -49,9 +48,6 @@ export function LayersSection() {
               <div className={css.headline}>
                 <HatchedHeadline id="layers-heading" text={s.heading} className="t-heading text-pretty" />
               </div>
-              <p data-layers-intro className={`t-body text-pretty text-ink-muted ${css.intro}`}>
-                {s.intro}
-              </p>
             </div>
 
             {/* Both layouts are server-rendered; only the one shown here is hydrated */}

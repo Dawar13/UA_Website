@@ -23,18 +23,18 @@ import styles from './vision.module.css'
 
 const I = site.vision.inspection
 
-/** Seconds. The whole pass takes about 1.35s (founder: "very fast") */
+/** Seconds. The whole pass takes about 1.0s (founder: "very fast", then "slightly faster") */
 const SCAN_DELAY = 0.1
-const SWEEP = 0.8
+const SWEEP = 0.64
 /** Brackets close onto a feature from a little wider */
-const LOCK = 0.2
-const DRAW = 0.16
+const LOCK = 0.16
+const DRAW = 0.13
 /** After the line clears a feature: its brackets lock at once, then these follow */
-const FOLLOW = { leader: 0.06, mark: 0.14, tag: 0.14 }
+const FOLLOW = { leader: 0.05, mark: 0.11, tag: 0.11 }
 /** The overall length, once the line clears the part: extension lines, the line from its middle out, arrowheads, text */
-const DIM = { line: 0.08, arrows: 0.22, text: 0.18 }
-const FADE_S = 0.18
-const RISE_S = 0.2
+const DIM = { line: 0.06, arrows: 0.18, text: 0.14 }
+const FADE_S = 0.15
+const RISE_S = 0.16
 /** Share of the view that must be on screen before the scan starts */
 const START_AT = 0.3
 /** The readout panel's night blue over the photograph */
@@ -54,7 +54,7 @@ const T = {
   C02: reach(TRIGGER.C02),
   C03: reach(TRIGGER.C03),
 }
-const RESULT_AT = T.C03 + DIM.text + 0.1
+const RESULT_AT = T.C03 + DIM.text + 0.08
 
 const instant = { duration: 0 }
 

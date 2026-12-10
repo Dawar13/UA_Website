@@ -26,7 +26,7 @@ const vbRatio = { '--vb-ratio': (G.VBW_COMPACT / G.VBH).toFixed(4) } as CSSPrope
 
 /**
  * Phones, and every other screen where the sheet does not pin, with
- * JavaScript (CLAUDE.md 6.3). The label, heading and intro scroll as usual;
+ * JavaScript (CLAUDE.md 6.3). The label and heading scroll as usual;
  * then the drawing pane sticks under the nav and the four layer texts scroll
  * up beneath it (on wider screens, beside it). The planes separate, scrubbed,
  * over the first stretch of scroll; as each text reaches the reading line its

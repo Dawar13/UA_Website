@@ -541,8 +541,6 @@ export const site = {
     id: 'architecture',
     label: { index: '02', text: 'Architecture' } as SectionLabelData,
     heading: 'Four layers between a raw file and a better margin.',
-    intro:
-      'Each layer is built on the one beneath it. Scroll to take the system apart, from the records you already hold to the value they return.',
     scrollHint: 'Scroll to separate the layers',
     /** Accessible name of the exploded drawing */
     drawingLabel:
