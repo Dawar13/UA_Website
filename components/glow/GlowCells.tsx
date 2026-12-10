@@ -3,7 +3,7 @@
 import { memo, useEffect, useId, useRef } from 'react'
 import { usePointerFine } from '@/lib/usePointerFine'
 import { useReducedMotion } from '@/lib/useReducedMotion'
-import { attachGlow, clipFor, onSurface, type GlowBox } from './glowCore'
+import { attachGlow, clipFor, onSurface, type GlowBox, type GlowFill } from './glowCore'
 
 /** The effect runs only with a fine pointer and without reduced motion; never on the server */
 function useGlowEnabled() {
@@ -21,7 +21,14 @@ function useGlowEnabled() {
  * the fill's own entrance (a motion group) so nothing lights over a fill that
  * has not landed yet.
  */
-export const SvgGlowCells = memo(function SvgGlowCells({ x, y, w, h, chamfer = 0 }: GlowBox) {
+export const SvgGlowCells = memo(function SvgGlowCells({
+  x,
+  y,
+  w,
+  h,
+  chamfer = 0,
+  fill = 'fill-blue-signal',
+}: GlowBox & { fill?: GlowFill }) {
   const enabled = useGlowEnabled()
   const layer = useRef<SVGGElement>(null)
   const clipId = `glow-${useId().replace(/[^\w-]/g, '')}`
@@ -50,7 +57,7 @@ export const SvgGlowCells = memo(function SvgGlowCells({ x, y, w, h, chamfer = 0
       <clipPath id={clipId}>
         <path d={clipFor({ x, y, w, h, chamfer })} />
       </clipPath>
-      <g ref={layer} clipPath={`url(#${clipId})`} className="fill-blue-signal" />
+      <g ref={layer} clipPath={`url(#${clipId})`} className={fill} />
     </g>
   )
 })
@@ -65,11 +72,9 @@ export const SvgGlowCells = memo(function SvgGlowCells({ x, y, w, h, chamfer = 0
  * surface, so a white sheet inside a blue section, or a blue surface inside
  * it, takes no cells from the parent.
  *
- * `fill` is the cells' fill utility: --blue-signal everywhere, except the
- * Supplier view's plant diagram sky and timeline card, and the OEM Engine
- * stage's halftone sky, whose cells are --hover-orange (founder).
+ * `fill` is the cells' fill utility (GlowFill in glowCore.ts).
  */
-export function GlowLayer({ className = '', fill = 'fill-blue-signal' }: { className?: string; fill?: 'fill-blue-signal' | 'fill-hover-orange' }) {
+export function GlowLayer({ className = '', fill = 'fill-blue-signal' }: { className?: string; fill?: GlowFill }) {
   const enabled = useGlowEnabled()
   const svgRef = useRef<SVGSVGElement>(null)
   const layer = useRef<SVGGElement>(null)

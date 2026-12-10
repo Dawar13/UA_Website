@@ -44,6 +44,13 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 /** A surface's box in the layer's own units, with an optional top-right chamfer */
 export type GlowBox = { x: number; y: number; w: number; h: number; chamfer?: number }
 
+/**
+ * The cells' fill utility: --blue-signal everywhere, except the Supplier view's
+ * plant diagram sky, timeline card and integration engine block, and the OEM
+ * Engine stage's halftone sky, whose cells are --hover-orange (founder).
+ */
+export type GlowFill = 'fill-blue-signal' | 'fill-hover-orange'
+
 type Grid = { cols: number; rows: number; x0: number; y0: number }
 
 /** Whole cells only, centred in the box, at least one gap clear of every edge */

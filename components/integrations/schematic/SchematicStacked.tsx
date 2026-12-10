@@ -61,7 +61,7 @@ export function SchematicStacked({ data, cols }: { data: SchematicData; cols: 1 
       {/* Engine across the top, a port on its foot for each bus. A dark surface, for the cursor. */}
       <g data-surface="dark">
         <m.path d={chamferPath(0, 0, W, engineH, 20)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engine, t: TL.engineT }} />
-        <EngineCells x={0} y={0} w={W} h={engineH} chamfer={20} />
+        <EngineCells x={0} y={0} w={W} h={engineH} chamfer={20} fill={data.glow} />
         <EngineTitle lines={L.title} x={S.inset} y={S.inset} />
         <m.g variants={fade} custom={{ d: TL.ports, t: 0.1 }}>
           {L.buses.map((bus) => (

@@ -1,5 +1,6 @@
 import { fill, site, type IntegrationGroup } from '@/content/site'
 import { logoMark, type LogoKey } from '@/lib/images'
+import type { GlowFill } from '@/components/glow/glowCore'
 import type { SchematicData } from './geometry'
 
 /**
@@ -13,6 +14,8 @@ export type SchematicSource = {
   logos: Readonly<Record<string, LogoKey>>
   /** The section's sheet number, for the title block */
   sheet: string
+  /** The engine block's glowing cells (founder: orange in the Supplier view) */
+  glow?: GlowFill
 }
 
 export const OEM_SCHEMATIC: SchematicSource = {
@@ -27,7 +30,7 @@ export const OEM_SCHEMATIC: SchematicSource = {
  * for assistive technology, closing line) is shared, from site.integrations.
  * The count is always the systems in the groups given.
  */
-export function buildSchematicData({ groups, logos, sheet }: SchematicSource = OEM_SCHEMATIC): SchematicData {
+export function buildSchematicData({ groups, logos, sheet, glow = 'fill-blue-signal' }: SchematicSource = OEM_SCHEMATIC): SchematicData {
   const s = site.integrations
   const count = groups.reduce((n, g) => n + g.systems.length, 0)
   return {
@@ -47,5 +50,6 @@ export function buildSchematicData({ groups, logos, sheet }: SchematicSource = O
     titleBlock: s.schematic.titleBlock.map((row) => fill(row, { count, sheet })),
     label: fill(s.schematic.label, { count, groups: groups.length }),
     closing: s.closing,
+    glow,
   }
 }

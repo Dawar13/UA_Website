@@ -95,7 +95,7 @@ This is version 1. One home page of ten sections, plus one detail page (`/integr
 **Founder changes, vision round** (same rule; sections 6.6, 7, 8 and 12): "Use this image for the Machine Vision section in the OEM side, and do the analysis animation on it and make that asthetic too"; then, of the brand mark on the part, "try to asthetically hide the logo".
 - The Machine vision inspection view shows the founder's photograph of a machined hub (`vision-hub`) with the analysis drawn over it, replacing the line drawing of `drawing-03`'s part. The photograph has no drawing, so checks are named with their state and carry no values. The hub's printed brand mark is retouched out in the image build.
 
-**Founder changes, layers round** (same rule; sections 6.3, 6.6 and 11a): the Architecture intro ("Each layer is built on the one beneath it...") is removed from every layout, and the layer text and its rows take the space it freed, starting level with the drawing; the Machine vision analysis runs slightly faster (about 1.0s).
+**Founder changes, layers round** (same rule; sections 6.3, 6.6, 6.8, 7 and 11a): the Architecture intro ("Each layer is built on the one beneath it...") is removed from every layout, and the layer text and its rows take the space it freed, starting level with the drawing; the Machine vision analysis runs slightly faster (about 1.0s). In the Supplier view the Integrations engine block's glowing cells are orange (sections 6.8 and 7).
 
 ### The three things a visitor must leave with
 
@@ -305,12 +305,12 @@ The idea behind the whole site: **the page is an engineering drawing sheet.** It
   --hl-rose:  #FF5C8A;
   --hl-lime:  #B6F23A;
 
-  /* the glowing cells on the Supplier plant diagram's sky and timeline card and the Engine stage's sky only (founder, density and Engine rounds; section 7) */
+  /* the glowing cells on the Supplier plant diagram's sky, timeline card and integration engine block and the Engine stage's sky only (founder, density and Engine rounds; section 7) */
   --hover-orange: #FF5A1F;
 }
 ```
 
-White is the default background. Blue appears only where stated. The highlight colours never appear outside the annotation overlay. `--hover-orange` appears only in the glowing cells over the Supplier plant diagram's sky, the Supplier timeline's card and the Engine stage's sky.
+White is the default background. Blue appears only where stated. The highlight colours never appear outside the annotation overlay. `--hover-orange` appears only in the glowing cells over the Supplier plant diagram's sky, the Supplier timeline's card, the Supplier integration engine block and the Engine stage's sky.
 
 ### 5.2 Typography
 
@@ -645,7 +645,7 @@ The systems themselves are listed in the data and on the page (section 6.11). `h
 - Entrance, once, about 0.8s (founder, motion round: "very fast"; first 1.8s), starting 24px before the drawing enters the viewport (`lib/useEntrance.ts`, shared with the Platform diagram); rows step 20ms with each group's cascade held to 0.1s: the engine fills, trunks draw outward from the ports, rails draw from their midpoints, each group's rows fade in top to bottom 30ms apart, the dimension line draws from the centre outward, then the title block and closing line land. On phones each group starts as the bus reaches it.
 - Hover and focus: each group block is focusable (tab order A to F) with an accessible name from `schematic.groupLabel`, for example `ERP and accounts, reads and writes, 7 systems`. Hovering or focusing it turns its whole circuit (leads, rail, terminals, trunk and port) `--blue-signal` and drops the other groups to 40% opacity, over `--t-fast`, and a 3 by 12px dash travels once along the trunk the way the data moves (for `both`, in and then back out; on the stacked layouts it continues along the bus to the engine port). Hovering a row narrows that to the one system's path: the other rows return to ink (`:has()`). The focus ring is a 2px `--blue-signal` rectangle drawn in the SVG, 6px outside the block. Touch has no hover. Reduced motion: everything shown at once, no dash.
 - The drawing's accessible name (`schematic.label`) is filled from the data: the system count and the number of groups.
-- Glowing cells (section 7): the engine block, wide and stacked, is one of the blue surfaces. Its cells (`EngineCells.tsx`, a wrapper round `SvgGlowCells`) sit above the fill and below the title and ports, clipped to the block, and land with the fill in the entrance.
+- Glowing cells (section 7): the engine block, wide and stacked, is one of the blue surfaces. Its cells (`EngineCells.tsx`, a wrapper round `SvgGlowCells`) sit above the fill and below the title and ports, clipped to the block, and land with the fill in the entrance. They are `--blue-signal`, and `--hover-orange` in the Supplier view (the source's `glow`, set by `IntegrationsSection`).
 
 ### 6.9 Platform at a glance (horizontal infographic)
 
@@ -845,9 +845,9 @@ Founder, fourth round: first "the glowing boxes effect" on the integration engin
 - the Engine section's blueprint panel, over its linework (the pinned stage's blueprint layer and the stacked frame);
 - the Machine vision inspection view, over the photograph's blue ground only (masked with the part's silhouette, so no cell lights over the hub);
 - the Platform diagram's engine node, in both orientations;
-- the integration schematic's engine block, wide and stacked (section 6.8);
+- the integration schematic's engine block, wide and stacked (section 6.8), in `--hover-orange` in the Supplier view (founder, layers round: "in the supplier side, in this particular section the hover effect should be orange"; the OEM view and `/integrations` keep `--blue-signal`);
 - the Supplier plant diagram's dithered sky (section 6.14), in `--hover-orange` rather than `--blue-signal` (founder: "a hover square effect but in orange"), over bare sky only: its blocks and plates carry their own tone or surface, so no cell lights under them;
-- the Supplier timeline's card (section 6.14), also in `--hover-orange` (founder, after review: "add the orange square hover effect in these cards as well"), over the gradient and under the text. `GlowLayer` takes the fill as a `fill` prop, `fill-blue-signal` by default; this is its only other value, and `--hover-orange` (#ff5a1f, in `app/globals.css` and `@theme`) is used nowhere else than these two Supplier surfaces and the Engine sky. It reads by hue on the pale clouds (1.3:1 in luminance against `#78aaeb`, 5.5:1 on night blue); it is a pointer effect, not text.
+- the Supplier timeline's card (section 6.14), also in `--hover-orange` (founder, after review: "add the orange square hover effect in these cards as well"), over the gradient and under the text. `GlowLayer` and `SvgGlowCells` take the fill as a `fill` prop (`GlowFill` in `glowCore.ts`), `fill-blue-signal` by default; this is its only other value, and `--hover-orange` (#ff5a1f, in `app/globals.css` and `@theme`) is used nowhere else than these Supplier surfaces (the plant sky, the timeline card and the integration engine block) and the Engine sky. It reads by hue on the pale clouds (1.3:1 in luminance against `#78aaeb`, 5.5:1 on night blue); it is a pointer effect, not text.
 - the Engine stage's halftone sky (section 6.5), in `--hover-orange` like the plant sky, over bare sky only: the drawing frame is its own surface, so no cell lights under a drawing, and the section's blue cells stop at the sky's edge.
 
 Not on: the hero and the footer (their cursor grid is the pointer effect there), the blue buttons (blue cells on a blue button would not show; a button's hover is its own), and the deployment tiles (founder: not wanted on those cards; they keep the white cursor only).

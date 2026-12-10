@@ -13,6 +13,7 @@
 // out at a default width) is already the right height and never shifts the page.
 // ---------------------------------------------------------------------------
 
+import type { GlowFill } from '@/components/glow/glowCore'
 import type { Direction } from '@/content/site'
 import type { LogoMark } from '@/lib/images'
 
@@ -80,6 +81,8 @@ export type SchematicData = {
   /** Accessible name of the whole drawing */
   label: string
   closing: string
+  /** The engine block's glowing cells: blue, or orange in the Supplier view */
+  glow: GlowFill
 }
 
 /** Width of mono text at `fs` px, and of tracked label text (no tracking after the last letter) */

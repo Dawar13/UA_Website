@@ -64,7 +64,7 @@ export function SchematicWide({ data }: { data: SchematicData }) {
       {/* Engine: fills, then its title and ports. A dark surface, for the cursor. */}
       <g data-surface="dark">
       <m.path d={chamferPath(eL, eT, eR, eB, 20)} className="fill-blue-deep stroke-blue-deep" variants={fade} custom={{ d: TL.engine, t: TL.engineT }} />
-      <EngineCells x={eL} y={eT} w={eR - eL} h={eB - eT} chamfer={20} />
+      <EngineCells x={eL} y={eT} w={eR - eL} h={eB - eT} chamfer={20} fill={data.glow} />
       <EngineTitle lines={L.title} x={eL + S.inset} y={eT + S.inset} />
       <m.g variants={fade} custom={{ d: TL.ports, t: 0.1 }}>
         {L.ports.map((p) => (

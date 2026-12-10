@@ -71,7 +71,7 @@ export function IntegrationsSection({ view = 'oem' }: { view?: View }) {
   const id = supplier ? v.id : s.id
   const headingId = `${id}-heading`
   const points = supplier ? [s.points[0], s.points[1], { ...s.points[2], ...v.startPoint }] : s.points
-  const source = supplier ? { groups: v.groups, logos: v.logos, sheet: v.label.index ?? '' } : OEM_SCHEMATIC
+  const source = supplier ? { groups: v.groups, logos: v.logos, sheet: v.label.index ?? '', glow: 'fill-hover-orange' as const } : OEM_SCHEMATIC
   return (
     <SheetSection id={id} labelledBy={headingId} label={supplier ? v.label : s.label} padded={false}>
       {/* items-start: the wide text column's white ground ends with its text, not with the schematic */}

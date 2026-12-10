@@ -2,6 +2,7 @@
 
 import { m } from 'motion/react'
 import { SvgGlowCells } from '@/components/glow/GlowCells'
+import type { GlowFill } from '@/components/glow/glowCore'
 import { TL, fade } from './parts'
 
 /**
@@ -11,9 +12,10 @@ import { TL, fade } from './parts'
  * before its title and ports, so the cells sit between them.
  *
  * Props are the engine block's pixel box in the SVG's own coordinates:
- * columns [x, x + w), rows [y, y + h), with a `chamfer` (px) cut at the top right.
+ * columns [x, x + w), rows [y, y + h), with a `chamfer` (px) cut at the top right;
+ * `fill` is the view's cell colour (orange in the Supplier view, founder).
  */
-export type EngineCellsProps = { x: number; y: number; w: number; h: number; chamfer: number }
+export type EngineCellsProps = { x: number; y: number; w: number; h: number; chamfer: number; fill: GlowFill }
 
 export function EngineCells(props: EngineCellsProps) {
   return (
