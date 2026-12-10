@@ -1,0 +1,57 @@
+/*
+ * The inspection view's two layouts (components/vision/geometry.ts). The compact one
+ * serves phones and the 456 to 568px half column from 1024 to 1279px; the wide one
+ * serves 768 to 1023px and from 1280px. The frame takes each layout's viewBox as its
+ * aspect, so the photograph (placed in percentages of the frame), the overlay and the
+ * glowing-cell mask register exactly. The values arrive as custom properties on the
+ * frame, from the geometry, so they live in one place.
+ */
+
+.frame {
+  aspect-ratio: var(--c-ar);
+}
+
+.photo {
+  position: absolute;
+  max-width: none;
+  left: var(--c-l);
+  top: var(--c-t);
+  width: var(--c-w);
+  height: var(--c-h);
+}
+
+/* The glowing cells light on the blue ground only, never over the part */
+.glow {
+  -webkit-mask-image: var(--c-mask);
+  mask-image: var(--c-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.wide {
+  display: none;
+}
+
+@media (48rem <= width < 64rem), (width >= 80rem) {
+  .frame {
+    aspect-ratio: var(--w-ar);
+  }
+  .photo {
+    left: var(--w-l);
+    top: var(--w-t);
+    width: var(--w-w);
+    height: var(--w-h);
+  }
+  .glow {
+    -webkit-mask-image: var(--w-mask);
+    mask-image: var(--w-mask);
+  }
+  .wide {
+    display: block;
+  }
+  .compact {
+    display: none;
+  }
+}

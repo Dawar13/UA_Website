@@ -224,6 +224,22 @@
     "height": 960,
     "sourceWidth": 2000
   },
+  "vision-hub": {
+    "dir": "/vision",
+    "widths": [
+      640,
+      960,
+      1280,
+      1800
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 1800,
+    "height": 1800,
+    "sourceWidth": 2250
+  },
   "icon-database": {
     "dir": "/icons",
     "widths": [

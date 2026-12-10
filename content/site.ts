@@ -23,6 +23,8 @@ export type ImageKey =
   | 'deployment-01'
   | 'deployment-02'
   | 'deployment-03'
+  /** Machine vision: the founder's photograph of a machined hub, inside the inspection view */
+  | 'vision-hub'
   /** Engine panel 07: the founder's database and shop floor dashboard icons, white on transparent */
   | 'icon-database'
   | 'icon-monitor'
@@ -766,19 +768,21 @@ export const site = {
       { k: 'Output', v: 'Pass, hold or reject, with the image and the reason' },
     ],
     /**
-     * Inspection view: an original line drawing of the turned part on
-     * drawing-03 (stainless steel), in side profile. Every value is the
-     * nominal and tolerance printed on that drawing; no measured readings.
+     * Inspection view (founder, vision round): the founder's photograph of a
+     * machined hub, with the analysis drawn over it. The photograph has no
+     * drawing, so checks are named with their state and never given values;
+     * no measured readings are shown.
      */
     inspection: {
+      image: 'vision-hub' as ImageKey,
       label:
-        'A line camera view of a stainless steel turned part in side profile. A scan line passes along the part. Three dimensions from its drawing are checked and shown in tolerance: the journal diameter, Ø10 H7 +0.015/0, the flange diameter, Ø40 to ISO 2768-m, and the end length, 19 +0.1. A scratch on the hub is boxed and the part is put on hold.',
+        'A line camera view of a machined hub. A scan line passes along the part and traces its outline. Three features are checked and shown in tolerance: the disc spline, the spoke flange and the overall length. A mark on the surface of the body is boxed and the part is put on hold.',
       camera: 'Cam 01 / Line scan',
-      part: 'Turned part / Stainless steel',
+      part: 'Hub / Machined',
       checks: [
-        { id: 'C01', value: 'Ø10 H7 +0.015/0' },
-        { id: 'C02', value: 'Ø40 ISO 2768-m' },
-        { id: 'C03', value: '19 +0.1' },
+        { id: 'C01', name: 'Disc spline' },
+        { id: 'C02', name: 'Spoke flange' },
+        { id: 'C03', name: 'Overall length' },
       ],
       pass: 'In tolerance',
       defect: { id: 'D01', kind: 'Surface', state: 'Hold' },

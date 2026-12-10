@@ -272,6 +272,82 @@ async function buildDeployment(manifest) {
   }
 }
 
+// Machine vision (founder, vision round): the photograph inside the inspection view,
+// a machined hub on a grainy deep-blue ground (assets-src/vision/hub.png, 2250px
+// square). Served whole, so its normalised feature geometry (components/vision/
+// geometry.ts) holds at every width. The view is at most about 910px wide and the
+// photograph overfills it by up to 6%, so 640 to 1800 covers 1x to 2x screens;
+// never upscaled. AVIF at 4:4:4 keeps the grain and the blue without blotches.
+//
+// The hub's body carries a third-party brand mark (founder: hide it). It is retouched
+// out here, before resizing, and the original is left untouched: the band of the body
+// it sits on is repainted from the clean body just to its right, shifted along the
+// hub's axis. The body's shading runs along the axis, so the shifted band matches its
+// highlights, edges and grain; the seams are feathered over 24px across and 10px at
+// the ends, so none shows. `patch` is in pixels of the 2250px original.
+const VISION = [
+  {
+    name: 'vision-hub',
+    file: 'vision/hub.png',
+    patch: { x0: 1000, x1: 1136, y0: 432, y1: 962, shift: 150, feather: 24, featherY: 10 },
+  },
+]
+const VISION_WIDTHS = [640, 960, 1280, 1800]
+
+/** The source with one region repainted from the same image `shift` pixels along x, feathered at its edges */
+async function repaintAlong(input, { x0, x1, y0, y1, shift, feather, featherY }) {
+  const { data, info } = await sharp(input).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const { width, height, channels } = info
+  const out = Buffer.from(data)
+  // 1 inside the region, falling linearly to 0 across the feather outside it
+  const ramp = (d, f) => (d >= 0 ? 1 : Math.max(0, 1 + d / f))
+  for (let y = y0 - featherY; y < y1 + featherY; y++) {
+    const wy = Math.min(ramp(y - y0, featherY), ramp(y1 - 1 - y, featherY))
+    for (let x = x0 - feather; x < x1 + feather; x++) {
+      const w = wy * Math.min(ramp(x - x0, feather), ramp(x1 - 1 - x, feather))
+      if (w <= 0) continue
+      const i = (y * width + x) * channels
+      const j = (y * width + x + shift) * channels
+      for (let c = 0; c < channels; c++) out[i + c] = Math.round(data[i + c] * (1 - w) + data[j + c] * w)
+    }
+  }
+  return sharp(out, { raw: { width, height, channels } }).png().toBuffer()
+}
+
+async function buildVision(manifest) {
+  const dir = path.join(PUBLIC, 'vision')
+  // Start clean so a changed width list never ships stale files.
+  await fs.rm(dir, { recursive: true, force: true })
+  await ensureDir(dir)
+  for (const { name, file, patch } of VISION) {
+    const input = path.join(SRC, file)
+    const meta = await sharp(input).metadata()
+    const source = await repaintAlong(input, patch)
+    const widths = targetWidths(meta.width, VISION_WIDTHS)
+    let outHeight = 0
+    for (const w of widths) {
+      const pipeline = sharp(source).resize({ width: w, kernel: 'lanczos3' })
+      const avif = await pipeline
+        .clone()
+        .avif({ quality: 62, effort: 6, chromaSubsampling: '4:4:4' })
+        .toFile(path.join(dir, `${name}-${w}.avif`))
+      await pipeline
+        .clone()
+        .jpeg({ quality: 84, mozjpeg: true, progressive: true })
+        .toFile(path.join(dir, `${name}-${w}.jpg`))
+      outHeight = avif.height
+    }
+    manifest[name] = {
+      dir: '/vision',
+      widths,
+      formats: ['avif', 'jpg'],
+      width: widths[widths.length - 1],
+      height: outHeight,
+      sourceWidth: meta.width,
+    }
+  }
+}
+
 // Engine panel 07 (founder): the database and the shop floor's dashboard, from
 // the founder's two icons. Each source is a solid white icon on a blue-to-black
 // gradient with light blue corners; only the white icon is kept, on a transparent
@@ -772,6 +848,7 @@ await buildDrawings(manifest)
 await buildBlueprint(manifest)
 await buildFooter(manifest)
 await buildDeployment(manifest)
+await buildVision(manifest)
 await buildIcons(manifest)
 await buildProducts(manifest)
 await buildBackdrops(manifest)
