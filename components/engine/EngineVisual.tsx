@@ -61,7 +61,16 @@ const SIZES_DETAIL = '(min-width: 1024px) 115vw, (min-width: 768px) 135vw, 190vw
  * of the square, drawn at its own size, in the plate), so the sky changes from
  * panel to panel as the list scrolls, each frame on open sky with cloud round it.
  */
-const PHONE_SKY_FOCUS = ['30% 0%', '30% 0%', '30% 0%', '30% 0%', '30% 0%', '30% 0%', '30% 0%', '30% 0%']
+const PHONE_SKY_FOCUS = [
+  '30% 0%', // 01: cloud left and above, night sky at the right
+  '100% 0%', // 02: night at the upper left, cloud to the right
+  '0% 56%', // 03: a dark streak above, cloud below
+  '75% 0%', // 04 (tall): night above, cloud down the right
+  '50% 100%', // 05 (square): cloud with blue gaps
+  '0% 100%', // 06: the dark cloud shadows at the left
+  '25% 85%', // 07 (blue frame): mostly white cloud, so the blue panel stands out
+  '100% 56%', // 08 (blueprint): white cloud at the right, night at the upper left
+]
 
 const isBlue = (v: Visual) => v.kind === 'blueprint' || v.kind === 'archive'
 /** Blue visuals that take the glowing cells (the archive animation does not: it moves under the pointer) */

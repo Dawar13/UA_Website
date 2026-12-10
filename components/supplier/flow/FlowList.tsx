@@ -6,8 +6,8 @@ import { useReducedMotion } from '@/lib/useReducedMotion'
 import { STEPS, StepLabel, StepNode, StepRows, type StepState } from './parts'
 
 // ---------------------------------------------------------------------------
-// The stacked list: phones, short screens, reduced motion and no JavaScript
-// (flow.module.css). Every step with its three rows, a spine down the left.
+// The stacked list: short screens (a phone held landscape), reduced motion and
+// no JavaScript (flow.module.css). Every step with its three rows, a spine down the left.
 // Scroll draws the spine's ink line with its tip held at TIP of the viewport
 // height, and it never retracts (like How it works on phones). Each step's node
 // turns ink with a check as the tip passes it; the step the tip is on is blue.

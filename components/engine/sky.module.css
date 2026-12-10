@@ -99,8 +99,9 @@
 
 /* Phones: the stacked list (below 768px, with or without JavaScript). Each panel's frame
    floats on its own plate of the same sky: the plate runs out to --sky-bleed beyond the
-   content box, and the frame sits --sky-mx inside the content edges, with --sky-my of sky
-   above and below it. The square is drawn at a fixed size (EngineSky, PHONE_SKY_PX), not
+   content box: from screen edge to screen edge. The frame keeps the content box, so it
+   stands on the text column's edges, with the margin and gutter (32px) of sky beside it and
+   --sky-my above and below, where the cloud shapes read. The square is drawn at a fixed size (EngineSky, PHONE_SKY_PX), not
    stretched to the plate, so its dots stay whole; each panel shows its own patch of it.
    From 768px the list (JavaScript off) keeps its plain frame. */
 .phoneSky {
@@ -109,8 +110,8 @@
 @media (max-width: 767.98px) {
   .phonePlate {
     --sky-bleed: var(--content-x);
-    --sky-mx: 16px;
-    --sky-my: 48px;
+    --sky-mx: 0px;
+    --sky-my: 56px;
     /* On the sky a white sheet takes a night-blue edge, as in the pinned stage */
     --sheet-edge: var(--blue-night);
     position: relative;
@@ -127,4 +128,10 @@
 /* The square at its own size (whole dots), placed by object-position */
 .phoneImage {
   object-fit: none;
+}
+/* A phone held landscape is wider than the square: cover it instead */
+@media (min-width: 600px) {
+  .phoneImage {
+    object-fit: cover;
+  }
 }

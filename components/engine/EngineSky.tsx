@@ -18,7 +18,7 @@ const SIZES = '(min-width: 1024px) max(62vw, calc(100vh - 120px)), max(100vw, ca
  * file, so it is fetched once.
  */
 export const PHONE_SKY_PX = 600
-const PHONE_SIZES = `${PHONE_SKY_PX}px`
+const PHONE_SIZES = `(min-width: ${PHONE_SKY_PX}px) 100vw, ${PHONE_SKY_PX}px`
 
 /**
  * The Engine's halftone sky (founder, Engine round): the founder's cloud

@@ -1,15 +1,30 @@
 /* 04 / From enquiry to payment (Supplier view). Which layout shows, the
    spine's row pitch, and the step states. */
 
-/* The pinned stage is an enhancement: with JavaScript, from 768px wide and
-   34rem tall, and without reduced motion. Everywhere else (phones, short
-   screens, reduced motion, no JavaScript) the stacked list stands, every step
-   readable without scroll-jacking. Kept in step with FLOW_PINNED_QUERY. */
-.stage {
+/* The pinned stages are an enhancement: with JavaScript, from 768px wide and
+   34rem tall, and without reduced motion (and phones, below). Everywhere else
+   (short screens, reduced motion, no JavaScript) the stacked list stands, every
+   step readable without scroll-jacking. Kept in step with FLOW_PINNED_QUERY. */
+.stage,
+.phone {
   display: none;
 }
 @media (min-width: 48rem) and (min-height: 34rem) and (prefers-reduced-motion: no-preference) {
   :global(html[data-js]) .stage {
+    display: block;
+  }
+  :global(html[data-js]) .list {
+    display: none;
+  }
+}
+
+/* Phones in portrait get their own pinned stage (FlowPhone): with JavaScript,
+   below 768px wide and at least 36rem tall (the tallest card, the rail and the
+   nav need about 33.5rem at 360px wide), without reduced motion. A phone held
+   landscape is shorter than that and keeps the list. Kept in step with
+   FLOW_PHONE_QUERY. */
+@media (width < 48rem) and (min-height: 36rem) and (prefers-reduced-motion: no-preference) {
+  :global(html[data-js]) .phone {
     display: block;
   }
   :global(html[data-js]) .list {
@@ -72,6 +87,87 @@
   :global(html[data-js]) .closing {
     margin-top: calc(2.5rem - var(--margin) - var(--slack));
   }
+}
+
+/* ---------------------------------------------------------------------------
+   The phone stage. Its sheet runs from the nav line to the foot of the screen
+   (100svh, so the browser's URL bar never moves it): --p-top, the rail, a
+   gap, the card, --p-bottom. The card fills what is left, up to --card-max;
+   on taller phones the rest is shared above and below (--pslack), so the
+   pair sits in the middle. The stage starts higher, so the rail sits 32px
+   under the heading as it arrives, and the closing line follows 32px under
+   the card, as on desktop. */
+@media (width < 48rem) and (min-height: 36rem) and (prefers-reduced-motion: no-preference) {
+  .flow {
+    --p-top: 1rem;
+    --p-bottom: 1.5rem;
+    --rail-h: 2.75rem;
+    --rail-gap: 0.75rem;
+    --card-max: 34rem;
+    --pslack: max(
+      0px,
+      (100svh - var(--nav-h) - var(--p-top) - var(--p-bottom) - var(--rail-h) - var(--rail-gap) - var(--card-max)) / 2
+    );
+  }
+  :global(html[data-js]) .phone {
+    margin-top: calc(2rem - var(--nav-h) - var(--p-top) - var(--pslack));
+  }
+  :global(html[data-js]) .closing {
+    margin-top: calc(2rem - var(--p-bottom) - var(--pslack));
+  }
+}
+.phoneSheet {
+  padding-top: calc(var(--nav-h) + var(--p-top) + var(--pslack));
+  padding-bottom: calc(var(--p-bottom) + var(--pslack));
+}
+.phoneCard {
+  margin-top: var(--rail-gap);
+  max-height: var(--card-max);
+}
+/* In a portrait frame the ground is cropped to a narrow band of the image:
+   this one runs through its dark middle, with the blue glow along the foot. */
+.phoneGround img {
+  object-position: 25% 50%;
+}
+
+/* The rail: eleven 16px slots, first and last on the content edges, so node
+   centres sit 8px in; each holds a 28px button (44px tall) centred on its
+   slot: the number over the node. The line runs through the node centres. */
+.rail {
+  height: var(--rail-h);
+}
+.railItem {
+  width: 1rem;
+}
+.railButton {
+  width: 1.75rem;
+  height: var(--rail-h);
+  padding-top: 4px;
+  row-gap: 7px;
+}
+.railLine {
+  left: 8px;
+  right: 8px;
+  top: 31px;
+}
+/* The active node's leader: from the node's foot down the gap onto the card's
+   top edge, its 5px square against the frame; the last node's runs on to the
+   cut corner, the square's corner on the 45 degree edge. */
+.drop {
+  left: calc(50% - 0.5px);
+  top: 38px;
+  height: calc(var(--rail-h) - 38px + var(--rail-gap));
+}
+.dropLast {
+  height: calc(var(--rail-h) - 38px + var(--rail-gap) + var(--chamfer-m) - 10.5px);
+}
+.dropLine {
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform var(--t-base) var(--ease-out);
+}
+[data-state='active'] .dropLine {
+  transform: scaleY(1);
 }
 
 /* ---------------------------------------------------------------------------
@@ -160,7 +256,8 @@
   .blue,
   .check,
   .leader,
-  .leaderEnd {
+  .leaderEnd,
+  .dropLine {
     transition: none;
   }
 }

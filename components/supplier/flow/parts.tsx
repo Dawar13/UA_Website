@@ -35,20 +35,24 @@ export function StepNode({ className = '' }: { className?: string }) {
  *
  * The card (pinned stage) sits on the blue ground: white text, muted white
  * heads and `Today`, --line-on-dark rows under a 30% white rule, set in Body,
- * heads beside the values from 1280px. The list sits on white: ink, Small and
- * a little denser, heads beside the values from 1024px.
+ * heads beside the values from 1280px. `phone` is the same card on the phone
+ * stage, its rows a little tighter. The list sits on white: ink, Small and a
+ * little denser, heads beside the values from 1024px.
  */
-export function StepRows({ step, layout }: { step: FlowStep; layout: 'card' | 'list' }) {
+export function StepRows({ step, layout }: { step: FlowStep; layout: 'card' | 'phone' | 'list' }) {
   const rows = site.supplier.flow.rows
-  const card = layout === 'card'
+  const card = layout !== 'list'
   const size = card ? 't-body' : 't-small'
   const head = card ? 'text-on-dark-muted' : 'text-ink-muted'
   const strong = card ? 'text-on-dark' : 'text-ink'
   const muted = card ? 'text-on-dark-muted' : 'text-ink-muted'
   // The head column fits `With Utopian Edge` on one line
-  const row = card
-    ? 'grid grid-cols-1 gap-y-1 border-b border-line-on-dark py-3 xl:grid-cols-[10rem_minmax(0,1fr)] xl:items-baseline xl:gap-x-6 xl:py-3.5'
-    : 'grid grid-cols-1 gap-y-0.5 border-b border-line py-2 md:py-2.5 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-baseline lg:gap-x-6'
+  const row =
+    layout === 'card'
+      ? 'grid grid-cols-1 gap-y-1 border-b border-line-on-dark py-3 xl:grid-cols-[10rem_minmax(0,1fr)] xl:items-baseline xl:gap-x-6 xl:py-3.5'
+      : layout === 'phone'
+        ? 'grid grid-cols-1 gap-y-1 border-b border-line-on-dark py-2.5'
+        : 'grid grid-cols-1 gap-y-0.5 border-b border-line py-2 md:py-2.5 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-baseline lg:gap-x-6'
   return (
     <dl className={`border-t ${card ? 'border-on-dark/30' : 'border-line-strong'}`}>
       <div className={row}>

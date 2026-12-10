@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Chamfer } from '@/components/Chamfer'
 import { GlowLayer } from '@/components/glow/GlowCells'
 import { Picture } from '@/components/Picture'
-import { EASE_OUT, T_BASE } from '@/components/Reveal'
 import { site } from '@/content/site'
-import { STEPS, STEP_COUNT, StepLabel, StepNode, StepRows, type StepState } from './parts'
+import { CardSteps } from './CardSteps'
+import { STEPS, STEP_COUNT, StepLabel, StepNode, type StepState } from './parts'
+import { fillFor, indexFor, scrollToStep } from './timeline'
 import css from './flow.module.css'
 
 // ---------------------------------------------------------------------------
@@ -28,20 +29,7 @@ import css from './flow.module.css'
 /** Scroll per step, in vh: eleven steps are 3.3 screens of scroll (founder: denser) */
 export const FLOW_STEP_VH = 30
 
-/** A short hold at each end, so the first and last steps are not left at a touch */
-const DWELL = 0.03
-const TRAVEL = 12
-/** The incoming card waits a beat so two cards are never legible at once */
-const ENTER_DELAY = 0.12
-
 const S = site.supplier.flow
-const LAST = STEP_COUNT - 1
-
-const timeOf = (p: number) => Math.min(1, Math.max(0, (p - DWELL) / (1 - 2 * DWELL)))
-/** Step i is active over the i-th equal share of the run */
-const indexFor = (p: number) => Math.min(LAST, Math.floor(timeOf(p) * STEP_COUNT))
-/** The line's tip, in node pitches: it reaches node i as step i becomes active, and rests on the last */
-const fillFor = (p: number) => Math.min(LAST, timeOf(p) * STEP_COUNT) / LAST
 
 export function FlowStage() {
   const track = useRef<HTMLDivElement>(null)
@@ -62,14 +50,7 @@ export function FlowStage() {
     select(scrollYProgress.get())
   }, [])
 
-  const goTo = (i: number) => {
-    const el = track.current
-    if (!el) return
-    const top = el.getBoundingClientRect().top + window.scrollY
-    const run = el.offsetHeight - window.innerHeight
-    const p = i === 0 ? 0 : DWELL + ((i + 0.5) / STEP_COUNT) * (1 - 2 * DWELL)
-    window.scrollTo({ top: top + run * p, behavior: 'smooth' })
-  }
+  const goTo = (i: number) => scrollToStep(track.current, i)
 
   const state = (i: number): StepState => (i === active ? 'active' : i < active ? 'done' : 'todo')
 
@@ -129,27 +110,7 @@ export function FlowStage() {
             {/* Orange cells over the gradient, under the text (founder, like the plant diagram's sky) */}
             <GlowLayer fill="fill-hover-orange" />
             <div className="relative grid px-6 py-6 lg:px-8 lg:py-7 xl:px-10 xl:py-8">
-              {STEPS.map((st, i) => {
-                const on = i === active
-                return (
-                  <m.div
-                    key={st.n}
-                    className="[grid-area:1/1]"
-                    style={{ pointerEvents: on ? 'auto' : 'none' }}
-                    initial={false}
-                    animate={on ? { opacity: 1, y: 0 } : { opacity: 0, y: i < active ? -TRAVEL : TRAVEL }}
-                    transition={{ duration: T_BASE, ease: EASE_OUT, delay: on ? ENTER_DELAY : 0 }}
-                  >
-                    <p className="t-numeral text-on-dark-muted">
-                      <span className="text-on-dark">{st.n}</span> / {String(STEP_COUNT).padStart(2, '0')}
-                    </p>
-                    <h3 className="t-heading mt-3 text-balance lg:mt-4">{st.step}</h3>
-                    <div className="mt-5 lg:mt-6">
-                      <StepRows step={st} layout="card" />
-                    </div>
-                  </m.div>
-                )
-              })}
+              <CardSteps active={active} />
             </div>
           </Chamfer>
         </div>
