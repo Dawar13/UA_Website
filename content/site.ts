@@ -765,28 +765,6 @@ export const site = {
       { k: 'Input', v: 'Images and video from line cameras' },
       { k: 'Output', v: 'Pass, hold or reject, with the image and the reason' },
     ],
-    capabilities: [
-      {
-        number: '01',
-        title: 'Detect',
-        body: 'Scratches, dents, porosity, burrs, cracks and discolouration, found on the line as the part passes the camera.',
-      },
-      {
-        number: '02',
-        title: 'Measure',
-        body: 'Critical dimensions read from the image and checked against the tolerances on the drawing.',
-      },
-      {
-        number: '03',
-        title: 'Verify',
-        body: 'Features, fasteners, labels and components confirmed present and in place before the part moves on.',
-      },
-      {
-        number: '04',
-        title: 'Trace',
-        body: 'Each defect is linked to the feature, machine and process step it came from, and carried back to the engine.',
-      },
-    ],
     /**
      * Inspection view: an original line drawing of the turned part on
      * drawing-03 (stainless steel), in side profile. Every value is the

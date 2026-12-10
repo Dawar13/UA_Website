@@ -1,7 +1,6 @@
 import { RevealGroup, RevealItem } from '@/components/Reveal'
 import { SheetSection } from '@/components/SheetSection'
 import { site } from '@/content/site'
-import { Capabilities } from './Capabilities'
 import { InspectionView } from './InspectionView'
 
 // Without JavaScript, lines that would draw in are simply shown.
@@ -9,8 +8,7 @@ const NO_JS = '#vision [data-draw]{stroke-dasharray:none!important;stroke-dashof
 
 /**
  * 05 / Machine vision: quality assurance, the second wedge. A line camera's
- * inspection view beside the text, split on the 50% construction line, and the
- * four capabilities beneath on the quarter lines.
+ * inspection view beside the text, split on the 50% construction line.
  *
  * From 1280px the tag, heading, body and specs share the left half. From 1024
  * to 1279px the half column is too narrow for all of them beside a 456px
@@ -56,10 +54,6 @@ export function VisionSection() {
         </RevealGroup>
 
         <InspectionView className="mt-12 md:mt-14 lg:col-start-2 lg:row-start-2 lg:mt-12 xl:row-span-2 xl:row-start-1 xl:mt-0" />
-      </div>
-
-      <div className="mt-16 md:mt-20">
-        <Capabilities items={s.capabilities} />
       </div>
     </SheetSection>
   )

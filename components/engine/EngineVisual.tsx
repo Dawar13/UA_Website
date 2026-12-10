@@ -10,6 +10,7 @@ import { site, type DrawingKey, type EnginePanel, type EngineVisual as Visual } 
 import { AnnotationOverlay } from './AnnotationOverlay'
 import { ArchiveVisual } from './ArchiveVisual'
 import { CostStrip } from './CostStrip'
+import { EngineSky } from './EngineSky'
 import {
   SHEET,
   aspectOf,
@@ -25,6 +26,7 @@ import {
   type Rect,
 } from './geometry'
 import { PairMatch } from './PairMatch'
+import styles from './sky.module.css'
 
 // Left pane of the engine: a fixed 4:3 frame, chamfered top-right, with a
 // white sheet inside on which the drawings sit. The pinned stage stacks one
@@ -53,6 +55,13 @@ const SIZES_FULL = '(min-width: 1024px) 55vw, (min-width: 768px) 60vw, 92vw'
 const SIZES_HALF = '(min-width: 1024px) 28vw, (min-width: 768px) 30vw, 46vw'
 /** The detail is laid out at its full enlarged size: about 2.2 frame widths */
 const SIZES_DETAIL = '(min-width: 1024px) 115vw, (min-width: 768px) 135vw, 190vw'
+
+/**
+ * Phones: which patch of the square sky each panel's plate shows (object-position
+ * of the square, drawn at its own size, in the plate), so the sky changes from
+ * panel to panel as the list scrolls, each frame on open sky with cloud round it.
+ */
+const PHONE_SKY_FOCUS = ['30% 0%', '30% 0%', '30% 0%', '30% 0%', '30% 0%', '30% 0%', '30% 0%', '30% 0%']
 
 const isBlue = (v: Visual) => v.kind === 'blueprint' || v.kind === 'archive'
 /** Blue visuals that take the glowing cells (the archive animation does not: it moves under the pointer) */
@@ -87,8 +96,10 @@ export function VisualFrame({ blue = false, glow = false, label, aspect, childre
       {children}
       {/* The blueprint glows under a fine pointer, over its linework */}
       {glow ? <GlowLayer /> : null}
+      {/* A white sheet on a phone's sky takes the plate's night-blue edge (--sheet-edge), or it would
+          melt into a white cloud; the blue panels keep theirs */}
       <div className="pointer-events-none absolute inset-0 z-10">
-        <ChamferStroke colour="var(--line-on-dark)" />
+        <ChamferStroke colour={blue ? 'var(--line-on-dark)' : 'var(--sheet-edge, var(--line-on-dark))'} />
       </div>
     </div>
   )
@@ -446,15 +457,19 @@ export function PanelVisual({ index }: { index: number }) {
   )
 
   return (
-    <div ref={ref}>
-      {phone ? (
-        <>
-          <div className="md:hidden">{phone}</div>
-          <div className="hidden md:block">{frame}</div>
-        </>
-      ) : (
-        frame
-      )}
+    // Phones: the frame floats on a plate of the halftone sky, as in the pinned stage
+    <div data-phone-sky className={styles.phonePlate}>
+      <EngineSky variant="phone" focus={PHONE_SKY_FOCUS[index] ?? PHONE_SKY_FOCUS[0]} />
+      <div ref={ref} className="relative">
+        {phone ? (
+          <>
+            <div className="md:hidden">{phone}</div>
+            <div className="hidden md:block">{frame}</div>
+          </>
+        ) : (
+          frame
+        )}
+      </div>
     </div>
   )
 }

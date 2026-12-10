@@ -87,6 +87,9 @@ This is version 1. One home page of ten sections, plus one detail page (`/integr
 - The heading is a headline across the top of the sheet with a blue hatched band; the intro heads the text column; the drawing takes the columns the heading freed (720 by 439px at 1468x708, from 480 by 399).
 - The scroll animation is weightier: the planes are slabs whose cut faces fill with blue hatching when active, they part on a spring that never overshoots, outer planes first, and each layer draws in and then sends blue dashes along its lines (section 6.3).
 
+**Founder changes, mobile fix round** (same rule; sections 6.5, 6.6 and 6.14): "the mobile view has to be fixed for the new OEM engine part changes and for the supplier view -"Every step, every document, handle" section and from the OEM section remove the part given in the image completely".
+- Machine vision's four capability cells (Detect, Measure, Verify, Trace) are removed, with their copy (section 6.6).
+
 ### The three things a visitor must leave with
 
 1. **What we do.** Stated in one sentence, then shown step by step.
@@ -172,9 +175,8 @@ components/
     LayersSheet.module.css  the sheet's arrangements
     stage.ts             LAYERS_STAGE_VH and the section's media queries
   vision/
-    VisionSection.tsx    05 Machine vision: text, specs, capabilities
+    VisionSection.tsx    05 Machine vision: text and specs beside the inspection view
     InspectionView.tsx   chamfered line-camera view with the scan animation (SVG)
-    Capabilities.tsx     the four capability cells
     geometry.ts          part profile and the wide and phone layouts
   hero/
     Hero.tsx
@@ -564,14 +566,14 @@ Added by the founder in the second round: machine vision for quality assurance i
 **Structure**
 - White, construction lines on. Label: `05 / MACHINE VISION`. About one screen tall on desktop.
 - From 1280px: the mono tag, the heading, the body and two spec rows (in the dense Architecture style) sit in the left half; the inspection view fills the right half, its left edge on the 50% construction line. From 1024 to 1279px the tag and heading run across the top, with the body beside the view. Below 1024px everything stacks, the view after the text.
-- The four capabilities run beneath in four cells on the quarter lines (2 by 2 on tablet, stacked on phones), on a white ground, with a strong top rule and a closing bottom rule.
+- Founder, mobile fix round: the four capability cells that ran beneath (Detect, Measure, Verify, Trace) are removed, with their copy; the section ends with the inspection view.
 
 **The inspection view (`InspectionView.tsx`)**
 - An original inline SVG in a `--chamfer-m` frame: a line camera's view on `--blue-night`, with the turned part from `drawing-03` redrawn in white hairlines from that drawing's own dimensions. No photographs and no "AI" imagery.
 - A scan line sweeps the part at a constant speed. As it passes each checked feature, a hairline dimension check draws in and a mono tag shows the drawing's nominal value and tolerance with `IN TOLERANCE`: C01 `Ø10 H7 +0.015/0`, C02 `Ø40 ISO 2768-m`, C03 `19 +0.1`. Measured readings are never invented; only the drawing's own values appear.
 - A scratch on the hub is boxed and led to a `--blue-signal` tag, `D01 / SURFACE / HOLD`, the view's only accent. The status bar then posts `RESULT / HOLD`. The highlight colours are not used here.
 - A ruled results readout sits under the part in both layouts (founder: the results table belongs in the same visual): four rows, C01, C02 and C03 with their values and `IN TOLERANCE`, then D01 `Surface` `HOLD`, closed by the status bar; each row fills in as the scan reaches its feature. On desktop the tags stay on the drawing as well; on phones the frame marks each check by its reference only, so text inside the view never drops below 10px.
-- Motion: plays once 30% of the view is in sight (`START_AT`) and replays once it has left the viewport entirely. The sweep takes 0.7s (linear) and the result is posted at about 0.85s, the whole pass done in about 1s (founder: "very fast"; originally a 3s sweep and 3.35s in all, then 2.4s, then 1.5s). Each check draws in over 180ms as the line passes its feature; tags and rows fade in over about 200ms. The four capability cells follow their top rule almost at once (cells from 0.12s, 70ms apart, each line 300ms) and are all in place within about 0.75s, so a fast scroll never arrives at empty cells. Transform, opacity and stroke-dashoffset only. Reduced motion and no JavaScript show the end state with no scan line.
+- Motion: plays once 30% of the view is in sight (`START_AT`) and replays once it has left the viewport entirely. The sweep takes 0.7s (linear) and the result is posted at about 0.85s, the whole pass done in about 1s (founder: "very fast"; originally a 3s sweep and 3.35s in all, then 2.4s, then 1.5s). Each check draws in over 180ms as the line passes its feature; tags and rows fade in over about 200ms. Transform, opacity and stroke-dashoffset only. Reduced motion and no JavaScript show the end state with no scan line.
 
 **Copy** (written to the founder's brief; listed in section 12 for review)
 - Tag: `QUALITY ASSURANCE`
@@ -579,12 +581,7 @@ Added by the founder in the second round: machine vision for quality assurance i
 - Body: `Line cameras see each part as it passes. The vision system checks it against the drawing it was made from, so a defect is judged by the part's own tolerances, not a generic rule. Every result is kept with its image and linked to the part, batch and machine that produced it.`
 - Specs: `INPUT` Images and video from line cameras; `OUTPUT` Pass, hold or reject, with the image and the reason.
 
-| No. | Title | Body |
-|---|---|---|
-| 01 | Detect | Scratches, dents, porosity, burrs, cracks and discolouration, found on the line as the part passes the camera. |
-| 02 | Measure | Critical dimensions read from the image and checked against the tolerances on the drawing. |
-| 03 | Verify | Features, fasteners, labels and components confirmed present and in place before the part moves on. |
-| 04 | Trace | Each defect is linked to the feature, machine and process step it came from, and carried back to the engine. |
+The four capabilities (Detect, Measure, Verify, Trace) were removed by the founder (mobile fix round).
 
 ### 6.7 Deployment
 
@@ -1026,7 +1023,7 @@ Do not block version 1 on these. Use the placeholders shown.
 11. Closed: the turbine photograph with a photographer's watermark is no longer shown (the hero is now films).
 12. Closed: the night-skyline photograph with a third-party brand on a building is no longer shown (the hero is now films).
 13. The supplied flange coupling drawing (`assets-src/Eng drawing_1.webp`, served as `drawing-04`) is cropped in the source just below its title block. Supply the full sheet if available.
-14. Review the Machine vision copy (section 6.6, `vision` in `content/site.ts`), written to the founder's one-line brief: the heading, body, specs and the four capabilities (Detect, Measure, Verify, Trace). Each capability must be true of the system being offered. The inspection view shows values from `drawing-03`, so item 10 applies to it too.
+14. Review the Machine vision copy (section 6.6, `vision` in `content/site.ts`), written to the founder's one-line brief: the heading, body and specs (the four capabilities were removed in the mobile fix round). Each claim must be true of the system being offered. The inspection view shows values from `drawing-03`, so item 10 applies to it too.
 15. The excavator bucket drawing (`drawing-05`, `drawing-06`) carries Russian text and stamps, and its title block names "PC400LC", a third-party excavator model; the supplied file name also said JCB. Clear it for public display or replace it before launch.
 16. Approve the link-preview line (section 6.12): `The industrial world is learning to think for itself.` Two alternates are kept beside it in `content/site.ts`.
 17. The WhatsApp tile (`deployment-03`) shows the WhatsApp glyph, a Meta trademark, recoloured; Meta's brand guidelines restrict altering it. The tile also appears to come from a stock site (a Pngtree WhatsApp file sat beside it in Downloads), whose licence may require attribution or a paid plan for commercial use. Confirm both before launch, or swap in an original speech-bubble icon.
