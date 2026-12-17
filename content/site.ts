@@ -32,6 +32,8 @@ export type ImageKey =
   | 'supplier-hero-01'
   | 'supplier-hero-02'
   | 'supplier-hero-03'
+  /** The hero's backer mark: the Entrepreneurs First wordmark on one line, white on transparency (founder, layers round) */
+  | 'backer-ef'
   /** Product renders for the Supplier view's plant architecture, transparent, trimmed to the object */
   | 'utopian-edge-box'
   | 'line-camera'
@@ -526,6 +528,13 @@ export const site = {
     /** Axis letters for the optional cursor grid coordinate readout (CursorGrid showCoordinates) */
     cursorGrid: { x: 'X', y: 'Y' },
   },
+
+  /**
+   * The hero's backer tag, in both views (founder, layers round): "Backed by" and
+   * the Entrepreneurs First wordmark, recoloured from its purple to the site's
+   * blue and white. `name` is the wordmark's alt text.
+   */
+  backer: { label: 'Backed by', name: 'Entrepreneurs First', image: 'backer-ef' as ImageKey },
 
   whatWeDo: {
     id: 'what-we-do',

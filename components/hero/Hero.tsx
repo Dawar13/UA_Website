@@ -66,8 +66,9 @@ export function Hero({ content = site.hero, id = 'hero' }: { content?: HeroConte
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: OVERLAY }} />
       <CursorGrid />
       {/* Phones: frame line to frame line, one content inset above the bottom. From 768px:
-          bottom-left on the content edge, 48px above the sheet border's bottom line. */}
-      <Nameplate content={hero} id={`${id}-name`} className="absolute bottom-[var(--content-x)] left-[var(--margin)] right-[var(--margin)] md:left-[var(--content-x)] md:right-auto md:bottom-[calc(var(--margin)+48px)]" />
+          the plate bottom-left on the content edge, 48px above the sheet border's bottom
+          line, and the backer tag in the bottom-right corner (Nameplate). */}
+      <Nameplate content={hero} id={`${id}-name`} className="absolute bottom-[var(--content-x)] left-[var(--margin)] right-[var(--margin)] md:left-[var(--content-x)] md:right-[var(--content-x)] md:bottom-[calc(var(--margin)+48px)]" />
     </section>
   )
 }

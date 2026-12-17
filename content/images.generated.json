@@ -303,6 +303,19 @@
     "width": 480,
     "height": 527
   },
+  "backer-ef": {
+    "dir": "/backers",
+    "widths": [
+      320,
+      640
+    ],
+    "formats": [
+      "webp",
+      "png"
+    ],
+    "width": 640,
+    "height": 46
+  },
   "plant-sky": {
     "dir": "/backdrops",
     "widths": [

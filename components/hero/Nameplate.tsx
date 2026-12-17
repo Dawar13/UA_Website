@@ -1,5 +1,6 @@
 import { Arrow, Button } from '@/components/Button'
 import { Chamfer } from '@/components/Chamfer'
+import { Picture } from '@/components/Picture'
 import { site } from '@/content/site'
 
 /** Phones never set the headline larger than this, however wide the screen */
@@ -22,6 +23,7 @@ const NAMEPLATE_CSS = `
 }
 @media (prefers-reduced-motion: no-preference) {
   .ua-nameplate { animation: ua-nameplate-in 250ms var(--ease-out) 120ms both; }
+  .ua-backer { animation: ua-nameplate-in 250ms var(--ease-out) 220ms both; }
 }
 .ua-headline { font-size: clamp(2rem, 3.6vw, 3.5rem); }
 @media (max-width: 767.98px) {
@@ -41,6 +43,13 @@ const NAMEPLATE_CSS = `
  * (28 40 28 32). On phones it spans the sheet border, frame line to frame line,
  * like a title block drawn on the border, and its padding is one gutter, so the
  * text starts on the content edge with everything below the hero.
+ *
+ * The backer tag (founder, layers round: "put this in corner in small") shares
+ * the plate's wrapper, a flex row that wraps in reverse: where both fit, the
+ * plate sits bottom-left and the tag bottom-right on the plate's foot line, the
+ * hero's free corner; where they do not (phones, where the plate runs frame
+ * line to frame line, and the Supplier plate on tablets), the tag wraps onto a
+ * line above the plate, still at the right.
  */
 type Content = typeof site.hero | typeof site.supplier.hero
 
@@ -57,8 +66,8 @@ export function Nameplate({ className = '', content = site.hero, id = 'hero-name
       <style href="ua-nameplate" precedence="default">
         {NAMEPLATE_CSS}
       </style>
-      <div className={className}>
-        <Chamfer size="l" className="ua-nameplate bg-blue-night px-[var(--gutter)] py-7 text-on-dark md:pl-8 md:pr-10">
+      <div className={`flex flex-wrap-reverse items-start gap-x-6 gap-y-3 ${className}`}>
+        <Chamfer size="l" className="ua-nameplate basis-full bg-blue-night px-[var(--gutter)] py-7 text-on-dark md:basis-auto md:pl-8 md:pr-10">
           <p className="t-label text-balance text-on-dark-muted [text-box:trim-both_cap_alphabetic]">
             {'tagline' in hero ? hero.tagline : hero.eyebrow}
           </p>
@@ -91,7 +100,26 @@ export function Nameplate({ className = '', content = site.hero, id = 'hero-name
             </>
           )}
         </Chamfer>
+        <Backer />
       </div>
     </>
+  )
+}
+
+/**
+ * "Backed by" and the Entrepreneurs First wordmark as one small two-tone tag:
+ * the label in mono on night blue, then the wordmark in white on a signal-blue
+ * band (the logo's own band, recoloured from purple; scripts/build-images.mjs,
+ * buildBacker). Flat fills, no chamfer: the chamfer is the nameplate's.
+ */
+function Backer() {
+  const b = site.backer
+  return (
+    <p className="ua-backer ml-auto flex h-8 items-stretch text-on-dark md:h-9">
+      <span className="t-micro flex items-center bg-blue-night px-3 tracking-[0.08em] text-on-dark-muted uppercase">{b.label}</span>
+      <span className="flex items-center bg-blue-signal px-3">
+        <Picture image={b.image} alt={b.name} sizes="140px" imgClassName="block h-[9px] w-auto md:h-[10px]" />
+      </span>
+    </p>
   )
 }
