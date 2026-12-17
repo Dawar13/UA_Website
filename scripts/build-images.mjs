@@ -422,6 +422,81 @@ async function buildIcons(manifest) {
   }
 }
 
+// The hero's backer mark (founder, layers round): the Entrepreneurs First
+// wordmark, supplied as a two-line purple wordmark on a pale ground
+// (`EF logo.png`, 1200x400). The founder's reference sets it on one line in a
+// coloured band, recoloured here to the site's blue and white: the letters are
+// cut out of the ground (alpha from the green channel, where the purple ink is
+// near 0 and the ground near 233), the two lines are set on one, FIRST after
+// ENTREPRENEURS at a word space, and written as white letters on transparency.
+// The band itself is drawn in CSS (--blue-signal), so its colour stays a token.
+const BACKER = { name: 'backer-ef', file: 'backers/ef-logo.png' }
+const BACKER_WIDTHS = [320, 640]
+/** Word space between the two lines, as a share of the cap height */
+const BACKER_WORD_SPACE = 0.25
+
+async function buildBacker(manifest) {
+  const dir = path.join(PUBLIC, 'backers')
+  await fs.rm(dir, { recursive: true, force: true })
+  await ensureDir(dir)
+  const { data, info } = await sharp(path.join(SRC, BACKER.file)).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const { width: W, height: H } = info
+  const green = (x, y) => data[(y * W + x) * 3 + 1]
+  const ground = green(2, 2)
+  let ink = 255
+  for (let i = 1; i < data.length; i += 3) ink = Math.min(ink, data[i])
+  const alpha = new Uint8Array(W * H)
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const t = Math.min(1, Math.max(0, (ground - green(x, y)) / (ground - ink)))
+      alpha[y * W + x] = Math.round(255 * t)
+    }
+  // The two lines: runs of rows that carry ink, each trimmed to its own columns
+  const rowInk = (y) => alpha.subarray(y * W, (y + 1) * W).some((a) => a > 32)
+  const lines = []
+  for (let y = 0, start = -1; y <= H; y++) {
+    const on = y < H && rowInk(y)
+    if (on && start < 0) start = y
+    if (!on && start >= 0) {
+      let x0 = W
+      let x1 = -1
+      for (let yy = start; yy < y; yy++)
+        for (let x = 0; x < W; x++)
+          if (alpha[yy * W + x] > 32) {
+            x0 = Math.min(x0, x)
+            x1 = Math.max(x1, x)
+          }
+      lines.push({ top: start, height: y - start, left: x0, width: x1 - x0 + 1 })
+      start = -1
+    }
+  }
+  if (lines.length !== 2) throw new Error(`${BACKER.file}: expected two lines of lettering, found ${lines.length}`)
+  const [a, b] = lines
+  const cap = Math.max(a.height, b.height)
+  const gap = Math.round(BACKER_WORD_SPACE * cap)
+  const OW = a.width + gap + b.width
+  const rgba = Buffer.alloc(OW * cap * 4, 0)
+  const place = (line, dx) => {
+    for (let y = 0; y < line.height; y++)
+      for (let x = 0; x < line.width; x++) {
+        const o = (y * OW + dx + x) * 4
+        rgba[o] = rgba[o + 1] = rgba[o + 2] = 255
+        rgba[o + 3] = alpha[(line.top + y) * W + line.left + x]
+      }
+  }
+  place(a, 0)
+  place(b, a.width + gap)
+  const widths = BACKER_WIDTHS.filter((w) => w <= OW)
+  let outHeight = 0
+  for (const w of widths) {
+    const pipeline = sharp(rgba, { raw: { width: OW, height: cap, channels: 4 } }).resize({ width: w, kernel: 'lanczos3' })
+    const out = await pipeline.clone().webp({ lossless: true, exact: true, effort: 6 }).toFile(path.join(dir, `${BACKER.name}-${w}.webp`))
+    await pipeline.clone().png({ compressionLevel: 9 }).toFile(path.join(dir, `${BACKER.name}-${w}.png`))
+    outHeight = out.height
+  }
+  manifest[BACKER.name] = { dir: '/backers', widths, formats: ['webp', 'png'], width: widths[widths.length - 1], height: outHeight }
+}
+
 // Product renders for the Supplier view's plant architecture (founder, supplier
 // round): the Utopian Edge box and two line cameras, supplied as 2000px PNGs with
 // the object floating in a transparent square. Each is trimmed to the object (plus
@@ -851,6 +926,7 @@ await buildDeployment(manifest)
 await buildVision(manifest)
 await buildIcons(manifest)
 await buildProducts(manifest)
+await buildBacker(manifest)
 await buildBackdrops(manifest)
 await buildShare(manifest)
 await buildLogos(manifest)
